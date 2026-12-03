@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ReactorForge.DSL/ReactorForge.DSL.csproj" />
+    <Project Path="src/ReactorForge/ReactorForge.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Sample/Sample.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="samples/Api/Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ReactorForge.Tests/ReactorForge.Tests.csproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/PLAN.md" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="LICENSE" />
+  </Folder>
+</Solution>
