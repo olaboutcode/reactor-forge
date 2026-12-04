@@ -32,17 +32,17 @@ The client project references `ReactorForge.DSL` so `Forge.Parse` can return `Co
 
 Keep these while implementing `docs/PLAN.md`.
 
-The structure document carries no domain text. Data is a second JSON document. `value` and `items` are key paths into that document. `Parse` splits a path such as `author.city` into segments. `Render` walks a `JsonNode` with those segments. Reflection and `Expression.Compile()` break an iOS AOT publish. Use `JsonNode` indexing.
+The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`. `Parse` lowers it to opcodes and folds one with no path. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
 
 One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout, lists, and motion are fields on that node.
 
 A complex component is a named template of smaller nodes in the document's `components` map. `prayer-card` is that template. `Render` expands a template before it consults the registry. A template cannot replace a primitive. `Forge.Component` adds a name or replaces one, including a built-in.
 
-Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. The JSON does not restate every MAUI property.
+Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property name fails at `Parse`. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
 The navigation shell, back stack, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. A motion is an instruction played through Reactor.Motion after the children exist.
 
-`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `actions`, and `motions`. An action can open a screen, open a popup, or submit a form.
+`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `when`, `actions`, `motions`, `properties`, and `state`. An action can open a screen, open a popup, set state, or submit a form. A property is a color, a font size, a radius, or any other setter of that primitive. An `entry` id is a state key. Keystrokes write that key and skip `Render` unless another node reads it. The implementation order is the numbered list in `docs/PLAN.md`. GitHub issues `#17` through `#20` are expressions, screen state, form submit, and prototypes.
 
 ## Names
 
