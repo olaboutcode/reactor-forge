@@ -10,6 +10,7 @@
     <Project Path="samples/Api/Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj" />
     <Project Path="tests/ReactorForge.Tests/ReactorForge.Tests.csproj" />
   </Folder>
   <Folder Name="/docs/">
