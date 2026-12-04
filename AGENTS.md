@@ -42,7 +42,7 @@ Document names are camelCase factory names: `label`, `vStack`, `collectionView`.
 
 The navigation shell, back stack, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. A motion is an instruction played through Reactor.Motion after the children exist.
 
-`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `events`, and `motions`.
+`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `actions`, and `motions`. An action can open a screen, open a popup, or submit a form.
 
 ## Names
 

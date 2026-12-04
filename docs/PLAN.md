@@ -25,7 +25,7 @@ Declarative, and sent in the document:
 
 - Which components appear, and in what order.
 - Which data key feeds a label, an image, or a list.
-- Which gesture opens which screen.
+- Which action opens a screen, opens a popup, or submits a form.
 - Which motion plays on which node.
 
 Imperative, and written in the app:
@@ -58,7 +58,7 @@ A complex component is a named template of smaller ones. `prayer-card` is not a 
   "components": {
     "prayer-card": {
       "name": "vStack",
-      "events": [
+      "actions": [
         { "source": "tap", "navigate": { "screen": "player" } }
       ],
       "motions": [
@@ -101,10 +101,10 @@ Forge registers the MauiReactor primitives before the app starts. The document n
 `Forge.Component` adds a name or replaces one. The same call does both. A second registration of an existing name replaces the factory.
 
 ```csharp
-Forge.Component("badge", (value, children, events) =>
+Forge.Component("badge", (value, children, actions) =>
     Border(Label(value.GetValue<string>())));
 
-Forge.Component("label", (value, children, events) =>
+Forge.Component("label", (value, children, actions) =>
     Label(value.GetValue<string>()).TextColor(Colors.White));
 ```
 
@@ -130,7 +130,7 @@ Forge.Render(document, "home", data);
 
 `Parse` splits each key once and stores the segments on the node. `Render` walks a `JsonNode` with those segments. It does not call `GetProperty`, and it does not compile expression trees. Both of those break an iOS AOT publish. Dictionary and `JsonNode` indexing do not.
 
-A built-in `label` turns the resolved value into `Label(...)`. A built-in `vStack` turns the rendered children into `VStack(...)` and attaches `events["tap"]`. An override uses that same shape. A typed custom leaf deserializes its node with the app's `JsonSerializerContext`. That is the AOT-safe serializer. Forge never learns the `Prayer` type.
+A built-in `label` turns the resolved value into `Label(...)`. A built-in `vStack` turns the rendered children into `VStack(...)` and attaches the node's `actions`. An override uses that same shape. A typed custom leaf deserializes its node with the app's `JsonSerializerContext`. That is the AOT-safe serializer. Forge never learns the `Prayer` type.
 
 ## Node
 
@@ -143,15 +143,17 @@ Every node in a template or a screen has the same shape. A field the node does n
 | `value` | Key path for a single-value primitive such as a label. |
 | `items` | Key path of the array a collection repeats. |
 | `children` | Nested nodes. For a collection, the child is the row template. |
-| `events` | Gestures that open a screen. |
+| `actions` | What the node can do: open a screen, open a popup, or submit a form. |
 | `motions` | Reactor.Motion instructions. |
 
 ## Navigation
 
-The payload names the gesture and the destination screen. It does not contain a back stack.
+Opening a screen is one action. The same `actions` list can open a popup or submit a form. The payload does not contain a back stack.
 
 ```json
 { "source": "tap", "navigate": { "screen": "player" } }
+{ "source": "tap", "popup": "confirm" }
+{ "source": "submit", "form": "prayer" }
 ```
 
 `Render` calls the navigator with the current row. The app owns `Shell`:
@@ -161,7 +163,7 @@ Forge.Navigate((screen, item) =>
     Shell.Current.GoToAsync(screen, item));
 ```
 
-The player screen is rendered with the prayer the app loaded for that row. Going back is `{ "action": "back" }` and does not name a screen.
+The player screen is rendered with the prayer the app loaded for that row. Going back is an action, `{ "action": "back" }`, and does not name a screen. The app owns the popup and the form submit the same way it owns `Shell`.
 
 ## Motion
 
@@ -207,7 +209,7 @@ Each MauiReactor primitive has a matching `ForgeDsl` method. `Define` stores a t
 
 - Reflection over app types, and `Expression.Compile()`, because iOS AOT cannot keep them.
 - Domain text inside the structure. The server does not pre-fill `"Morning Prayer"` into the layout.
-- A JSON dump of every MAUI property. The document names a MauiReactor primitive and supplies its value, children, events, and motions. It does not restate the control's property set.
+- A JSON dump of every MAUI property. The document names a MauiReactor primitive and supplies its value, children, actions, and motions. It does not restate the control's property set.
 - A public node kind for layout, slot, and motion. Those are fields and templates on the one node shape. The author does not pick a class.
 
 ## Implementation
@@ -216,7 +218,7 @@ The code still has the earlier node: `Name`, `Bindings` of `{ "expression": "...
 
 Do these in order. Each one is shippable on its own, and each one leaves the tests green.
 
-1. **Node shape.** Replace `Bindings` with the fields in the node table: `id`, `value`, `items`, `events`, `motions`. JSON omits empty fields. DSL tests round-trip a label and a stack.
+1. **Node shape.** Replace `Bindings` with the fields in the node table: `id`, `value`, `items`, `actions`, `motions`. JSON omits empty fields. DSL tests round-trip a label and a stack. An action can open a screen, open a popup, or submit a form.
 2. **Document.** Add `version`, `components`, and `screens`. `Forge.Parse` returns a document. `ForgeDsl.Define`, `Screen`, and `Use` build one. The sample API returns that document.
 3. **DSL primitives.** Add `ForgeDsl.Label`, `VStack`, `CollectionView`, `Id`, `On`, `Navigate`, and `Play`. They only fill the node. No rendering.
 4. **Key segments.** `Parse` splits each `value` and `items` path on `.` and stores the segments. A test covers `author.city`. No data is read yet.
@@ -227,7 +229,7 @@ Do these in order. Each one is shippable on its own, and each one leaves the tes
 9. **Layout primitives.** Register `page`, `vStack`, `hStack`, `grid`, and `scrollView`. Each maps children onto the matching MauiReactor node.
 10. **Content primitives.** Register `label`, `button`, `image`, and `entry`. Each maps `value` onto the matching MauiReactor node.
 11. **CollectionView.** Register `collectionView` so issue 8 renders through the built-in instead of a test factory.
-12. **Navigation.** `events` become callbacks on the factory. `Forge.Navigate` receives the screen name and the current row. `action: back` is the other path. The sample shell performs the navigation.
+12. **Navigation.** Screen actions become callbacks on the factory. `Forge.Navigate` receives the screen name and the current row. `action: back` is the other path. The sample shell performs the navigation. A popup and a form submit stay in the app.
 13. **Motion.** `Forge.Motion` registers a Reactor.Motion recipe. `Render` plays each motion on the child `id` after the children exist. `after` and `stagger` are part of this issue.
 14. **Version cache.** `Forge.Parse` returns the cached document when `version` is unchanged.
 15. **Sample screen.** Point `samples/Api` and `samples/Sample` at the home collection and the player screen from this document.
