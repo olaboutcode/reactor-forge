@@ -103,4 +103,5 @@ jobs:
           dotnet build src/ReactorForge/ReactorForge.csproj
           -c Release
           -f net11.0-ios
+          -p:TargetFrameworks=net11.0-ios
           -p:ValidateXcodeVersion=false

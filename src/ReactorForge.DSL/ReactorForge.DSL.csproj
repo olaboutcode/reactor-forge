@@ -1,7 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- CI sets TargetFrameworks to one MAUI platform. That global property must not replace this net11.0 target. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework;TargetFrameworks">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks></TargetFrameworks>
     <RootNamespace>ReactorForge.DSL</RootNamespace>
     <AssemblyName>Reactor.Forge.DSL</AssemblyName>
     <PackageId>Reactor.Forge.DSL</PackageId>
