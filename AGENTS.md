@@ -1,0 +1,111 @@
+# Reactor.Forge
+
+Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. The app renders it from registered components. The public client type is `Forge`, in the same role as Reactor.Motion's `Motion`. The server builder is `ForgeDsl`.
+
+`docs/PLAN.md` is the design and the implementation list. `README.md` describes the code that exists. Until that list is finished, the two files disagree. Read the Implementation section and the source before editing. A section of the plan is a target. The source is the behavior.
+
+## Layout
+
+- `src/ReactorForge.DSL` is the packable server DSL. Namespace `ReactorForge.DSL`. Assembly and package id `Reactor.Forge.DSL`. It does not reference MAUI or MauiReactor.
+- `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. `InternalsVisibleTo` is `ReactorForge.Tests`.
+- `samples/Api` is the local ASP.NET host. It references the DSL. It is not a package and it has no test project.
+- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It is not a warning gate.
+- `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
+- `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.
+- `Directory.Packages.props` holds package versions. `global.json` pins the SDK to `11.0.100` with `rollForward` `latestFeature`.
+
+C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay dotted. Each library has its own test project. Sample apps do not get one.
+
+## What the code does today
+
+`ComponentNode` is a sealed record: required `Name`, `Bindings` as a frozen dictionary of `Binding`, and `Children`. `Binding` is a positional record whose only member is `Expression`. JSON uses web camelCase. Omitted bindings and children deserialize empty.
+
+`ForgeDsl.Component`, `Bind`, and `With` are the builder. `Bind` copies the dictionary with `StringComparer.Ordinal`.
+
+`Forge.Parse` deserializes one component and throws `FormatException` when the name is missing. `Forge.Render` takes that node and a factory dictionary, walks the children, and calls the factory for the name. A missing name throws `InvalidOperationException`. Registration is still an argument to `Render`. `Forge.Component` is not implemented.
+
+`GET /forge` returns a `page` whose `label` binds `text` to `document.title`. The host listens on `http://localhost:5257` and `https://localhost:7293`.
+
+The client project references `ReactorForge.DSL` so `Forge.Parse` can return `ComponentNode`. The design separates the packages once they share a document shape. Leave the reference until the issue that performs that split.
+
+## Design constraints
+
+Keep these while implementing `docs/PLAN.md`.
+
+The structure document carries no domain text. Data is a second JSON document. `value` and `items` are key paths into that document. `Parse` splits a path such as `author.city` into segments. `Render` walks a `JsonNode` with those segments. Reflection and `Expression.Compile()` break an iOS AOT publish. Use `JsonNode` indexing.
+
+One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout, lists, and motion are fields on that node.
+
+A complex component is a named template of smaller nodes in the document's `components` map. `prayer-card` is that template. `Render` expands a template before it consults the registry. A template cannot replace a primitive. `Forge.Component` adds a name or replaces one, including a built-in.
+
+Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. The JSON does not restate every MAUI property.
+
+The navigation shell, back stack, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. A motion is an instruction played through Reactor.Motion after the children exist.
+
+`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `events`, and `motions`.
+
+## Names
+
+Use `Forge` on the client and `ForgeDsl` on the server. Keep the namespace `ReactorForge` with no dot in the first segment.
+
+Leave these names out. They were removed or rejected: `MauiForge`, `Language`, `ReactorForge.Web`, `ForgeLibrary`, a `Component` whose member is `Type`, `Props`, and `Kind`.
+
+## Implementation
+
+The numbered list at the end of `docs/PLAN.md` is the order. Each item is its own change and leaves the tests green. Do not start the following item in the same change. When an item lands, update the paragraph in that file that says what the code still has.
+
+## Build
+
+Warnings fail the packable libraries and both test projects. `Directory.Build.targets` sets that after `IsPackable` and `IsTestProject` are known. The sample is excluded.
+
+DSL tests do not need the MAUI workload. This is the `dsl` CI job.
+
+```bash
+dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
+```
+
+Client tests need the MAUI workload. Build and test `net11.0`. This is the `test` CI job. A device build is separate.
+
+```bash
+dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
+```
+
+`dotnet test ReactorForge.slnx` also builds the MAUI app targets. Use the project commands above unless the change touches the sample or the solution.
+
+Package versions live in `Directory.Packages.props`. `xunit.runner.visualstudio` stays on `3.1.4`. Version `4` is the xUnit v3 runner.
+
+Android minimum is API 24. The Android workload build expects SDK API 37. Mac Catalyst minimum is 17.0. iOS minimum is 15.0. `samples/Sample` sets `ValidateXcodeVersion` to false because the installed Xcode can be newer than the version the iOS workload checks. Android CI uses Java 21.
+
+## Style
+
+File-scoped namespaces. A method, constructor, or local function is expression-bodied only when the body fits on one line. A body that wraps uses braces. Lambdas may stay expression-bodied.
+
+String dictionaries take an explicit comparer. Use `StringComparer.Ordinal`.
+
+Meziantou.Analyzer is on. A type lives in a namespace, and the file name matches the type name.
+
+xUnit method names may use underscores. Library names do not. `CA1707` is suppressed on the test projects.
+
+A sample screen shows a behavior the library already has. Do not add a library API so that one sample can be written.
+
+## Docs
+
+Update a doc when the change affects it. Skip a doc the change does not touch.
+
+- Public behavior: `README.md` and the XML comments on the public members.
+- Design or the implementation list: `docs/PLAN.md`.
+- Agent workflow or build rules: `AGENTS.md`.
+
+Leave each doc describing the behavior the code now has. `docs/PLAN.md` describes a target inside the Implementation list and the paragraph that says what the code still has.
+
+## Changes
+
+A new feature starts as a GitHub issue. The issue says what the feature does. Read it before editing.
+
+Work for that issue happens on a branch created for it. `main` stays free of the unmerged work.
+
+Update the docs the change affects, in the same change. See [Docs](#docs).
+
+Merging into `main` deletes that branch locally and on origin.
+
+Do not commit, push, or merge unless the user asks. Leave the issue open while the branch is unmerged.
