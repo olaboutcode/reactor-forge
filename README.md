@@ -28,7 +28,7 @@ dotnet test ReactorForge.slnx
 dotnet run --project samples/Api
 ```
 
-The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns version `2026-12-04.1`, a `title` template, and a `home` screen. The label value is the path `document.title`. The host references `ReactorForge.DSL`, not the MAUI client.
+The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns version `2026-12-04.1`, the `prayer-card` template, a `home` page, and a `player` page. The home page contains the collection. The host references `ReactorForge.DSL` and returns that document. It does not return MauiReactor nodes. The sample app holds the data document, parses the host document, and renders the `home` page.
 
 `net11.0` is the design-time target. Android, iOS, and Mac Catalyst are the app targets on this machine. Windows is included when the build runs on Windows.
 
