@@ -4,18 +4,34 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>
-/// Parses a component payload and renders it as a MauiReactor node.
+/// Parses a document payload and renders a component as a MauiReactor node.
 /// </summary>
 public static class Forge
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
 
-    public static ComponentNode Parse(string payload)
+    public static ForgeDocument Parse(string payload)
     {
-        var component = JsonSerializer.Deserialize<ComponentNode>(payload, Json);
-        return component is null || string.IsNullOrWhiteSpace(component.Name)
-            ? throw new FormatException("Reactor.Forge payload must be a named component.")
-            : component;
+        var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json);
+        if (document is null || string.IsNullOrWhiteSpace(document.Version))
+        {
+            throw new FormatException("A Reactor.Forge document needs a version.");
+        }
+
+        RequireNamed(document.Components);
+        RequireNamed(document.Screens);
+        return document;
+    }
+
+    private static void RequireNamed(IReadOnlyDictionary<string, ComponentNode> nodes)
+    {
+        foreach (var entry in nodes)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value.Name))
+            {
+                throw new FormatException("A Reactor.Forge document entry must be a named component.");
+            }
+        }
     }
 
     public static VisualNode Render(

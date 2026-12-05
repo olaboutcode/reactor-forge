@@ -1,13 +1,48 @@
+using System.Text.Json;
+
 namespace ReactorForge.Tests;
 
 public sealed class ForgeTests
 {
     [Fact]
-    public void Parse_reads_a_named_component()
+    public void Parse_reads_a_document()
     {
-        var component = Forge.Parse("""{"name":"page"}""");
+        var document = Forge.Parse("""
+            {
+              "version": "2026-12-04.1",
+              "screens": { "home": { "name": "page" } }
+            }
+            """);
 
-        Assert.Equal("page", component.Name);
+        Assert.Equal("2026-12-04.1", document.Version);
+        Assert.Empty(document.Components);
+        Assert.Equal("page", document.Screens["home"].Name);
+    }
+
+    [Fact]
+    public void Parse_rejects_a_document_without_a_version()
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""{"screens":{}}"""));
+
+        Assert.Contains("version", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_rejects_an_unnamed_document_entry()
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""
+            { "version": "1", "screens": { "home": {} } }
+            """));
+
+        Assert.Contains("named", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_rejects_a_document_that_is_not_an_object()
+    {
+        var error = Assert.Throws<JsonException>(() => Forge.Parse("[]"));
+
+        Assert.Contains("JSON object", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

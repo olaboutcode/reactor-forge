@@ -15,10 +15,9 @@ app.UseHttpsRedirection();
 
 app.MapGet(
     "/forge",
-    () => ForgeDsl.Page(
-        ForgeDsl
-        .Label("document.title")
-        .Center())
-    ).WithName("GetForge");
+    () => ForgeDsl.Document("2026-12-04.1")
+        .Define("title", ForgeDsl.Label("document.title").Center())
+        .Screen("home", ForgeDsl.Page(ForgeDsl.Use("title"))))
+    .WithName("GetForge");
 
 app.Run();

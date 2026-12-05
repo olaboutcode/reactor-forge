@@ -12,6 +12,45 @@ public static partial class ForgeDsl
         };
     }
 
+    public static ComponentNode Use(string name) => Component(name);
+
+    public static ForgeDocument Document(string version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        return new ForgeDocument(
+            version,
+            new Dictionary<string, ComponentNode>(StringComparer.Ordinal),
+            new Dictionary<string, ComponentNode>(StringComparer.Ordinal));
+    }
+
+    public static ForgeDocument Define(this ForgeDocument document, string name, ComponentNode template)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(template);
+        return Add(document, document.Components, name, template, static (document, components) => document with { Components = components });
+    }
+
+    public static ForgeDocument Screen(this ForgeDocument document, string name, ComponentNode screen)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(screen);
+        return Add(document, document.Screens, name, screen, static (document, screens) => document with { Screens = screens });
+    }
+
+    private static ForgeDocument Add(
+        ForgeDocument document,
+        IReadOnlyDictionary<string, ComponentNode> source,
+        string name,
+        ComponentNode node,
+        Func<ForgeDocument, Dictionary<string, ComponentNode>, ForgeDocument> assign)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        var map = new Dictionary<string, ComponentNode>(source, StringComparer.Ordinal);
+        return map.TryAdd(name, node)
+            ? assign(document, map)
+            : throw new ArgumentException($"'{name}' is already in the document.", nameof(name));
+    }
+
     public static Expr Path(string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
@@ -162,7 +201,7 @@ public static partial class ForgeDsl
         ArgumentNullException.ThrowIfNull(component);
         ArgumentException.ThrowIfNullOrEmpty(name);
         var properties = component.Properties is null
-            ? new Dictionary<string, PropertyValue>(StringComparer.Ordinal)
+            ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, PropertyValue>(component.Properties, StringComparer.Ordinal);
         properties[name] = value;
         return component with
