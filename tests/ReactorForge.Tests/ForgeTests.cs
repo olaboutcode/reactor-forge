@@ -1223,6 +1223,208 @@ public sealed class ForgeTests
         Assert.Equal(2, probe.ChildCount);
     }
 
+    [Fact]
+    public void Tap_opens_a_screen_for_the_current_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": {
+                "card": {
+                  "name": "vStack",
+                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ],
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              },
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [ { "name": "card" } ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "rows": [ { "title": "One" }, { "title": "Two" } ] }""");
+        var state = ScreenState.From(document, "home");
+        string? screen = null;
+        JsonNode? item = null;
+        ScreenState? seen = null;
+        Forge.Navigate((next, row, bag) =>
+        {
+            screen = next;
+            item = row;
+            seen = bag;
+        });
+
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        Tap(Nodes(list)[1]);
+
+        Assert.Equal("detail", screen);
+        Assert.Equal("Two", item?["title"]?.GetValue<string>());
+        Assert.NotSame(data, item);
+        Assert.Same(state, seen);
+    }
+
+    [Fact]
+    public void Tap_opens_a_screen_when_the_source_is_omitted()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "value": "title",
+                  "actions": [ { "navigate": { "screen": "detail" } } ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "title": "One" }""");
+        var state = ScreenState.From(document, "home");
+        JsonNode? item = null;
+        Forge.Navigate((_, row, _) => item = row);
+
+        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", data, state)));
+
+        Assert.Same(data, item);
+    }
+
+    [Fact]
+    public void Tap_on_a_template_reference_opens_the_screen()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": { "card": { "name": "label", "value": "title" } },
+              "screens": {
+                "home": {
+                  "name": "card",
+                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        string? screen = null;
+        Forge.Navigate((next, _, _) => screen = next);
+
+        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state)));
+
+        Assert.Equal("detail", screen);
+    }
+
+    [Fact]
+    public void Tap_goes_back_with_the_current_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    { "name": "label", "value": "title", "actions": [ { "action": "back" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "rows": [ { "title": "One" }, { "title": "Two" } ] }""");
+        var state = ScreenState.From(document, "home");
+        JsonNode? item = null;
+        ScreenState? seen = null;
+        Forge.Back((row, bag) =>
+        {
+            item = row;
+            seen = bag;
+        });
+
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        Tap(Nodes(list)[0]);
+
+        Assert.Equal("One", item?["title"]?.GetValue<string>());
+        Assert.Same(state, seen);
+    }
+
+    [Fact]
+    public void Tap_throws_when_no_navigator_is_registered()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ]
+                }
+              }
+            }
+            """);
+
+        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Tap(label!));
+        Assert.Contains("navigator", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tap_throws_when_no_back_handler_is_registered()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "source": "tap", "action": "back" } ]
+                }
+              }
+            }
+            """);
+
+        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Tap(label!));
+        Assert.Contains("back handler", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_leaves_a_popup_and_a_submit_untapped()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "actions": [ { "source": "tap", "popup": "confirm" } ] },
+                    { "name": "button", "actions": [ { "source": "submit", "form": "draft" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var opened = false;
+        Forge.Navigate((_, _, _) => opened = true);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "title": "One" }""")));
+
+        Assert.False(opened);
+        Assert.Null(((MauiReactor.IView)Nodes(stack)[0]).GestureRecognizers);
+        Assert.Null(((MauiReactor.IView)Nodes(stack)[1]).GestureRecognizers);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
@@ -1277,6 +1479,15 @@ public sealed class ForgeTests
     {
         var field = typeof(VisualNode).GetField("_containerComponent", BindingFlags.Instance | BindingFlags.NonPublic);
         field?.SetValue(node, host);
+    }
+
+    private static void Tap(VisualNode node)
+    {
+        var recognizers = ((MauiReactor.IView)node).GestureRecognizers;
+        var tap = Assert.IsType<MauiReactor.TapGestureRecognizer>(Assert.Single(recognizers!));
+        var command = ((ITapGestureRecognizer)tap).TappedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.TappedEventArgs(null));
     }
 
     private static void Type(MauiReactor.Entry entry, string text)
