@@ -13,7 +13,8 @@ public sealed record class ComponentNode
     /// <summary>A path, or an expression. Stored and not evaluated.</summary>
     public Expr? Value { get; init; }
 
-    public string? Items { get; init; }
+    /// <summary>A key path. Its segments are stored on <see cref="Path.Segments"/>.</summary>
+    public Path? Items { get; init; }
 
     /// <summary>An expression. Stored and not evaluated.</summary>
     public Expr? When { get; init; }

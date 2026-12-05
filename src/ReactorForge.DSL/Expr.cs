@@ -1,5 +1,7 @@
 #pragma warning disable MA0048 // Cases of one union share this file.
 
+using System.Collections.Immutable;
+
 namespace ReactorForge.DSL;
 
 /// <summary>One formula. A string value on a node is a path. A string inside a formula is a literal.</summary>
@@ -21,8 +23,46 @@ public readonly union Expr(
     Choose,
     Coalesce);
 
-/// <summary>A key path such as <c>author.city</c>.</summary>
-public sealed record class Path(string Key);
+/// <summary>A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.</summary>
+public sealed record class Path(string Key)
+{
+    /// <summary>The key split on <c>.</c>. <c>author.city</c> is <c>author</c>, then <c>city</c>.</summary>
+    public ImmutableArray<string> Segments { get; } = Split(Key);
+
+    private static ImmutableArray<string> Split(string key)
+    {
+        var count = 1;
+        for (var index = 0; index < key.Length; index++)
+        {
+            if (key[index] is '.')
+            {
+                count++;
+            }
+        }
+
+        var segments = new string[count];
+        var start = 0;
+        var written = 0;
+        for (var index = 0; index <= key.Length; index++)
+        {
+            if (index != key.Length && key[index] is not '.')
+            {
+                continue;
+            }
+
+            if (index == start)
+            {
+                throw new FormatException($"'{key}' has an empty key segment.");
+            }
+
+            segments[written] = key[start..index];
+            written++;
+            start = index + 1;
+        }
+
+        return ImmutableArray.Create(segments);
+    }
+}
 
 /// <summary>Equal.</summary>
 public sealed record class Eq(Expr Left, Expr Right);

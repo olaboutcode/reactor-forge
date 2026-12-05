@@ -116,6 +116,6 @@ public static partial class ForgeDsl
     private static ComponentNode Repeat(string name, string items, ComponentNode[] children)
     {
         ArgumentException.ThrowIfNullOrEmpty(items);
-        return Component(name).With(children) with { Items = items };
+        return Component(name).With(children) with { Items = new Path(items) };
     }
 }

@@ -27,7 +27,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         writer.WriteString("name", value.Name);
         WriteString(writer, "id", value.Id);
         WriteValue(writer, value.Value);
-        WriteString(writer, "items", value.Items);
+        WriteString(writer, "items", value.Items?.Key);
         WriteWhen(writer, value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
@@ -594,7 +594,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public Expr? Value { get; set; }
 
-        public string? Items { get; set; }
+        public Path? Items { get; set; }
 
         public Expr? When { get; set; }
 
@@ -622,7 +622,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     Value = ExprJson.ReadValue(property.Value);
                     break;
                 case "items":
-                    Items = RequiredString(property.Value);
+                    Items = new Path(RequiredString(property.Value));
                     break;
                 case "when":
                     When = ExprJson.Read(property.Value);
