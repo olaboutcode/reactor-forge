@@ -93,7 +93,8 @@ public static class Forge
     /// <summary>
     /// Renders <paramref name="screen"/> from <paramref name="document"/> against <paramref name="data"/>.
     /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
-    /// A registered name is not replaced by a template. <c>items</c> repeats one child for each array element.
+    /// A registered name is not replaced by a template. <c>items</c> repeats one prototype per element.
+    /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data)
     {
@@ -160,13 +161,13 @@ public static class Forge
     {
         return node.Children.Count == 0
             ? []
-            : node.Items is { } items && node.Children.Count == 1
-                ? Rows(node.Children[0], items, scope, templates, expanding)
+            : node.Items is { } items
+                ? Rows(node.Children, items, scope, templates, expanding)
                 : Once(node, scope, templates, expanding);
     }
 
     private static List<VisualNode> Rows(
-        ComponentNode row,
+        IReadOnlyList<ComponentNode> prototypes,
         ReactorForge.DSL.Path items,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -180,13 +181,28 @@ public static class Forge
         var rendered = new List<VisualNode>(array.Count);
         foreach (var element in array)
         {
-            if (element is JsonNode item && Render(row, item, templates, expanding) is { } child)
+            if (element is JsonNode row && Match(prototypes, row) is { } prototype
+                && Render(prototype, row, templates, expanding) is { } child)
             {
                 rendered.Add(child);
             }
         }
 
         return rendered;
+    }
+
+    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row)
+    {
+        for (var index = 0; index < prototypes.Count; index++)
+        {
+            var prototype = prototypes[index];
+            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row)))
+            {
+                return prototype;
+            }
+        }
+
+        return null;
     }
 
     private static List<VisualNode> Once(
