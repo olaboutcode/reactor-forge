@@ -11,6 +11,9 @@ public sealed record class Formula(
     ImmutableArray<Literal> Literals,
     ImmutableArray<ImmutableArray<string>> Paths)
 {
+    /// <summary>State keys this formula reads. A path <c>state.expanded</c> records <c>expanded</c>.</summary>
+    public ImmutableArray<string> StateReads { get; } = Keys(Paths);
+
     /// <summary>Lowers an expression. A formula with no path becomes one literal.</summary>
     public static Formula Lower(Expr expr)
     {
@@ -20,6 +23,28 @@ public sealed record class Formula(
             : compiled.Code is Builder code
                 ? code.ToFormula()
                 : throw new InvalidOperationException("A lowered expression has no opcodes.");
+    }
+
+    private static ImmutableArray<string> Keys(ImmutableArray<ImmutableArray<string>> paths)
+    {
+        if (paths.IsDefaultOrEmpty)
+        {
+            return [];
+        }
+
+        var keys = new List<string>();
+        for (var index = 0; index < paths.Length; index++)
+        {
+            var path = paths[index];
+            if (path.Length >= 2
+                && string.Equals(path[0], "state", StringComparison.Ordinal)
+                && !keys.Contains(path[1]))
+            {
+                keys.Add(path[1]);
+            }
+        }
+
+        return [.. keys];
     }
 
     private static Formula FromLiteral(Literal literal)

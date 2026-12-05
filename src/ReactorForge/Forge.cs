@@ -61,9 +61,45 @@ public static class Forge
         return node with
         {
             Children = children ?? node.Children,
+            Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
         };
+    }
+
+    private static IReadOnlyList<ReactorForge.DSL.Action> Lower(IReadOnlyList<ReactorForge.DSL.Action> actions)
+    {
+        if (actions.Count == 0)
+        {
+            return actions;
+        }
+
+        var lowered = new ReactorForge.DSL.Action[actions.Count];
+        for (var index = 0; index < actions.Count; index++)
+        {
+            lowered[index] = Lower(actions[index]);
+        }
+
+        return lowered;
+    }
+
+    private static ReactorForge.DSL.Action Lower(ReactorForge.DSL.Action action)
+    {
+        return action.Command is Store store
+            ? action with { Command = new Store(Lower(store.Assignments)) }
+            : action;
+    }
+
+    private static Assignment[] Lower(IReadOnlyList<Assignment> assignments)
+    {
+        var lowered = new Assignment[assignments.Count];
+        for (var index = 0; index < assignments.Count; index++)
+        {
+            var assignment = assignments[index];
+            lowered[index] = assignment with { Formula = Formula.Lower(assignment.Value) };
+        }
+
+        return lowered;
     }
 
     private static void RequireNamed(IReadOnlyDictionary<string, ComponentNode> nodes)
@@ -95,36 +131,68 @@ public static class Forge
     /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
     /// A registered name is not replaced by a template. <c>items</c> repeats one prototype per element.
     /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
+    /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// </summary>
-    public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data)
+    public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(screen);
         ArgumentNullException.ThrowIfNull(data);
         return document.Screens.TryGetValue(screen, out var root)
-            ? Render(root, data, document.Components, [with(StringComparer.Ordinal)])
+            ? Render(root, data, document.Components, [with(StringComparer.Ordinal)], state ?? ScreenState.From(document, screen))
             : throw new InvalidOperationException($"No screen is named '{screen}'.");
+    }
+
+    /// <summary>
+    /// Evaluates a <c>set</c> command into <paramref name="state"/> and renders <paramref name="screen"/> again.
+    /// The document is not changed.
+    /// </summary>
+    public static VisualNode? Apply(
+        ForgeDocument document,
+        string screen,
+        JsonNode data,
+        ScreenState state,
+        ReactorForge.DSL.Command command)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrEmpty(screen);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(state);
+        if (command is not Store store)
+        {
+            throw new InvalidOperationException("Only a set action updates screen state.");
+        }
+
+        for (var index = 0; index < store.Assignments.Count; index++)
+        {
+            var assignment = store.Assignments[index];
+            var formula = assignment.Formula ?? Formula.Lower(assignment.Value);
+            state.Write(assignment.Key, Evaluation.Run(formula, data, state));
+        }
+
+        return Render(document, screen, data, state);
     }
 
     private static VisualNode? Render(
         ComponentNode node,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        HashSet<string> expanding)
+        HashSet<string> expanding,
+        ScreenState state)
     {
-        if (Skipped(node, scope))
+        if (Skipped(node, scope, state))
         {
             return null;
         }
 
         if (Registry.TryGetValue(node.Name, out var factory))
         {
-            var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope) : null;
-            return factory(value, Children(node, scope, templates, expanding));
+            var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
+            return factory(value, Children(node, scope, templates, expanding, state));
         }
 
         return templates.TryGetValue(node.Name, out var template)
-            ? Expand(node.Name, template, scope, templates, expanding)
+            ? Expand(node.Name, template, scope, templates, expanding, state)
             : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -133,7 +201,8 @@ public static class Forge
         ComponentNode template,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        HashSet<string> expanding)
+        HashSet<string> expanding,
+        ScreenState state)
     {
         if (!expanding.Add(name))
         {
@@ -142,7 +211,7 @@ public static class Forge
 
         try
         {
-            return Render(template, scope, templates, expanding);
+            return Render(template, scope, templates, expanding, state);
         }
         finally
         {
@@ -150,20 +219,21 @@ public static class Forge
         }
     }
 
-    private static bool Skipped(ComponentNode node, JsonNode scope) =>
-        node.WhenFormula is { } when && !Evaluation.IsTrue(Evaluation.Run(when, scope));
+    private static bool Skipped(ComponentNode node, JsonNode scope, ScreenState state) =>
+        node.WhenFormula is { } when && !Evaluation.IsTrue(Evaluation.Run(when, scope, state));
 
     private static List<VisualNode> Children(
         ComponentNode node,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        HashSet<string> expanding)
+        HashSet<string> expanding,
+        ScreenState state)
     {
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, scope, templates, expanding)
-                : Once(node, scope, templates, expanding);
+                ? Rows(node.Children, items, scope, templates, expanding, state)
+                : Once(node, scope, templates, expanding, state);
     }
 
     private static List<VisualNode> Rows(
@@ -171,9 +241,10 @@ public static class Forge
         ReactorForge.DSL.Path items,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        HashSet<string> expanding)
+        HashSet<string> expanding,
+        ScreenState state)
     {
-        if (Evaluation.Read(scope, items.Segments) is not JsonArray array)
+        if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
         {
             throw new FormatException($"'{items.Key}' is not an array.");
         }
@@ -181,8 +252,8 @@ public static class Forge
         var rendered = new List<VisualNode>(array.Count);
         foreach (var element in array)
         {
-            if (element is JsonNode row && Match(prototypes, row) is { } prototype
-                && Render(prototype, row, templates, expanding) is { } child)
+            if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
+                && Render(prototype, row, templates, expanding, state) is { } child)
             {
                 rendered.Add(child);
             }
@@ -191,12 +262,12 @@ public static class Forge
         return rendered;
     }
 
-    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row)
+    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)
     {
         for (var index = 0; index < prototypes.Count; index++)
         {
             var prototype = prototypes[index];
-            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row)))
+            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row, state)))
             {
                 return prototype;
             }
@@ -209,12 +280,13 @@ public static class Forge
         ComponentNode node,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        HashSet<string> expanding)
+        HashSet<string> expanding,
+        ScreenState state)
     {
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], scope, templates, expanding) is { } child)
+            if (Render(node.Children[index], scope, templates, expanding, state) is { } child)
             {
                 rendered.Add(child);
             }

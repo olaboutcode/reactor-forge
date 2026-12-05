@@ -454,6 +454,87 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_reads_screen_state_and_set_renders_again()
+    {
+        var values = new List<string>();
+        Forge.Component("label", (value, _) =>
+        {
+            values.Add(Text(value));
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "state": { "expanded": false },
+                  "actions": [
+                    { "source": "tap", "set": { "expanded": { "not": { "path": "state.expanded" } } } }
+                  ],
+                  "children": [
+                    { "name": "label", "value": "state.expanded" },
+                    { "name": "label", "value": "title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var screen = document.Screens["home"];
+        Assert.Equal("expanded", Assert.Single(screen.Children[0].ValueFormula!.StateReads));
+        Assert.Empty(screen.Children[1].ValueFormula!.StateReads);
+        var store = screen.Actions[0].Command is Store set
+            ? set
+            : throw new InvalidOperationException("Expected a set action.");
+        Assert.Equal("expanded", Assert.Single(store.Assignments[0].Formula!.StateReads));
+
+        var state = ScreenState.From(document, "home");
+        Forge.Render(document, "home", Data("""{ "title": "One", "expanded": true }"""), state);
+        Forge.Apply(document, "home", Data("""{ "title": "One", "expanded": true }"""), state, screen.Actions[0].Command);
+
+        Assert.Equal(["false", "One", "true", "One"], values);
+        Assert.True(screen.State?["expanded"] is Flag { Value: false });
+    }
+
+    [Fact]
+    public void Render_keeps_the_row_as_the_scope()
+    {
+        string? title = null;
+        Forge.Component("label", (value, _) =>
+        {
+            title = value?.GetValue<string>();
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "state": { "title": "From state" },
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""{ "rows": [ { "title": "From row" } ] }"""));
+
+        Assert.Equal("From row", title);
+    }
+
+    private static string Text(JsonNode? value)
+    {
+        return value is JsonValue json && json.TryGetValue(out bool flag)
+            ? flag ? "true" : "false"
+            : value is JsonValue text && text.TryGetValue(out string? word) ? word ?? "" : "";
+    }
+
+    [Fact]
     public void Render_picks_the_first_matching_prototype()
     {
         var built = new List<string>();

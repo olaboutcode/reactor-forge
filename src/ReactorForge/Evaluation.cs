@@ -4,10 +4,10 @@ using System.Text.Json.Nodes;
 
 namespace ReactorForge;
 
-/// <summary>Runs a postfix formula against a data document. Screen state is not read.</summary>
+/// <summary>Runs a postfix formula against a row. A path that starts with <c>state</c> reads the screen bag.</summary>
 internal static class Evaluation
 {
-    public static JsonNode? Run(Formula formula, JsonNode? scope)
+    public static JsonNode? Run(Formula formula, JsonNode? scope, ScreenState? state = null)
     {
         ArgumentNullException.ThrowIfNull(formula);
         if (formula.Steps.IsDefaultOrEmpty)
@@ -20,7 +20,7 @@ internal static class Evaluation
         foreach (var step in formula.Steps)
         {
             // Apply pops operands, so the slot is chosen after it returns.
-            var value = Apply(formula, step, stack, ref top, scope);
+            var value = Apply(formula, step, stack, ref top, scope, state);
             stack[top] = value;
             top++;
         }
@@ -37,12 +37,18 @@ internal static class Evaluation
             : throw new FormatException("when needs a boolean.");
     }
 
-    private static JsonNode? Apply(Formula formula, Instruction step, JsonNode?[] stack, ref int top, JsonNode? scope)
+    private static JsonNode? Apply(
+        Formula formula,
+        Instruction step,
+        JsonNode?[] stack,
+        ref int top,
+        JsonNode? scope,
+        ScreenState? state)
     {
         var code = step.Code;
         if (code == Opcode.Path)
         {
-            return Read(scope, formula.Paths[step.Arg]);
+            return Read(scope, formula.Paths[step.Arg], state);
         }
 
         if (code == Opcode.Lit)
@@ -92,9 +98,16 @@ internal static class Evaluation
             : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
     }
 
-    internal static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments)
+    internal static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments, ScreenState? state = null)
     {
-        for (var index = 0; index < segments.Count; index++)
+        var start = 0;
+        if (segments.Count > 0 && string.Equals(segments[0], "state", StringComparison.Ordinal))
+        {
+            node = segments.Count == 1 ? null : state?.Read(segments[1]);
+            start = 2;
+        }
+
+        for (var index = start; index < segments.Count; index++)
         {
             if (node is not JsonObject item)
             {

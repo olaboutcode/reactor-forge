@@ -119,6 +119,7 @@ public static partial class ForgeDsl
         return new Popup(name);
     }
 
+    /// <summary>Writes one screen state key when the action runs. It does not render.</summary>
     public static Command Set(string key, Expr value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
@@ -209,6 +210,21 @@ public static partial class ForgeDsl
             : component with { Motions = [.. component.Motions, .. motions] };
     }
 
+    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    public static ComponentNode State(this ComponentNode component, string key, string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return State(component, key, new Literal(new Text(value)));
+    }
+
+    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    public static ComponentNode State(this ComponentNode component, string key, bool value) =>
+        State(component, key, new Literal(new Flag(value)));
+
+    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    public static ComponentNode State(this ComponentNode component, string key, double value) =>
+        State(component, key, new Literal(new Number(value)));
+
     public static ComponentNode On(this ComponentNode component, string source, Command command)
     {
         ArgumentNullException.ThrowIfNull(component);
@@ -233,6 +249,20 @@ public static partial class ForgeDsl
         return component with
         {
             Children = children,
+        };
+    }
+
+    private static ComponentNode State(ComponentNode component, string key, Literal value)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        var state = component.State is null
+            ? [with(StringComparer.Ordinal)]
+            : new Dictionary<string, Literal>(component.State, StringComparer.Ordinal);
+        state[key] = value;
+        return component with
+        {
+            State = state,
         };
     }
 

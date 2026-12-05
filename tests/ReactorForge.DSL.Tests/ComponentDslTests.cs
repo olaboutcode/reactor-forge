@@ -142,6 +142,15 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void State_stores_initial_literals()
+    {
+        var screen = ForgeDsl.Page().State("filter", "all").State("expanded", false);
+
+        Assert.True(screen.State?["filter"] is Text { Value: "all" });
+        Assert.True(screen.State?["expanded"] is Flag { Value: false });
+    }
+
+    [Fact]
     public void Actions_motions_and_state_round_trip()
     {
         const string json = """
