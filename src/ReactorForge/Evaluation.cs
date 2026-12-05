@@ -1,0 +1,270 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace ReactorForge;
+
+/// <summary>Runs a postfix formula against a data document. Screen state is not read.</summary>
+internal static class Evaluation
+{
+    public static JsonNode? Run(Formula formula, JsonNode? scope)
+    {
+        ArgumentNullException.ThrowIfNull(formula);
+        if (formula.Steps.IsDefaultOrEmpty)
+        {
+            return null;
+        }
+
+        var stack = new JsonNode?[formula.Steps.Length];
+        var top = 0;
+        foreach (var step in formula.Steps)
+        {
+            // Apply pops operands, so the slot is chosen after it returns.
+            var value = Apply(formula, step, stack, ref top, scope);
+            stack[top] = value;
+            top++;
+        }
+
+        return top == 1
+            ? stack[0]
+            : throw new InvalidOperationException("A formula did not leave one value.");
+    }
+
+    public static bool IsTrue(JsonNode? value)
+    {
+        return TryFlag(value, out var flag)
+            ? flag
+            : throw new FormatException("when needs a boolean.");
+    }
+
+    private static JsonNode? Apply(Formula formula, Instruction step, JsonNode?[] stack, ref int top, JsonNode? scope)
+    {
+        var code = step.Code;
+        if (code == Opcode.Path)
+        {
+            return Read(scope, formula.Paths[step.Arg]);
+        }
+
+        if (code == Opcode.Lit)
+        {
+            return FromLiteral(formula.Literals[step.Arg]);
+        }
+
+        if (code == Opcode.Not)
+        {
+            return Not(Pop(stack, ref top));
+        }
+
+        if (code == Opcode.If)
+        {
+            var whenFalse = Pop(stack, ref top);
+            var whenTrue = Pop(stack, ref top);
+            return Choose(Pop(stack, ref top), whenTrue, whenFalse);
+        }
+
+        if (code == Opcode.Coalesce)
+        {
+            var fallback = Pop(stack, ref top);
+            var preferred = Pop(stack, ref top);
+            return IsNull(preferred) ? fallback : preferred;
+        }
+
+        if (code == Opcode.Concat)
+        {
+            return Join(Take(stack, ref top, step.Arg));
+        }
+
+        if (code == Opcode.And || code == Opcode.Or)
+        {
+            return Combine(Take(stack, ref top, step.Arg), and: code == Opcode.And);
+        }
+
+        var right = Pop(stack, ref top);
+        var left = Pop(stack, ref top);
+        return code == Opcode.Eq ? Compare(left, right, negate: false)
+            : code == Opcode.Ne ? Compare(left, right, negate: true)
+            : code == Opcode.Lt ? Order(left, right, less: true)
+            : code == Opcode.Gt ? Order(left, right, less: false)
+            : code == Opcode.Add ? Calculate(left, right, code, static (one, other) => one + other)
+            : code == Opcode.Sub ? Calculate(left, right, code, static (one, other) => one - other)
+            : code == Opcode.Mul ? Calculate(left, right, code, static (one, other) => one * other)
+            : code == Opcode.Div ? Calculate(left, right, code, static (one, other) => one / other)
+            : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
+    }
+
+    private static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments)
+    {
+        for (var index = 0; index < segments.Count; index++)
+        {
+            if (node is not JsonObject item)
+            {
+                return null;
+            }
+
+            node = item[segments[index]];
+        }
+
+        return node;
+    }
+
+    private static JsonValue FromLiteral(Literal literal)
+    {
+        return literal switch
+        {
+            Text text => JsonValue.Create(text.Value),
+            Number number => JsonValue.Create(number.Value),
+            Flag flag => JsonValue.Create(flag.Value),
+            _ => null,
+        } ?? throw new FormatException("A literal has no value.");
+    }
+
+    private static JsonNode? Pop(JsonNode?[] stack, ref int top)
+    {
+        return top > 0
+            ? stack[--top]
+            : throw new InvalidOperationException("A formula opcode is missing an operand.");
+    }
+
+    private static JsonNode?[] Take(JsonNode?[] stack, ref int top, int count)
+    {
+        var terms = new JsonNode?[count];
+        for (var index = count - 1; index >= 0; index--)
+        {
+            terms[index] = Pop(stack, ref top);
+        }
+
+        return terms;
+    }
+
+    private static JsonValue Not(JsonNode? operand)
+    {
+        return TryFlag(operand, out var flag)
+            ? JsonValue.Create(!flag)
+            : throw new FormatException("not needs a boolean.");
+    }
+
+    private static JsonNode? Choose(JsonNode? condition, JsonNode? whenTrue, JsonNode? whenFalse)
+    {
+        return TryFlag(condition, out var flag)
+            ? flag ? whenTrue : whenFalse
+            : throw new FormatException("if needs a boolean.");
+    }
+
+    private static JsonValue Compare(JsonNode? left, JsonNode? right, bool negate)
+    {
+        var same = Same(left, right);
+        return JsonValue.Create(negate ? !same : same);
+    }
+
+    private static bool Same(JsonNode? left, JsonNode? right)
+    {
+        return IsNull(left) || IsNull(right)
+            ? IsNull(left) && IsNull(right)
+            : TryText(left, out var leftText) && TryText(right, out var rightText)
+                ? string.Equals(leftText, rightText, StringComparison.Ordinal)
+                : TryNumber(left, out var leftNumber) && TryNumber(right, out var rightNumber)
+                    ? leftNumber == rightNumber
+                    : TryFlag(left, out var leftFlag) && TryFlag(right, out var rightFlag) && leftFlag == rightFlag;
+    }
+
+    private static JsonValue Order(JsonNode? left, JsonNode? right, bool less)
+    {
+        return !TryNumber(left, out var leftNumber) || !TryNumber(right, out var rightNumber)
+            ? throw new FormatException("lt and gt need numbers.")
+            : JsonValue.Create(less ? leftNumber < rightNumber : leftNumber > rightNumber);
+    }
+
+    private static JsonValue Calculate(
+        JsonNode? left,
+        JsonNode? right,
+        Opcode opcode,
+        Func<double, double, double> calculate)
+    {
+        return !TryNumber(left, out var leftNumber) || !TryNumber(right, out var rightNumber)
+            ? throw new FormatException($"{opcode.Name} needs numbers.")
+            : opcode == Opcode.Div && rightNumber == 0
+                ? throw new FormatException("div needs a non-zero number.")
+                : JsonValue.Create(calculate(leftNumber, rightNumber));
+    }
+
+    private static JsonValue Join(JsonNode?[] parts)
+    {
+        var text = new StringBuilder();
+        foreach (var part in parts)
+        {
+            if (!TryText(part, out var value))
+            {
+                throw new FormatException("concat needs text.");
+            }
+
+            text.Append(value);
+        }
+
+        return JsonValue.Create(text.ToString());
+    }
+
+    private static JsonValue Combine(JsonNode?[] terms, bool and)
+    {
+        var result = and;
+        foreach (var term in terms)
+        {
+            if (!TryFlag(term, out var flag))
+            {
+                throw new FormatException(and ? "and needs booleans." : "or needs booleans.");
+            }
+
+            result = and ? result && flag : result || flag;
+        }
+
+        return JsonValue.Create(result);
+    }
+
+    private static bool IsNull(JsonNode? node) =>
+        node is null || node is JsonValue value && value.GetValueKind() is JsonValueKind.Null;
+
+    private static bool TryText(JsonNode? node, out string value)
+    {
+        if (node is JsonValue json && json.TryGetValue(out string? text) && text is not null)
+        {
+            value = text;
+            return true;
+        }
+
+        value = "";
+        return false;
+    }
+
+    private static bool TryNumber(JsonNode? node, out double value)
+    {
+        if (node is not JsonValue json)
+        {
+            value = 0;
+            return false;
+        }
+
+        if (json.TryGetValue(out value))
+        {
+            return true;
+        }
+
+        if (json.TryGetValue(out int whole))
+        {
+            value = whole;
+            return true;
+        }
+
+        value = 0;
+        return false;
+    }
+
+    private static bool TryFlag(JsonNode? node, out bool value)
+    {
+        if (node is JsonValue json && json.TryGetValue(out value))
+        {
+            return true;
+        }
+
+        value = false;
+        return false;
+    }
+}

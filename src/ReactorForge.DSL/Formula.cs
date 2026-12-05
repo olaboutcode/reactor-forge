@@ -4,7 +4,7 @@ using System.Text;
 namespace ReactorForge.DSL;
 
 /// <summary>
-/// A formula lowered to postfix opcodes. Operands come before the operator. It is not run.
+/// A formula lowered to postfix opcodes. Operands come before the operator.
 /// </summary>
 public sealed record class Formula(
     ImmutableArray<Instruction> Steps,
