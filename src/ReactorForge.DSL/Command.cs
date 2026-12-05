@@ -1,0 +1,24 @@
+#pragma warning disable MA0048 // Cases of one union share this file.
+
+namespace ReactorForge.DSL;
+
+/// <summary>What an action does.</summary>
+public readonly union Command(Navigate, Popup, Store, Submit, Back);
+
+/// <summary>Opens a screen.</summary>
+public sealed record class Navigate(string Screen);
+
+/// <summary>Opens a popup.</summary>
+public sealed record class Popup(string Name);
+
+/// <summary>One key written into the screen state.</summary>
+public sealed record class Assignment(string Key, Expr Value);
+
+/// <summary>Writes literals into the screen state.</summary>
+public sealed record class Store(IReadOnlyList<Assignment> Assignments);
+
+/// <summary>Submits a form.</summary>
+public sealed record class Submit(string Form, IReadOnlyList<string>? Fields);
+
+/// <summary>Goes back. The document does not name a screen.</summary>
+public sealed record class Back;

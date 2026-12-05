@@ -14,9 +14,11 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapGet(
-        "/forge",
-        () => ForgeDsl.Component("page")
-            .With(ForgeDsl.Component("label").Value("document.title")))
-    .WithName("GetForge");
+    "/forge",
+    () => ForgeDsl.Page(
+        ForgeDsl
+        .Label("document.title")
+        .Center())
+    ).WithName("GetForge");
 
 app.Run();

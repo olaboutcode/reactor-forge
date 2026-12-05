@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
@@ -11,21 +10,21 @@ public sealed record class ComponentNode
 
     public string? Id { get; init; }
 
-    /// <summary>A string path or an expression object. Stored as JSON and not evaluated.</summary>
-    public JsonNode? Value { get; init; }
+    /// <summary>A path, or an expression. Stored and not evaluated.</summary>
+    public Expr? Value { get; init; }
 
     public string? Items { get; init; }
 
-    /// <summary>An expression object. Stored as JSON and not evaluated.</summary>
-    public JsonNode? When { get; init; }
+    /// <summary>An expression. Stored and not evaluated.</summary>
+    public Expr? When { get; init; }
 
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
 
-    public IReadOnlyList<JsonObject> Actions { get; init; } = [];
+    public IReadOnlyList<Action> Actions { get; init; } = [];
 
-    public IReadOnlyList<JsonObject> Motions { get; init; } = [];
+    public IReadOnlyList<Motion> Motions { get; init; } = [];
 
-    public JsonObject? Properties { get; init; }
+    public IReadOnlyDictionary<string, PropertyValue>? Properties { get; init; }
 
-    public JsonObject? State { get; init; }
+    public IReadOnlyDictionary<string, Literal>? State { get; init; }
 }
