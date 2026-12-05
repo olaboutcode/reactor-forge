@@ -10,6 +10,8 @@ namespace ReactorForge;
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
+/// A tap that opens a screen calls <see cref="Navigate"/>. <c>{ "action": "back" }</c> calls <see cref="Back"/>.
+/// The app owns the shell and the back stack. A popup action is not invoked.
 /// </summary>
 public static class Forge
 {
@@ -136,8 +138,34 @@ public static class Forge
         Registry[name] = factory;
     }
 
-    /// <summary>Drops factories added with <see cref="Component"/>.</summary>
-    internal static void ClearComponents() => Registry.Clear();
+    /// <summary>Drops factories added with <see cref="Component"/> and the navigation handlers.</summary>
+    internal static void ClearComponents()
+    {
+        Registry.Clear();
+        Navigation.Clear();
+    }
+
+    /// <summary>
+    /// Registers the handler a tap calls when the action opens a screen.
+    /// The handler receives the screen name, the current row, and the screen state.
+    /// A tap with no handler throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    public static void Navigate(System.Action<string, JsonNode?, ScreenState> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Navigation.SetNavigate(handler);
+    }
+
+    /// <summary>
+    /// Registers the handler a tap calls for <c>{ "action": "back" }</c>.
+    /// The handler receives the current row and the screen state. The document does not name a screen.
+    /// A tap with no handler throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    public static void Back(System.Action<JsonNode?, ScreenState> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Navigation.SetBack(handler);
+    }
 
     private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(string name)
     {
@@ -168,6 +196,8 @@ public static class Forge
     /// <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
+    /// A tap that opens a screen calls the handler from <see cref="Navigate"/> with the screen name, the current row, and the screen state.
+    /// <c>{ "action": "back" }</c> calls the handler from <see cref="Back"/> with that row and the state. A popup action is not invoked.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
@@ -226,7 +256,7 @@ public static class Forge
             : Factory(node.Name) is { } factory
                 ? Visual(node, screen, scope, templates, expanding, state, factory)
                 : templates.TryGetValue(node.Name, out var template)
-                    ? Expand(node.Name, template, screen, scope, templates, expanding, state)
+                    ? Expand(node, template, screen, scope, templates, expanding, state)
                     : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -252,11 +282,12 @@ public static class Forge
             EntryField.Listen(entry, node, screen, templates, state, HasFactory);
         }
 
+        Navigation.Listen(visual, node.Actions, scope, state);
         return visual;
     }
 
     private static VisualNode? Expand(
-        string name,
+        ComponentNode use,
         ComponentNode template,
         ComponentNode screen,
         JsonNode scope,
@@ -264,18 +295,24 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state)
     {
-        if (!expanding.Add(name))
+        if (!expanding.Add(use.Name))
         {
-            throw new InvalidOperationException($"Template '{name}' expands itself.");
+            throw new InvalidOperationException($"Template '{use.Name}' expands itself.");
         }
 
         try
         {
-            return Render(template, screen, scope, templates, expanding, state);
+            var visual = Render(template, screen, scope, templates, expanding, state);
+            if (visual is not null)
+            {
+                Navigation.Listen(visual, use.Actions, scope, state);
+            }
+
+            return visual;
         }
         finally
         {
-            expanding.Remove(name);
+            expanding.Remove(use.Name);
         }
     }
 
