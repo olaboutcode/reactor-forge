@@ -1,0 +1,264 @@
+using System.Text.Json.Nodes;
+using MauiReactor;
+
+namespace ReactorForge;
+
+/// <summary>
+/// Seeds an entry id and writes keystrokes into screen state.
+/// A keystroke asks the mounted component to render again only when another node reads that key.
+/// </summary>
+internal static class EntryField
+{
+    internal static JsonNode? Shown(ScreenState state, string id, JsonNode? evaluated) =>
+        state.Holds(id) ? state.Read(id) : evaluated;
+
+    internal static void Seed(
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        Func<string, bool> isFactory,
+        Func<ComponentNode, bool> isField) =>
+        SeedNode(screen, scope, templates, state, isFactory, isField, [with(StringComparer.Ordinal)]);
+
+    internal static void Listen(
+        MauiReactor.Entry entry,
+        ComponentNode node,
+        ComponentNode screen,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        Func<string, bool> isFactory)
+    {
+        if (string.IsNullOrEmpty(node.Id))
+        {
+            return;
+        }
+
+        var id = node.Id;
+        entry.OnTextChanged((TextChangedEventArgs args) =>
+        {
+            state.Write(id, JsonValue.Create(args.NewTextValue));
+            if (OtherReads(screen, templates, id, node, isFactory))
+            {
+                ((IVisualNode)entry).GetContainerComponent()?.InvalidateComponent();
+            }
+        });
+    }
+
+    private static void SeedNode(
+        ComponentNode node,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        Func<string, bool> isFactory,
+        Func<ComponentNode, bool> isField,
+        HashSet<string> expanding)
+    {
+        if (Skipped(node, scope, state))
+        {
+            return;
+        }
+
+        if (isFactory(node.Name))
+        {
+            if (isField(node) && node.Id is { } id && !state.Holds(id))
+            {
+                var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
+                state.Write(id, evaluated?.DeepClone());
+            }
+
+            SeedChildren(node, scope, templates, state, isFactory, isField, expanding);
+            return;
+        }
+
+        if (!templates.TryGetValue(node.Name, out var template))
+        {
+            return;
+        }
+
+        if (!expanding.Add(node.Name))
+        {
+            throw new InvalidOperationException($"Template '{node.Name}' expands itself.");
+        }
+
+        try
+        {
+            SeedNode(template, scope, templates, state, isFactory, isField, expanding);
+        }
+        finally
+        {
+            expanding.Remove(node.Name);
+        }
+    }
+
+    private static void SeedChildren(
+        ComponentNode node,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        Func<string, bool> isFactory,
+        Func<ComponentNode, bool> isField,
+        HashSet<string> expanding)
+    {
+        if (node.Items is ReactorForge.DSL.Path items)
+        {
+            if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
+            {
+                throw new FormatException($"'{items.Key}' is not an array.");
+            }
+
+            foreach (var element in array)
+            {
+                if (element is JsonNode row && Match(node.Children, row, state) is { } prototype)
+                {
+                    SeedNode(prototype, row, templates, state, isFactory, isField, expanding);
+                }
+            }
+
+            return;
+        }
+
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            SeedNode(node.Children[index], scope, templates, state, isFactory, isField, expanding);
+        }
+    }
+
+    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)
+    {
+        for (var index = 0; index < prototypes.Count; index++)
+        {
+            var prototype = prototypes[index];
+            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row, state)))
+            {
+                return prototype;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Skipped(ComponentNode node, JsonNode scope, ScreenState state) =>
+        node.WhenFormula is { } when && !Evaluation.IsTrue(Evaluation.Run(when, scope, state));
+
+    private static bool OtherReads(
+        ComponentNode screen,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        string key,
+        ComponentNode entry,
+        Func<string, bool> isFactory) =>
+        Walk(screen, templates, key, entry, isFactory, [with(StringComparer.Ordinal)]);
+
+    private static bool Walk(
+        ComponentNode node,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        string key,
+        ComponentNode entry,
+        Func<string, bool> isFactory,
+        HashSet<string> expanding)
+    {
+        if (isFactory(node.Name))
+        {
+            return (!ReferenceEquals(node, entry) && Mentions(node, key)) || WalkChildren(node, templates, key, entry, isFactory, expanding);
+        }
+
+        if (Reads(node.WhenFormula, key))
+        {
+            return true;
+        }
+
+        if (!templates.TryGetValue(node.Name, out var template) || !expanding.Add(node.Name))
+        {
+            return false;
+        }
+
+        try
+        {
+            return Walk(template, templates, key, entry, isFactory, expanding);
+        }
+        finally
+        {
+            expanding.Remove(node.Name);
+        }
+    }
+
+    private static bool WalkChildren(
+        ComponentNode node,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        string key,
+        ComponentNode entry,
+        Func<string, bool> isFactory,
+        HashSet<string> expanding)
+    {
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            if (Walk(node.Children[index], templates, key, entry, isFactory, expanding))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Mentions(ComponentNode node, string key) =>
+        Reads(node.ValueFormula, key) || Reads(node.WhenFormula, key) || Reads(node.Packed as Style, key) || Reads(node.Actions, key);
+
+    private static bool Reads(Style? style, string key)
+    {
+        if (style is null)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < style.Formulas.Length; index++)
+        {
+            if (Reads(style.Formulas[index], key))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Reads(IReadOnlyList<ReactorForge.DSL.Action> actions, string key)
+    {
+        for (var index = 0; index < actions.Count; index++)
+        {
+            if (actions[index].Command is not Store store)
+            {
+                continue;
+            }
+
+            for (var assignment = 0; assignment < store.Assignments.Count; assignment++)
+            {
+                if (Reads(store.Assignments[assignment].Formula, key))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Reads(Formula? formula, string key)
+    {
+        if (formula is null || formula.StateReads.IsDefaultOrEmpty)
+        {
+            return false;
+        }
+
+        var reads = formula.StateReads;
+        for (var index = 0; index < reads.Length; index++)
+        {
+            if (string.Equals(reads[index], key, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

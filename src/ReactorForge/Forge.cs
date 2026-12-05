@@ -6,8 +6,10 @@ namespace ReactorForge;
 
 /// <summary>
 /// Parses a document payload and renders a screen.
-/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, and <c>scrollView</c> are already registered.
-/// <see cref="Component"/> adds a factory or replaces one, including a layout.
+/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, <c>scrollView</c>, <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> are already registered.
+/// <see cref="Component"/> adds a factory or replaces one, including a layout or a content primitive.
+/// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
+/// A keystroke renders again only when another node reads that key.
 /// </summary>
 public static class Forge
 {
@@ -123,6 +125,7 @@ public static class Forge
     /// <summary>
     /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
     /// The factory receives the resolved value and the rendered children.
+    /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
     /// </summary>
     public static void Component(
         string name,
@@ -139,8 +142,18 @@ public static class Forge
     private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(string name)
     {
         return Registry.TryGetValue(name, out var registered) ? registered
-            : Layouts.TryGet(name, out var builtIn) ? builtIn
+            : Layouts.TryGet(name, out var layout) ? layout
+            : Contents.TryGet(name, out var content) ? content
             : null;
+    }
+
+    private static bool HasFactory(string name) => Factory(name) is not null;
+
+    private static bool IsField(ComponentNode node)
+    {
+        return string.Equals(node.Name, "entry", StringComparison.Ordinal)
+            && !Registry.ContainsKey(node.Name)
+            && !string.IsNullOrEmpty(node.Id);
     }
 
     /// <summary>
@@ -151,15 +164,23 @@ public static class Forge
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node.
+    /// <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> map <c>value</c> onto the matching MauiReactor node.
+    /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
+    /// Keystrokes write the key and do not render again unless another node reads that key.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(screen);
         ArgumentNullException.ThrowIfNull(data);
-        return document.Screens.TryGetValue(screen, out var root)
-            ? Render(root, data, document.Components, [with(StringComparer.Ordinal)], state ?? ScreenState.From(document, screen))
-            : throw new InvalidOperationException($"No screen is named '{screen}'.");
+        if (!document.Screens.TryGetValue(screen, out var root))
+        {
+            throw new InvalidOperationException($"No screen is named '{screen}'.");
+        }
+
+        var bag = state ?? ScreenState.From(document, screen);
+        EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField);
+        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag);
     }
 
     /// <summary>
@@ -194,31 +215,49 @@ public static class Forge
 
     private static VisualNode? Render(
         ComponentNode node,
+        ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state)
     {
-        if (Skipped(node, scope, state))
+        return Skipped(node, scope, state) ? null
+            : Factory(node.Name) is { } factory
+                ? Visual(node, screen, scope, templates, expanding, state, factory)
+                : templates.TryGetValue(node.Name, out var template)
+                    ? Expand(node.Name, template, screen, scope, templates, expanding, state)
+                    : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
+    }
+
+    private static VisualNode Visual(
+        ComponentNode node,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
+    {
+        var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
+        var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
+        var visual = factory(value, Children(node, screen, scope, templates, expanding, state));
+        if (node.Packed is Style packed && !packed.IsEmpty)
         {
-            return null;
+            visual = visual.Apply(packed, scope, state);
         }
 
-        if (Factory(node.Name) is { } factory)
+        if (IsField(node) && visual is MauiReactor.Entry entry)
         {
-            var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
-            var visual = factory(value, Children(node, scope, templates, expanding, state));
-            return node.Packed is Style packed && !packed.IsEmpty ? visual.Apply(packed, scope, state) : visual;
+            EntryField.Listen(entry, node, screen, templates, state, HasFactory);
         }
 
-        return templates.TryGetValue(node.Name, out var template)
-            ? Expand(node.Name, template, scope, templates, expanding, state)
-            : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
+        return visual;
     }
 
     private static VisualNode? Expand(
         string name,
         ComponentNode template,
+        ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
@@ -231,7 +270,7 @@ public static class Forge
 
         try
         {
-            return Render(template, scope, templates, expanding, state);
+            return Render(template, screen, scope, templates, expanding, state);
         }
         finally
         {
@@ -244,6 +283,7 @@ public static class Forge
 
     private static List<VisualNode> Children(
         ComponentNode node,
+        ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
@@ -252,13 +292,14 @@ public static class Forge
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, scope, templates, expanding, state)
-                : Once(node, scope, templates, expanding, state);
+                ? Rows(node.Children, items, screen, scope, templates, expanding, state)
+                : Once(node, screen, scope, templates, expanding, state);
     }
 
     private static List<VisualNode> Rows(
         IReadOnlyList<ComponentNode> prototypes,
         ReactorForge.DSL.Path items,
+        ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
@@ -273,7 +314,7 @@ public static class Forge
         foreach (var element in array)
         {
             if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
-                && Render(prototype, row, templates, expanding, state) is { } child)
+                && Render(prototype, screen, row, templates, expanding, state) is { } child)
             {
                 rendered.Add(child);
             }
@@ -298,6 +339,7 @@ public static class Forge
 
     private static List<VisualNode> Once(
         ComponentNode node,
+        ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
@@ -306,7 +348,7 @@ public static class Forge
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], scope, templates, expanding, state) is { } child)
+            if (Render(node.Children[index], screen, scope, templates, expanding, state) is { } child)
             {
                 rendered.Add(child);
             }
