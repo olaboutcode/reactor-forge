@@ -310,7 +310,7 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The code still has the earlier node: `Name`, `Bindings` of `{ "expression": "..." }`, and `Children`. `Forge.Parse` deserializes that node. `Forge.Render` takes a factory dictionary and does not take the data document.
+The node has `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. JSON omits empty fields. `value` and `when` round-trip as JSON and are not evaluated. `properties` round-trips and is not lowered to ids. `Forge.Parse` still returns one component. `Forge.Render` still takes a factory dictionary and does not take the data document.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 

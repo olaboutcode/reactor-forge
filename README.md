@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui).
 
-`ForgeDsl` builds a component tree. A component names a registered primitive, binds each value to a data expression, and holds child components. `Forge.Parse` reads that payload and `Forge.Render` turns it into a MauiReactor node. The primitive vocabulary is not defined yet.
+`ForgeDsl` builds a component tree. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. `Forge.Parse` reads that payload and `Forge.Render` turns it into a MauiReactor node. Values are not evaluated yet. The primitive vocabulary is not defined yet.
 
 ## Layout
 
@@ -27,7 +27,7 @@ dotnet test ReactorForge.slnx
 dotnet run --project samples/Api
 ```
 
-The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns a `page` component whose label binds `document.title`. The host references `ReactorForge.DSL`, not the MAUI client.
+The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns a `page` whose label value is the path `document.title`. The host references `ReactorForge.DSL`, not the MAUI client.
 
 `net11.0` is the design-time target. Android, iOS, and Mac Catalyst are the app targets on this machine. Windows is included when the build runs on Windows.
 
