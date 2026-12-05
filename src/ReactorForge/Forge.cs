@@ -6,8 +6,8 @@ namespace ReactorForge;
 
 /// <summary>
 /// Parses a document payload and renders a screen.
-/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, <c>scrollView</c>, <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> are already registered.
-/// <see cref="Component"/> adds a factory or replaces one, including a layout or a content primitive.
+/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, <c>scrollView</c>, <c>collectionView</c>, <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> are already registered.
+/// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
 /// </summary>
@@ -164,6 +164,7 @@ public static class Forge
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node.
+    /// <c>collectionView</c> places the repeated prototypes on the MauiReactor collection view.
     /// <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.

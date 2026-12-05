@@ -1144,6 +1144,85 @@ public sealed class ForgeTests
         Assert.False(state.Holds("title"));
     }
 
+    [Fact]
+    public void Render_maps_collection_view_and_repeats_each_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "properties": { "remainingItemsThreshold": 4 },
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Data("""
+            { "rows": [ { "title": "One" }, { "title": "Two" } ] }
+            """)));
+
+        Assert.Equal(4, Assigned(list, Microsoft.Maui.Controls.ItemsView.RemainingItemsThresholdProperty));
+        var rows = Nodes(list);
+        Assert.Equal("One", Assigned(rows[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Two", Assigned(rows[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_does_not_let_a_template_replace_collection_view()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": { "collectionView": { "name": "mark" } },
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Data("""
+            { "rows": [ { "title": "One" } ] }
+            """)));
+
+        Assert.Equal("One", Assigned(Assert.Single(Nodes(list)), Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Component_replaces_collection_view()
+    {
+        Forge.ClearComponents();
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var probe = Assert.IsType<ProbeNode>(Forge.Render(document, "home", Data("""
+            { "rows": [ { "title": "One" }, { "title": "Two" } ] }
+            """)));
+
+        Assert.Equal("collectionView", probe.ComponentName);
+        Assert.Equal(2, probe.ChildCount);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);

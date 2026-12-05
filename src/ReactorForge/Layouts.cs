@@ -5,7 +5,7 @@ namespace ReactorForge;
 
 /// <summary>
 /// Layout factories registered before the app starts.
-/// An app uses <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, and <c>scrollView</c> without calling <see cref="Forge.Component"/>.
+/// An app uses <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, <c>scrollView</c>, and <c>collectionView</c> without calling <see cref="Forge.Component"/>.
 /// </summary>
 internal static class Layouts
 {
@@ -18,6 +18,7 @@ internal static class Layouts
         BuiltIn["hStack"] = HStack;
         BuiltIn["grid"] = Grid;
         BuiltIn["scrollView"] = ScrollView;
+        BuiltIn["collectionView"] = CollectionView;
     }
 
     internal static bool TryGet(string name, out Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? factory) =>
@@ -37,4 +38,7 @@ internal static class Layouts
 
     private static MauiReactor.ScrollView ScrollView(JsonNode? _, IReadOnlyList<VisualNode> children) =>
         Component.ScrollView(children);
+
+    private static MauiReactor.CollectionView CollectionView(JsonNode? _, IReadOnlyList<VisualNode> children) =>
+        Component.CollectionView(children);
 }
