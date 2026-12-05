@@ -51,7 +51,7 @@ public sealed class ComponentDslTests
 
         Assert.Equal("page", page.Name);
         Assert.Equal("collectionView", page.Children[0].Name);
-        Assert.Equal("prayers", page.Children[0].Items);
+        Assert.Equal("prayers", page.Children[0].Items?.Key);
         var label = Assert.Single(page.Children[0].Children);
         Assert.Equal("label", label.Name);
         Assert.True(label.Value is Literal literal && literal is Text { Value: "Caption" });
@@ -159,7 +159,7 @@ public sealed class ComponentDslTests
 
         Assert.NotNull(restored);
         Assert.Equal("home", restored.Id);
-        Assert.Equal("prayers", restored.Items);
+        Assert.Equal("prayers", restored.Items?.Key);
         var action = Assert.Single(restored.Actions);
         Assert.Equal("tap", action.Source);
         Assert.True(action.Command is Popup { Name: "confirm" });

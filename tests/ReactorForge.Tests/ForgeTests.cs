@@ -46,6 +46,38 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Parse_splits_a_key_path_into_segments()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "prayers",
+                  "children": [ { "name": "label", "value": "author.city" } ]
+                }
+              }
+            }
+            """);
+
+        var home = document.Screens["home"];
+        Assert.Equal("prayers", home.Items?.Key);
+        Assert.Equal("prayers", home.Items?.Segments[0]);
+        Assert.Equal(1, home.Items?.Segments.Length);
+        var label = Assert.Single(home.Children);
+        if (label.Value is not ReactorForge.DSL.Path value)
+        {
+            throw new InvalidOperationException("Expected a path.");
+        }
+
+        Assert.Equal("author.city", value.Key);
+        Assert.Equal("author", value.Segments[0]);
+        Assert.Equal("city", value.Segments[1]);
+        Assert.Equal(2, value.Segments.Length);
+    }
+
+    [Fact]
     public void Render_invokes_the_factory_for_the_component_name()
     {
         VisualNode? rendered = null;
