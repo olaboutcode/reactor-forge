@@ -13,12 +13,9 @@ public static class Forge
     public static ComponentNode Parse(string payload)
     {
         var component = JsonSerializer.Deserialize<ComponentNode>(payload, Json);
-        if (component is null || string.IsNullOrWhiteSpace(component.Name))
-        {
-            throw new FormatException("Reactor.Forge payload must be a named component.");
-        }
-
-        return component;
+        return component is null || string.IsNullOrWhiteSpace(component.Name)
+            ? throw new FormatException("Reactor.Forge payload must be a named component.")
+            : component;
     }
 
     public static VisualNode Render(
@@ -31,11 +28,8 @@ public static class Forge
             children[index] = Render(component.Children[index], components);
         }
 
-        if (!components.TryGetValue(component.Name, out var factory))
-        {
-            throw new InvalidOperationException($"No component is registered for '{component.Name}'.");
-        }
-
-        return factory(component, children);
+        return components.TryGetValue(component.Name, out var factory)
+            ? factory(component, children)
+            : throw new InvalidOperationException($"No component is registered for '{component.Name}'.");
     }
 }

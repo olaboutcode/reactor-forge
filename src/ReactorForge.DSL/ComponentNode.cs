@@ -1,16 +1,31 @@
-using System.Collections.Frozen;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
 
-/// <summary>
-/// A registered primitive in the component tree. Bindings point at data. They do not store literal values.
-/// </summary>
-public sealed record ComponentNode
+/// <summary>One node in a Reactor.Forge document. Empty fields are omitted from JSON.</summary>
+[JsonConverter(typeof(ComponentNodeJsonConverter))]
+public sealed record class ComponentNode
 {
     public required string Name { get; init; }
 
-    public IReadOnlyDictionary<string, Binding> Bindings { get; init; } =
-        FrozenDictionary<string, Binding>.Empty;
+    public string? Id { get; init; }
+
+    /// <summary>A string path or an expression object. Stored as JSON and not evaluated.</summary>
+    public JsonNode? Value { get; init; }
+
+    public string? Items { get; init; }
+
+    /// <summary>An expression object. Stored as JSON and not evaluated.</summary>
+    public JsonNode? When { get; init; }
 
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
+
+    public IReadOnlyList<JsonObject> Actions { get; init; } = [];
+
+    public IReadOnlyList<JsonObject> Motions { get; init; } = [];
+
+    public JsonObject? Properties { get; init; }
+
+    public JsonObject? State { get; init; }
 }

@@ -18,13 +18,13 @@ C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay do
 
 ## What the code does today
 
-`ComponentNode` is a sealed record: required `Name`, `Bindings` as a frozen dictionary of `Binding`, and `Children`. `Binding` is a positional record whose only member is `Expression`. JSON uses web camelCase. Omitted bindings and children deserialize empty.
+`ComponentNode` is a sealed record: required `Name`, then `Id`, `Value`, `Items`, `When`, `Children`, `Actions`, `Motions`, `Properties`, and `State`. `Value` and `When` are `JsonNode` values. `Properties` and `State` are `JsonObject` values. JSON omits empty fields. A missing field deserializes as null or an empty list. Nothing is evaluated.
 
-`ForgeDsl.Component`, `Bind`, and `With` are the builder. `Bind` copies the dictionary with `StringComparer.Ordinal`.
+`ForgeDsl.Component`, `Value`, `When`, `Property`, and `With` fill that node.
 
 `Forge.Parse` deserializes one component and throws `FormatException` when the name is missing. `Forge.Render` takes that node and a factory dictionary, walks the children, and calls the factory for the name. A missing name throws `InvalidOperationException`. Registration is still an argument to `Render`. `Forge.Component` is not implemented.
 
-`GET /forge` returns a `page` whose `label` binds `text` to `document.title`. The host listens on `http://localhost:5257` and `https://localhost:7293`.
+`GET /forge` returns a `page` whose `label` value is the path `document.title`. The host listens on `http://localhost:5257` and `https://localhost:7293`.
 
 The client project references `ReactorForge.DSL` so `Forge.Parse` can return `ComponentNode`. The design separates the packages once they share a document shape. Leave the reference until the issue that performs that split.
 
@@ -42,13 +42,13 @@ Document names are camelCase factory names: `label`, `vStack`, `collectionView`.
 
 The navigation shell, back stack, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. A motion is an instruction played through Reactor.Motion after the children exist.
 
-`Bindings` is the field in the code today. The plan replaces it with `id`, `value`, `items`, `when`, `actions`, `motions`, `properties`, and `state`. An action can open a screen, open a popup, set state, or submit a form. A property is a color, a font size, a radius, or any other setter of that primitive. An `entry` id is a state key. Keystrokes write that key and skip `Render` unless another node reads it. The implementation order is the numbered list in `docs/PLAN.md`. GitHub issues `#17` through `#20` are expressions, screen state, form submit, and prototypes.
+The node fields in the code are `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. Empty fields are omitted. `value`, `when`, and `properties` are stored JSON. Evaluation, screen state behavior, and property lowering are still ahead. An action can open a screen, open a popup, set state, or submit a form. A property is a color, a font size, a radius, or any other setter of that primitive. An `entry` id is a state key. Keystrokes write that key and skip `Render` unless another node reads it. The implementation order is the numbered list in `docs/PLAN.md`. GitHub issues `#17` through `#20` are expressions, screen state, form submit, and prototypes.
 
 ## Names
 
 Use `Forge` on the client and `ForgeDsl` on the server. Keep the namespace `ReactorForge` with no dot in the first segment.
 
-Leave these names out. They were removed or rejected: `MauiForge`, `Language`, `ReactorForge.Web`, `ForgeLibrary`, a `Component` whose member is `Type`, `Props`, and `Kind`.
+Leave these names out. They were removed or rejected: `MauiForge`, `Language`, `ReactorForge.Web`, `ForgeLibrary`, a `Component` whose member is `Type`, `Bindings`, `Props`, and `Kind`.
 
 ## Implementation
 
