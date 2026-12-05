@@ -13,6 +13,7 @@ namespace ReactorForge;
 /// A tap that opens a screen calls <see cref="Navigate"/>. <c>{ "action": "back" }</c> calls <see cref="Back"/>.
 /// The app owns the shell and the back stack. A popup action is not invoked.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
+/// <see cref="Parse"/> returns the cached document when <c>version</c> is unchanged. Screen state is not part of that cache.
 /// </summary>
 public static class Forge
 {
@@ -20,12 +21,23 @@ public static class Forge
 
     static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
 
+    static readonly Dictionary<string, ForgeDocument> Documents = [with(StringComparer.Ordinal)];
+
     /// <summary>
     /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
     /// An unknown property name throws <see cref="FormatException"/>.
+    /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
+    /// Screen state is not stored.
     /// </summary>
     public static ForgeDocument Parse(string payload)
     {
+        ArgumentNullException.ThrowIfNull(payload);
+        var version = VersionOf(payload);
+        if (Documents.TryGetValue(version, out var cached))
+        {
+            return cached;
+        }
+
         var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json);
         if (document is null || string.IsNullOrWhiteSpace(document.Version))
         {
@@ -34,7 +46,36 @@ public static class Forge
 
         RequireNamed(document.Components);
         RequireNamed(document.Screens);
-        return Lower(document);
+        var lowered = Lower(document);
+        Documents[version] = lowered;
+        return lowered;
+    }
+
+    /// <summary>Drops cached documents. Screen state is not stored there.</summary>
+    internal static void ClearDocuments() => Documents.Clear();
+
+    private static string VersionOf(string payload)
+    {
+        using var json = JsonDocument.Parse(payload);
+        if (json.RootElement.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("A Reactor.Forge document must be a JSON object.");
+        }
+
+        if (!json.RootElement.TryGetProperty("version", out var version))
+        {
+            throw new FormatException("A Reactor.Forge document needs a version.");
+        }
+
+        if (version.ValueKind is not JsonValueKind.String)
+        {
+            throw new JsonException("version must be a string.");
+        }
+
+        var text = version.GetString();
+        return string.IsNullOrWhiteSpace(text)
+            ? throw new FormatException("A Reactor.Forge document needs a version.")
+            : text;
     }
 
     private static ForgeDocument Lower(ForgeDocument document)
