@@ -47,4 +47,36 @@
     <InternalsVisibleTo Include="ReactorForge.Tests" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <PropertyGeneratorProject>$(MSBuildThisFileDirectory)..\ReactorForge.Generators\ReactorForge.Generators.csproj</PropertyGeneratorProject>
+    <PropertyGeneratorDll>$(MSBuildThisFileDirectory)..\ReactorForge.Generators\bin\$(Configuration)\net11.0\ReactorForge.Generators.dll</PropertyGeneratorDll>
+  </PropertyGroup>
+
+  <!-- The generator is a build tool. A ProjectReference would build it once per MAUI target. -->
+  <Target Name="BuildPropertyGenerator">
+    <!-- A new process keeps a platform TargetFrameworks from retargeting this net11.0 tool. -->
+    <Exec Command="dotnet build &quot;$(PropertyGeneratorProject)&quot; -c $(Configuration) -f net11.0 --nologo" />
+  </Target>
+
+  <Target Name="GeneratePropertyTables" BeforeTargets="CoreCompile" DependsOnTargets="ResolveAssemblyReferences;BuildPropertyGenerator">
+    <PropertyGroup>
+      <_PropertyRefsPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'property-refs.txt'))</_PropertyRefsPath>
+      <PropertyTablesPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'PropertyTables.g.cs'))</PropertyTablesPath>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <ItemGroup>
+      <_MauiReactorDll Include="@(ReferencePath)" Condition="'%(Filename)' == 'MauiReactor'" />
+    </ItemGroup>
+    <Error Condition="'@(_MauiReactorDll)' == ''" Text="Reactor.Forge could not find MauiReactor.dll." />
+    <WriteLinesToFile File="$(_PropertyRefsPath)" Lines="@(ReferencePath)" Overwrite="true" />
+    <Exec Command="dotnet exec &quot;$(PropertyGeneratorDll)&quot; &quot;@(_MauiReactorDll)&quot; &quot;$(PropertyTablesPath)&quot; &quot;$(_PropertyRefsPath)&quot;" />
+  </Target>
+
+  <Target Name="AddPropertyTables" BeforeTargets="CoreCompile" DependsOnTargets="GeneratePropertyTables">
+    <ItemGroup>
+      <Compile Include="$(PropertyTablesPath)" />
+      <FileWrites Include="$(PropertyTablesPath)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
