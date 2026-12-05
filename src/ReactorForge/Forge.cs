@@ -4,11 +4,13 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>
-/// Parses a document payload and renders a component as a MauiReactor node.
+/// Parses a document payload and renders a component from the factories registered with <see cref="Component"/>.
 /// </summary>
 public static class Forge
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
+
+    static readonly Dictionary<string, Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
 
     public static ForgeDocument Parse(string payload)
     {
@@ -74,17 +76,27 @@ public static class Forge
         }
     }
 
-    public static VisualNode Render(
-        ComponentNode component,
-        IReadOnlyDictionary<string, Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode>> components)
+    /// <summary>Adds a factory for <paramref name="name"/>, or replaces the one already registered.</summary>
+    public static void Component(
+        string name,
+        Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(factory);
+        Registry[name] = factory;
+    }
+
+    /// <summary>Renders <paramref name="component"/> with the factory registered for its name.</summary>
+    public static VisualNode Render(ComponentNode component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
         var children = new VisualNode[component.Children.Count];
         for (var index = 0; index < component.Children.Count; index++)
         {
-            children[index] = Render(component.Children[index], components);
+            children[index] = Render(component.Children[index]);
         }
 
-        return components.TryGetValue(component.Name, out var factory)
+        return Registry.TryGetValue(component.Name, out var factory)
             ? factory(component, children)
             : throw new InvalidOperationException($"No component is registered for '{component.Name}'.");
     }

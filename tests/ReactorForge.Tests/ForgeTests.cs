@@ -156,17 +156,13 @@ public sealed class ForgeTests
     public void Render_invokes_the_factory_for_the_component_name()
     {
         VisualNode? rendered = null;
-        var components = new Dictionary<string, Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode>>(
-            StringComparer.Ordinal)
+        Forge.Component("page", (component, children) =>
         {
-            ["page"] = (component, children) =>
-            {
-                rendered = new ProbeNode(component.Name, children.Count);
-                return rendered;
-            },
-        };
+            rendered = new ProbeNode(component.Name, children.Count);
+            return rendered;
+        });
 
-        var result = Forge.Render(ForgeDsl.Page(), components);
+        var result = Forge.Render(ForgeDsl.Page());
 
         Assert.Same(rendered, result);
         var probe = Assert.IsType<ProbeNode>(result);
@@ -174,7 +170,32 @@ public sealed class ForgeTests
         Assert.Equal(0, probe.ChildCount);
     }
 
-    sealed class ProbeNode(string componentName, int childCount) : VisualNode
+    [Fact]
+    public void Component_registers_a_label_and_replaces_it()
+    {
+        var seen = "none";
+        Forge.Component("label", (_, _) =>
+        {
+            seen = "first";
+            return new ProbeNode("label", 0);
+        });
+
+        Forge.Render(ForgeDsl.Label("title"));
+        Assert.Equal("first", seen);
+
+        Forge.Component("label", (_, _) =>
+        {
+            seen = "second";
+            return new ProbeNode("label", 0);
+        });
+
+        var result = Forge.Render(ForgeDsl.Label("title"));
+        Assert.Equal("second", seen);
+        var probe = Assert.IsType<ProbeNode>(result);
+        Assert.Equal("label", probe.ComponentName);
+    }
+
+    private sealed class ProbeNode(string componentName, int childCount) : VisualNode
     {
         public string ComponentName { get; } = componentName;
 
