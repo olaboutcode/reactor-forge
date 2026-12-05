@@ -290,6 +290,106 @@ public sealed class ForgeTests
         Assert.Equal(1, page.ChildCount);
     }
 
+    [Fact]
+    public void Render_expands_a_template_with_no_factory()
+    {
+        var labels = new List<string>();
+        VisualNode? card = null;
+        Forge.Component("label", (value, _) =>
+        {
+            labels.Add(value?.GetValue<string>() ?? "");
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("vStack", (_, children) =>
+        {
+            card = new ProbeNode("vStack", children.Count);
+            return card;
+        });
+        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": {
+                "prayer-card": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": "title" },
+                    { "name": "label", "value": "author.city" }
+                  ]
+                }
+              },
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [ { "name": "prayer-card" } ]
+                }
+              }
+            }
+            """);
+
+        var result = Forge.Render(document, "home", Data("""
+            { "title": "Morning Prayer", "author": { "city": "Kigali" } }
+            """));
+
+        Assert.Equal(["Morning Prayer", "Kigali"], labels);
+        var stack = Assert.IsType<ProbeNode>(card);
+        Assert.Equal(2, stack.ChildCount);
+        var page = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(1, page.ChildCount);
+    }
+
+    [Fact]
+    public void Render_does_not_let_a_template_replace_label()
+    {
+        var seen = "";
+        Forge.Component("label", (value, _) =>
+        {
+            seen = value?.GetValue<string>() ?? "";
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": {
+                "label": {
+                  "name": "vStack",
+                  "children": [ { "name": "label", "value": "other" } ]
+                }
+              },
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""{ "title": "Morning Prayer", "other": "nope" }"""));
+
+        Assert.Equal("Morning Prayer", seen);
+    }
+
+    [Fact]
+    public void Render_rejects_a_template_that_expands_itself()
+    {
+        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": { "prayer-card": { "name": "prayer-card" } },
+              "screens": { "home": { "name": "page", "children": [ { "name": "prayer-card" } ] } }
+            }
+            """);
+
+        var error = Assert.Throws<InvalidOperationException>(() => Forge.Render(document, "home", Data("{}")));
+
+        Assert.Contains("prayer-card", error.Message, StringComparison.Ordinal);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);

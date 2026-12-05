@@ -92,7 +92,8 @@ public static class Forge
 
     /// <summary>
     /// Renders <paramref name="screen"/> from <paramref name="document"/> against <paramref name="data"/>.
-    /// A false <c>when</c> skips that node and its children.
+    /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
+    /// A registered name is not replaced by a template.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data)
     {
@@ -100,27 +101,62 @@ public static class Forge
         ArgumentException.ThrowIfNullOrEmpty(screen);
         ArgumentNullException.ThrowIfNull(data);
         return document.Screens.TryGetValue(screen, out var root)
-            ? Render(root, data)
+            ? Render(root, data, document.Components, [with(StringComparer.Ordinal)])
             : throw new InvalidOperationException($"No screen is named '{screen}'.");
     }
 
-    private static VisualNode? Render(ComponentNode node, JsonNode scope)
+    private static VisualNode? Render(
+        ComponentNode node,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding)
     {
         if (Skipped(node, scope))
         {
             return null;
         }
 
-        var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope) : null;
-        return Registry.TryGetValue(node.Name, out var factory)
-            ? factory(value, Children(node, scope))
+        if (Registry.TryGetValue(node.Name, out var factory))
+        {
+            var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope) : null;
+            return factory(value, Children(node, scope, templates, expanding));
+        }
+
+        return templates.TryGetValue(node.Name, out var template)
+            ? Expand(node.Name, template, scope, templates, expanding)
             : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
+    }
+
+    private static VisualNode? Expand(
+        string name,
+        ComponentNode template,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding)
+    {
+        if (!expanding.Add(name))
+        {
+            throw new InvalidOperationException($"Template '{name}' expands itself.");
+        }
+
+        try
+        {
+            return Render(template, scope, templates, expanding);
+        }
+        finally
+        {
+            expanding.Remove(name);
+        }
     }
 
     private static bool Skipped(ComponentNode node, JsonNode scope) =>
         node.WhenFormula is { } when && !Evaluation.IsTrue(Evaluation.Run(when, scope));
 
-    private static List<VisualNode> Children(ComponentNode node, JsonNode scope)
+    private static List<VisualNode> Children(
+        ComponentNode node,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding)
     {
         if (node.Children.Count == 0)
         {
@@ -130,7 +166,7 @@ public static class Forge
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], scope) is { } child)
+            if (Render(node.Children[index], scope, templates, expanding) is { } child)
             {
                 rendered.Add(child);
             }
