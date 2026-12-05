@@ -1,11 +1,9 @@
 namespace ReactorForge.DSL;
 
-/// <summary>A Reactor.Motion instruction. The recipe is registered by the app.</summary>
-public sealed record class Motion(
-    string Name,
-    string? Target = null,
-    int? Duration = null,
-    int? Delay = null,
-    string? After = null,
-    string? Trigger = null,
-    int? Stagger = null);
+/// <summary>
+/// Names a Reactor.Motion recipe to play on a node.
+/// The recipe keeps its tracks, duration, and delay.
+/// <paramref name="Target"/> is a child id. <paramref name="After"/> is another motion's name.
+/// <paramref name="Stagger"/> is the step, in milliseconds, between repeated rows.
+/// </summary>
+public sealed record class Motion(string Name, string? Target = null, string? After = null, int? Stagger = null);

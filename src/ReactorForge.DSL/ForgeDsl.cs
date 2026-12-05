@@ -180,17 +180,13 @@ public static partial class ForgeDsl
         };
     }
 
-    public static Motion Play(
-        string name,
-        string? target = null,
-        int? duration = null,
-        int? delay = null,
-        string? after = null,
-        string? trigger = null,
-        int? stagger = null)
+    /// <summary>
+    /// Names a Reactor.Motion recipe. Duration, delay, and tracks stay in that recipe.
+    /// </summary>
+    public static Motion Play(string name, string? target = null, string? after = null, int? stagger = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
-        return new Motion(name, target, duration, delay, after, trigger, stagger);
+        return new Motion(name, target, after, stagger);
     }
 
     public static ComponentNode Motion(this ComponentNode component, params Motion[] motions)

@@ -64,26 +64,18 @@ public sealed class ComponentDslTests
         var card = ForgeDsl.VStack(
                 ForgeDsl.Label("title").Id("title"),
                 ForgeDsl.Label("author.city"))
-            .Motion(ForgeDsl.Play("fade-in", target: "title", duration: 280))
-            .Motion(ForgeDsl.Play(
-                "slide-in",
-                target: "card",
-                duration: 280,
-                delay: 80,
-                after: "fade-in",
-                trigger: "appear",
-                stagger: 60));
+            .Motion(ForgeDsl.Play("fade-in", target: "title"))
+            .Motion(ForgeDsl.Play("slide-in", target: "card", after: "fade-in", stagger: 60));
 
         Assert.Equal("title", card.Children[0].Id);
         Assert.Null(card.Children[1].Id);
         Assert.Equal("fade-in", card.Motions[0].Name);
         Assert.Equal("title", card.Motions[0].Target);
-        Assert.Equal(280, card.Motions[0].Duration);
-        Assert.Null(card.Motions[0].Delay);
+        Assert.Null(card.Motions[0].After);
+        Assert.Null(card.Motions[0].Stagger);
         Assert.Equal("slide-in", card.Motions[1].Name);
-        Assert.Equal(80, card.Motions[1].Delay);
+        Assert.Equal("card", card.Motions[1].Target);
         Assert.Equal("fade-in", card.Motions[1].After);
-        Assert.Equal("appear", card.Motions[1].Trigger);
         Assert.Equal(60, card.Motions[1].Stagger);
 
         var json = JsonSerializer.Serialize(card, JsonSerializerOptions.Web);
@@ -92,14 +84,15 @@ public sealed class ComponentDslTests
         Assert.NotNull(restored);
         Assert.Equal("title", restored.Children[0].Id);
         Assert.Equal(2, restored.Motions.Count);
-        Assert.Equal(280, restored.Motions[1].Duration);
+        Assert.Equal("fade-in", restored.Motions[1].After);
+        Assert.Equal(60, restored.Motions[1].Stagger);
         Assert.Contains("\"id\":\"title\"", json, StringComparison.Ordinal);
         Assert.Contains(
-            """{"name":"fade-in","target":"title","duration":280}""",
+            """{"name":"fade-in","target":"title"}""",
             json,
             StringComparison.Ordinal);
         Assert.Contains(
-            """{"name":"slide-in","target":"card","duration":280,"delay":80,"after":"fade-in","trigger":"appear","stagger":60}""",
+            """{"name":"slide-in","target":"card","after":"fade-in","stagger":60}""",
             json,
             StringComparison.Ordinal);
     }
@@ -175,12 +168,33 @@ public sealed class ComponentDslTests
         var motion = Assert.Single(restored.Motions);
         Assert.Equal("fade-in", motion.Name);
         Assert.Equal("title", motion.Target);
+        Assert.Null(motion.After);
+        Assert.Null(motion.Stagger);
         Assert.True(restored.State?["count"] is Number { Value: 0d });
 
         var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
         var again = JsonSerializer.Deserialize<ComponentNode>(written, JsonSerializerOptions.Web);
         Assert.True(again?.Actions[0].Command is Popup { Name: "confirm" });
         Assert.True(again?.State?["count"] is Number { Value: 0d });
+    }
+
+    [Fact]
+    public void Motion_rejects_recipe_timing()
+    {
+        var duration = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "motions": [ { "name": "fade-in", "duration": 280 } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("duration", duration.Message, StringComparison.Ordinal);
+
+        var delay = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "motions": [ { "name": "fade-in", "delay": 80 } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("delay", delay.Message, StringComparison.Ordinal);
+
+        var trigger = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "motions": [ { "name": "fade-in", "trigger": "appear" } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("trigger", trigger.Message, StringComparison.Ordinal);
     }
 
     [Fact]
