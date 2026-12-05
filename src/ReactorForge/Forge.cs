@@ -5,7 +5,9 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>
-/// Parses a document payload and renders a screen from the factories registered with <see cref="Component"/>.
+/// Parses a document payload and renders a screen.
+/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, and <c>scrollView</c> are already registered.
+/// <see cref="Component"/> adds a factory or replaces one, including a layout.
 /// </summary>
 public static class Forge
 {
@@ -131,6 +133,16 @@ public static class Forge
         Registry[name] = factory;
     }
 
+    /// <summary>Drops factories added with <see cref="Component"/>.</summary>
+    internal static void ClearComponents() => Registry.Clear();
+
+    private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(string name)
+    {
+        return Registry.TryGetValue(name, out var registered) ? registered
+            : Layouts.TryGet(name, out var builtIn) ? builtIn
+            : null;
+    }
+
     /// <summary>
     /// Renders <paramref name="screen"/> from <paramref name="document"/> against <paramref name="data"/>.
     /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
@@ -138,6 +150,7 @@ public static class Forge
     /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
+    /// A layout primitive places its children on the matching MauiReactor node.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
@@ -191,7 +204,7 @@ public static class Forge
             return null;
         }
 
-        if (Registry.TryGetValue(node.Name, out var factory))
+        if (Factory(node.Name) is { } factory)
         {
             var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
             var visual = factory(value, Children(node, scope, templates, expanding, state));
