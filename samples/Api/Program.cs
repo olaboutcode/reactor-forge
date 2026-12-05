@@ -1,4 +1,4 @@
-using ReactorForge.DSL;
+using Api.Forge;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,11 +13,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet(
-    "/forge",
-    () => ForgeDsl.Document("2026-12-04.1")
-        .Define("title", ForgeDsl.Label("document.title").Center())
-        .Screen("home", ForgeDsl.Page(ForgeDsl.Use("title"))))
-    .WithName("GetForge");
+GetForgeEndpoint.Map(app);
 
 app.Run();
