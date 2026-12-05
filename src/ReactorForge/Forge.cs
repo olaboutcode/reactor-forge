@@ -12,6 +12,7 @@ namespace ReactorForge;
 /// A keystroke renders again only when another node reads that key.
 /// A tap that opens a screen calls <see cref="Navigate"/>. <c>{ "action": "back" }</c> calls <see cref="Back"/>.
 /// The app owns the shell and the back stack. A popup action is not invoked.
+/// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
 /// </summary>
 public static class Forge
 {
@@ -138,11 +139,12 @@ public static class Forge
         Registry[name] = factory;
     }
 
-    /// <summary>Drops factories added with <see cref="Component"/> and the navigation handlers.</summary>
+    /// <summary>Drops factories added with <see cref="Component"/> and the navigation and submit handlers.</summary>
     internal static void ClearComponents()
     {
         Registry.Clear();
         Navigation.Clear();
+        Forms.Clear();
     }
 
     /// <summary>
@@ -165,6 +167,18 @@ public static class Forge
     {
         ArgumentNullException.ThrowIfNull(handler);
         Navigation.SetBack(handler);
+    }
+
+    /// <summary>
+    /// Registers the handler a submit action calls.
+    /// The handler receives the form name, the field snapshot, the current row, and the screen state.
+    /// The snapshot is the action's <c>fields</c>, or every <c>entry</c> id on the screen. The values are the screen state for those keys.
+    /// A button click or an entry completion runs it. A submit with no handler throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    public static void Submit(System.Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Forms.Set(handler);
     }
 
     private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(string name)
@@ -198,6 +212,7 @@ public static class Forge
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// A tap that opens a screen calls the handler from <see cref="Navigate"/> with the screen name, the current row, and the screen state.
     /// <c>{ "action": "back" }</c> calls the handler from <see cref="Back"/> with that row and the state. A popup action is not invoked.
+    /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
@@ -210,8 +225,9 @@ public static class Forge
         }
 
         var bag = state ?? ScreenState.From(document, screen);
-        EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField);
-        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag);
+        var inputs = new List<string>();
+        EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
+        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs);
     }
 
     /// <summary>
@@ -250,13 +266,14 @@ public static class Forge
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
-        ScreenState state)
+        ScreenState state,
+        List<string> inputs)
     {
         return Skipped(node, scope, state) ? null
             : Factory(node.Name) is { } factory
-                ? Visual(node, screen, scope, templates, expanding, state, factory)
+                ? Visual(node, screen, scope, templates, expanding, state, inputs, factory)
                 : templates.TryGetValue(node.Name, out var template)
-                    ? Expand(node, template, screen, scope, templates, expanding, state)
+                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs)
                     : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -267,11 +284,12 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
+        List<string> inputs,
         Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
-        var visual = factory(value, Children(node, screen, scope, templates, expanding, state));
+        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs));
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
             visual = visual.Apply(packed, scope, state);
@@ -283,6 +301,7 @@ public static class Forge
         }
 
         Navigation.Listen(visual, node.Actions, scope, state);
+        Forms.Listen(visual, node.Actions, scope, state, inputs);
         return visual;
     }
 
@@ -293,7 +312,8 @@ public static class Forge
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
-        ScreenState state)
+        ScreenState state,
+        List<string> inputs)
     {
         if (!expanding.Add(use.Name))
         {
@@ -302,10 +322,11 @@ public static class Forge
 
         try
         {
-            var visual = Render(template, screen, scope, templates, expanding, state);
+            var visual = Render(template, screen, scope, templates, expanding, state, inputs);
             if (visual is not null)
             {
                 Navigation.Listen(visual, use.Actions, scope, state);
+                Forms.Listen(visual, use.Actions, scope, state, inputs);
             }
 
             return visual;
@@ -325,13 +346,14 @@ public static class Forge
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
-        ScreenState state)
+        ScreenState state,
+        List<string> inputs)
     {
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, screen, scope, templates, expanding, state)
-                : Once(node, screen, scope, templates, expanding, state);
+                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs)
+                : Once(node, screen, scope, templates, expanding, state, inputs);
     }
 
     private static List<VisualNode> Rows(
@@ -341,7 +363,8 @@ public static class Forge
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
-        ScreenState state)
+        ScreenState state,
+        List<string> inputs)
     {
         if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
         {
@@ -352,7 +375,7 @@ public static class Forge
         foreach (var element in array)
         {
             if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
-                && Render(prototype, screen, row, templates, expanding, state) is { } child)
+                && Render(prototype, screen, row, templates, expanding, state, inputs) is { } child)
             {
                 rendered.Add(child);
             }
@@ -381,12 +404,13 @@ public static class Forge
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
-        ScreenState state)
+        ScreenState state,
+        List<string> inputs)
     {
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], screen, scope, templates, expanding, state) is { } child)
+            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs) is { } child)
             {
                 rendered.Add(child);
             }

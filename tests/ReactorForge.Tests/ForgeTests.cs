@@ -1425,6 +1425,222 @@ public sealed class ForgeTests
         Assert.Null(((MauiReactor.IView)Nodes(stack)[1]).GestureRecognizers);
     }
 
+    [Fact]
+    public void Submit_sends_the_named_fields_from_screen_state()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "entry", "id": "title", "value": "draft.title" },
+                    { "name": "entry", "id": "body", "value": "draft.body" },
+                    { "name": "entry", "id": "note", "value": "draft.note", "when": { "eq": [1, 0] } },
+                    {
+                      "name": "button",
+                      "actions": [ { "source": "submit", "form": "draft", "fields": ["title", "body"] } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "draft": { "title": "One", "body": "Two", "note": "Three" } }""");
+        var state = ScreenState.From(document, "home");
+        string? form = null;
+        IReadOnlyDictionary<string, JsonNode?>? fields = null;
+        JsonNode? item = null;
+        ScreenState? seen = null;
+        Forge.Submit((name, snapshot, row, bag) =>
+        {
+            form = name;
+            fields = snapshot;
+            item = row;
+            seen = bag;
+        });
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        Type(Assert.IsType<MauiReactor.Entry>(Nodes(stack)[0]), "Next");
+        Click(Nodes(stack)[2]);
+
+        Assert.Equal("draft", form);
+        Assert.Equal("Next", fields?["title"]?.GetValue<string>());
+        Assert.Equal("Two", fields?["body"]?.GetValue<string>());
+        Assert.False(fields?.ContainsKey("note"));
+        Assert.Same(data, item);
+        Assert.Same(state, seen);
+    }
+
+    [Fact]
+    public void Submit_sends_every_input_id_when_fields_are_omitted()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": {
+                "caption": { "name": "entry", "id": "title", "value": "draft.title" }
+              },
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "caption" },
+                    { "name": "entry", "id": "body", "value": "draft.body" },
+                    { "name": "label", "id": "mark", "value": "draft.title" },
+                    { "name": "entry", "id": "note", "value": "draft.note", "when": { "eq": [1, 0] } },
+                    { "name": "button", "actions": [ { "source": "submit", "form": "draft" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        IReadOnlyDictionary<string, JsonNode?>? fields = null;
+        Forge.Submit((_, snapshot, _, _) => fields = snapshot);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""
+            { "draft": { "title": "One", "body": "Two", "note": "Three" } }
+            """), state));
+        Click(Nodes(stack)[^1]);
+
+        Assert.Equal("One", fields?["title"]?.GetValue<string>());
+        Assert.Equal("Two", fields?["body"]?.GetValue<string>());
+        Assert.False(fields?.ContainsKey("mark"));
+        Assert.False(fields?.ContainsKey("note"));
+        Assert.Equal(2, fields?.Count);
+    }
+
+    [Fact]
+    public void Submit_sends_an_empty_snapshot_when_fields_is_empty()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "entry", "id": "title", "value": "draft.title" },
+                    { "name": "button", "actions": [ { "source": "submit", "form": "draft", "fields": [] } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        IReadOnlyDictionary<string, JsonNode?>? fields = null;
+        Forge.Submit((_, snapshot, _, _) => fields = snapshot);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""
+            { "draft": { "title": "One" } }
+            """), state));
+        Click(Nodes(stack)[1]);
+
+        Assert.Empty(fields!);
+    }
+
+    [Fact]
+    public void Submit_sends_the_current_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "entry", "id": "title", "value": "draft.title" },
+                    {
+                      "name": "collectionView",
+                      "items": "rows",
+                      "children": [
+                        { "name": "button", "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ] }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""
+            { "draft": { "title": "One" }, "rows": [ { "title": "One" }, { "title": "Two" } ] }
+            """);
+        var state = ScreenState.From(document, "home");
+        JsonNode? item = null;
+        Forge.Submit((_, _, row, _) => item = row);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var list = Assert.IsType<MauiReactor.CollectionView>(Nodes(stack)[1]);
+        Click(Nodes(list)[1]);
+
+        Assert.Equal("Two", item?["title"]?.GetValue<string>());
+        Assert.NotSame(data, item);
+    }
+
+    [Fact]
+    public void Completed_on_an_entry_submits_the_form()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "entry",
+                  "id": "title",
+                  "value": "draft.title",
+                  "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        string? form = null;
+        IReadOnlyDictionary<string, JsonNode?>? fields = null;
+        Forge.Submit((name, snapshot, _, _) =>
+        {
+            form = name;
+            fields = snapshot;
+        });
+
+        var entry = Assert.IsType<MauiReactor.Entry>(Forge.Render(document, "home", Data("""
+            { "draft": { "title": "One" } }
+            """), state));
+        Type(entry, "Next");
+        Complete(entry);
+
+        Assert.Equal("draft", form);
+        Assert.Equal("Next", fields?["title"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public void Submit_throws_when_no_handler_is_registered()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "button",
+                  "actions": [ { "source": "submit", "form": "draft" } ]
+                }
+              }
+            }
+            """);
+
+        var button = Forge.Render(document, "home", Data("""{ "title": "One" }"""));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Click(button!));
+        Assert.Contains("submit handler", error.Message, StringComparison.Ordinal);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
@@ -1488,6 +1704,20 @@ public sealed class ForgeTests
         var command = ((ITapGestureRecognizer)tap).TappedEvent;
         Assert.NotNull(command);
         command.Execute(null, new Microsoft.Maui.Controls.TappedEventArgs(null));
+    }
+
+    private static void Click(VisualNode node)
+    {
+        var command = ((MauiReactor.IButton)node).ClickedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, EventArgs.Empty);
+    }
+
+    private static void Complete(MauiReactor.Entry entry)
+    {
+        var command = ((MauiReactor.IEntry)entry).CompletedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, EventArgs.Empty);
     }
 
     private static void Type(MauiReactor.Entry entry, string text)
