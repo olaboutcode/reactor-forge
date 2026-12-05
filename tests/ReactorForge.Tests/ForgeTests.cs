@@ -453,6 +453,109 @@ public sealed class ForgeTests
         Assert.Contains("rows", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Render_picks_the_first_matching_prototype()
+    {
+        var built = new List<string>();
+        Forge.Component("article", (value, _) =>
+        {
+            built.Add("article:" + value?.GetValue<string>());
+            return new ProbeNode("article", 0);
+        });
+        Forge.Component("audio", (value, _) =>
+        {
+            built.Add("audio:" + value?.GetValue<string>());
+            return new ProbeNode("audio", 0);
+        });
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "article",
+                      "value": "title",
+                      "when": { "eq": [ { "path": "kind" }, "article" ] }
+                    },
+                    {
+                      "name": "audio",
+                      "value": "title",
+                      "when": { "eq": [ { "path": "kind" }, "audio" ] }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var result = Forge.Render(document, "home", Data("""
+            {
+              "rows": [
+                { "kind": "audio", "title": "Two" },
+                { "kind": "article", "title": "One" },
+                { "kind": "other", "title": "Skipped" }
+              ]
+            }
+            """));
+
+        Assert.Equal(["audio:Two", "article:One"], built);
+        var list = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(2, list.ChildCount);
+    }
+
+    [Fact]
+    public void Render_uses_a_prototype_without_when_for_the_rest()
+    {
+        var built = new List<string>();
+        Forge.Component("article", (value, _) =>
+        {
+            built.Add("article:" + value?.GetValue<string>());
+            return new ProbeNode("article", 0);
+        });
+        Forge.Component("rest", (value, _) =>
+        {
+            built.Add("rest:" + value?.GetValue<string>());
+            return new ProbeNode("rest", 0);
+        });
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "article",
+                      "value": "title",
+                      "when": { "eq": [ { "path": "kind" }, "article" ] }
+                    },
+                    { "name": "rest", "value": "title" }
+                  ]
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""
+            {
+              "rows": [
+                { "kind": "article", "title": "One" },
+                { "kind": "other", "title": "Two" }
+              ]
+            }
+            """));
+
+        Assert.Equal(["article:One", "rest:Two"], built);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
