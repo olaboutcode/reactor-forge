@@ -1,16 +1,17 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MauiReactor;
 
 namespace ReactorForge;
 
 /// <summary>
-/// Parses a document payload and renders a component from the factories registered with <see cref="Component"/>.
+/// Parses a document payload and renders a screen from the factories registered with <see cref="Component"/>.
 /// </summary>
 public static class Forge
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
 
-    static readonly Dictionary<string, Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
+    static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
 
     public static ForgeDocument Parse(string payload)
     {
@@ -76,28 +77,65 @@ public static class Forge
         }
     }
 
-    /// <summary>Adds a factory for <paramref name="name"/>, or replaces the one already registered.</summary>
+    /// <summary>
+    /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
+    /// The factory receives the resolved value and the rendered children.
+    /// </summary>
     public static void Component(
         string name,
-        Func<ComponentNode, IReadOnlyList<VisualNode>, VisualNode> factory)
+        Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(factory);
         Registry[name] = factory;
     }
 
-    /// <summary>Renders <paramref name="component"/> with the factory registered for its name.</summary>
-    public static VisualNode Render(ComponentNode component)
+    /// <summary>
+    /// Renders <paramref name="screen"/> from <paramref name="document"/> against <paramref name="data"/>.
+    /// A false <c>when</c> skips that node and its children.
+    /// </summary>
+    public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data)
     {
-        ArgumentNullException.ThrowIfNull(component);
-        var children = new VisualNode[component.Children.Count];
-        for (var index = 0; index < component.Children.Count; index++)
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrEmpty(screen);
+        ArgumentNullException.ThrowIfNull(data);
+        return document.Screens.TryGetValue(screen, out var root)
+            ? Render(root, data)
+            : throw new InvalidOperationException($"No screen is named '{screen}'.");
+    }
+
+    private static VisualNode? Render(ComponentNode node, JsonNode scope)
+    {
+        if (Skipped(node, scope))
         {
-            children[index] = Render(component.Children[index]);
+            return null;
         }
 
-        return Registry.TryGetValue(component.Name, out var factory)
-            ? factory(component, children)
-            : throw new InvalidOperationException($"No component is registered for '{component.Name}'.");
+        var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope) : null;
+        return Registry.TryGetValue(node.Name, out var factory)
+            ? factory(value, Children(node, scope))
+            : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
+    }
+
+    private static bool Skipped(ComponentNode node, JsonNode scope) =>
+        node.WhenFormula is { } when && !Evaluation.IsTrue(Evaluation.Run(when, scope));
+
+    private static List<VisualNode> Children(ComponentNode node, JsonNode scope)
+    {
+        if (node.Children.Count == 0)
+        {
+            return [];
+        }
+
+        var rendered = new List<VisualNode>(node.Children.Count);
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            if (Render(node.Children[index], scope) is { } child)
+            {
+                rendered.Add(child);
+            }
+        }
+
+        return rendered;
     }
 }

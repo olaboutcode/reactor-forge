@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ReactorForge.Tests;
 
@@ -156,13 +157,13 @@ public sealed class ForgeTests
     public void Render_invokes_the_factory_for_the_component_name()
     {
         VisualNode? rendered = null;
-        Forge.Component("page", (component, children) =>
+        Forge.Component("page", (_, children) =>
         {
-            rendered = new ProbeNode(component.Name, children.Count);
+            rendered = new ProbeNode("page", children.Count);
             return rendered;
         });
 
-        var result = Forge.Render(ForgeDsl.Page());
+        var result = Forge.Render(Home("page"), "home", Data("{}"));
 
         Assert.Same(rendered, result);
         var probe = Assert.IsType<ProbeNode>(result);
@@ -180,7 +181,7 @@ public sealed class ForgeTests
             return new ProbeNode("label", 0);
         });
 
-        Forge.Render(ForgeDsl.Label("title"));
+        Forge.Render(Home("label"), "home", Data("{}"));
         Assert.Equal("first", seen);
 
         Forge.Component("label", (_, _) =>
@@ -189,11 +190,112 @@ public sealed class ForgeTests
             return new ProbeNode("label", 0);
         });
 
-        var result = Forge.Render(ForgeDsl.Label("title"));
+        var result = Forge.Render(Home("label"), "home", Data("{}"));
         Assert.Equal("second", seen);
         var probe = Assert.IsType<ProbeNode>(result);
         Assert.Equal("label", probe.ComponentName);
     }
+
+    [Fact]
+    public void Render_passes_the_resolved_value_and_the_child_nodes()
+    {
+        JsonNode? labelValue = null;
+        IReadOnlyList<VisualNode>? pageChildren = null;
+        Forge.Component("label", (value, _) =>
+        {
+            labelValue = value;
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("page", (_, children) =>
+        {
+            pageChildren = children;
+            return new ProbeNode("page", children.Count);
+        });
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "concat": [ { "path": "author.city" }, ", ", { "path": "author.country" } ] }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var result = Forge.Render(document, "home", Data("""
+            { "author": { "city": "Kigali", "country": "Rwanda" } }
+            """));
+
+        Assert.Equal("Kigali, Rwanda", labelValue?.GetValue<string>());
+        var child = Assert.Single(pageChildren!);
+        Assert.IsType<ProbeNode>(child);
+        var page = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(1, page.ChildCount);
+    }
+
+    [Fact]
+    public void Render_skips_a_node_whose_when_is_false()
+    {
+        var labels = 0;
+        var stacks = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            labels++;
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("vStack", (_, children) =>
+        {
+            stacks++;
+            return new ProbeNode("vStack", children.Count);
+        });
+        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    {
+                      "name": "vStack",
+                      "when": { "eq": [ { "path": "kind" }, "audio" ] },
+                      "children": [ { "name": "label", "value": "title" } ]
+                    },
+                    {
+                      "name": "label",
+                      "value": "title",
+                      "when": { "eq": [ { "path": "kind" }, "article" ] }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var result = Forge.Render(document, "home", Data("""
+            { "title": "Morning Prayer", "kind": "article" }
+            """));
+
+        Assert.Equal(0, stacks);
+        Assert.Equal(1, labels);
+        var page = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(1, page.ChildCount);
+    }
+
+    private static ForgeDocument Home(string name) => Forge.Parse($$"""
+        { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
+        """);
+
+    private static JsonNode Data(string json) =>
+        JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
 
     private sealed class ProbeNode(string componentName, int childCount) : VisualNode
     {
