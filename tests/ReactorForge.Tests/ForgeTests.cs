@@ -815,6 +815,114 @@ public sealed class ForgeTests
         Assert.Equal(new CornerRadius(12), Assigned<CornerRadius>(box));
     }
 
+    [Fact]
+    public void Render_maps_layout_primitives_and_applies_the_packed_style()
+    {
+        Forge.ClearComponents();
+        Forge.Component("mark", (_, _) => new ProbeNode("mark", 0));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "properties": { "padding": 4 },
+                  "children": [
+                    {
+                      "name": "vStack",
+                      "properties": { "spacing": 12, "padding": 8 },
+                      "children": [
+                        { "name": "mark" },
+                        {
+                          "name": "hStack",
+                          "children": [ { "name": "mark" }, { "name": "mark" } ]
+                        },
+                        {
+                          "name": "grid",
+                          "children": [
+                            {
+                              "name": "vStack",
+                              "properties": { "gridRow": 1 },
+                              "children": [ { "name": "mark" } ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "scrollView",
+                          "properties": { "padding": 2 },
+                          "children": [ { "name": "mark" } ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal(new Microsoft.Maui.Thickness(4), Assigned(page, Microsoft.Maui.Controls.Page.PaddingProperty));
+        var stack = Assert.IsType<MauiReactor.VStack>(Assert.Single(Nodes(page)));
+        Assert.Equal(12d, Assigned(stack, Microsoft.Maui.Controls.StackBase.SpacingProperty));
+        Assert.Equal(new Microsoft.Maui.Thickness(8), Assigned(stack, Microsoft.Maui.Controls.Layout.PaddingProperty));
+        var stacked = Nodes(stack);
+        Assert.Equal(4, stacked.Length);
+        Assert.IsType<ProbeNode>(stacked[0]);
+        var row = Assert.IsType<MauiReactor.HStack>(stacked[1]);
+        Assert.Equal(2, Nodes(row).Length);
+        var grid = Assert.IsType<MauiReactor.Grid>(stacked[2]);
+        var cell = Assert.IsType<MauiReactor.VStack>(Assert.Single(Nodes(grid)));
+        Assert.Equal(1, Assigned(cell, Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.IsType<ProbeNode>(Assert.Single(Nodes(cell)));
+        var scroller = Assert.IsType<MauiReactor.ScrollView>(stacked[3]);
+        Assert.Equal(new Microsoft.Maui.Thickness(2), Assigned(scroller, Microsoft.Maui.Controls.Layout.PaddingProperty));
+        Assert.IsType<ProbeNode>(Assert.Single(Nodes(scroller)));
+    }
+
+    [Fact]
+    public void Component_replaces_a_layout_primitive()
+    {
+        Forge.ClearComponents();
+        Forge.Component("vStack", (_, children) => new ProbeNode("vStack", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [ { "name": "vStack" } ]
+                }
+              }
+            }
+            """);
+
+        var probe = Assert.IsType<ProbeNode>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal("vStack", probe.ComponentName);
+        Assert.Equal(1, probe.ChildCount);
+    }
+
+    [Fact]
+    public void Render_does_not_let_a_template_replace_a_layout()
+    {
+        Forge.ClearComponents();
+        Forge.Component("mark", (_, _) => new ProbeNode("mark", 0));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": { "vStack": { "name": "mark" } },
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [ { "name": "mark" } ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        Assert.IsType<ProbeNode>(Assert.Single(Nodes(stack)));
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
@@ -839,6 +947,30 @@ public sealed class ForgeTests
         }
 
         throw new InvalidOperationException($"No {typeof(T).Name} was written onto the component.");
+    }
+
+    private static VisualNode[] Nodes(VisualNode node)
+    {
+        var value = ChildField(node.GetType())?.GetValue(node);
+        return value is System.Collections.IEnumerable items
+            ? [.. items.Cast<VisualNode>()]
+            : throw new InvalidOperationException("MauiReactor did not keep the child list.");
+    }
+
+    private static FieldInfo? ChildField(Type? type)
+    {
+        while (type is not null)
+        {
+            var field = type.GetField("_internalChildren", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (field is not null)
+            {
+                return field;
+            }
+
+            type = type.BaseType;
+        }
+
+        return null;
     }
 
     private static IDictionary Bag(VisualNode node)
