@@ -2,7 +2,7 @@ using ReactorForge.DSL;
 
 namespace Api.Forge;
 
-/// <summary>Returns the sample document.</summary>
+/// <summary>Returns the home page and the player page.</summary>
 public static class GetForgeEndpoint
 {
     public static void Map(IEndpointRouteBuilder routes)
@@ -15,8 +15,22 @@ public static class GetForgeEndpoint
     {
         ArgumentNullException.ThrowIfNull(request);
         var document = ForgeDsl.Document("2026-12-04.1")
-            .Define("title", ForgeDsl.Label("document.title").Center())
-            .Screen("home", ForgeDsl.Page(ForgeDsl.Use("title")));
+            .Define(
+                "prayer-card",
+                ForgeDsl.VStack(
+                    ForgeDsl.Label("title").Id("title").FontSize(22).TextColor("#FFFFFF"),
+                    ForgeDsl.Label("author.city").FontSize(14).TextColor("#9CA3AF"))
+                .On("tap", ForgeDsl.Navigate("player"))
+                .Motion(ForgeDsl.Play("fade-in", target: "title")))
+            .Screen(
+                "home",
+                ForgeDsl.Page(
+                    ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card"))))
+            .Screen(
+                "player",
+                ForgeDsl.Page(
+                    ForgeDsl.Label("title"),
+                    ForgeDsl.Label("author.city")));
         return GetForgeResponse.From(document);
     }
 }
