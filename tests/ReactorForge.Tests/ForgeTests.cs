@@ -24,7 +24,7 @@ public sealed class ForgeTests
             },
         };
 
-        var result = Forge.Render(ForgeDsl.Component("page"), components);
+        var result = Forge.Render(ForgeDsl.Page(), components);
 
         Assert.Same(rendered, result);
         var probe = Assert.IsType<ProbeNode>(result);

@@ -1,55 +1,173 @@
-using System.Text.Json.Nodes;
-
 namespace ReactorForge.DSL;
 
 /// <summary>Builds a component tree for a Reactor.Forge host.</summary>
-public static class ForgeDsl
+public static partial class ForgeDsl
 {
     public static ComponentNode Component(string name)
     {
+        ArgumentException.ThrowIfNullOrEmpty(name);
         return new ComponentNode
         {
             Name = name,
         };
     }
 
+    public static Expr Path(string key)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        return new Path(key);
+    }
+
+    public static Expr Lit(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return new Literal(new Text(value));
+    }
+
+    public static Expr Lit(double value) => new Literal(new Number(value));
+
+    public static Expr Lit(bool value) => new Literal(new Flag(value));
+
+    public static Expr Eq(Expr left, Expr right) => new Eq(left, right);
+
+    public static Expr Ne(Expr left, Expr right) => new Ne(left, right);
+
+    public static Expr Lt(Expr left, Expr right) => new Lt(left, right);
+
+    public static Expr Gt(Expr left, Expr right) => new Gt(left, right);
+
+    public static Expr And(params Expr[] terms)
+    {
+        ArgumentNullException.ThrowIfNull(terms);
+        return new All(terms);
+    }
+
+    public static Expr Or(params Expr[] terms)
+    {
+        ArgumentNullException.ThrowIfNull(terms);
+        return new Any(terms);
+    }
+
+    public static Expr Not(Expr operand) => new Negate(operand);
+
+    public static Expr Add(Expr left, Expr right) => new Add(left, right);
+
+    public static Expr Sub(Expr left, Expr right) => new Subtract(left, right);
+
+    public static Expr Mul(Expr left, Expr right) => new Mul(left, right);
+
+    public static Expr Div(Expr left, Expr right) => new Div(left, right);
+
+    public static Expr Concat(params Expr[] parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        return new Concat(parts);
+    }
+
+    public static Expr If(Expr condition, Expr whenTrue, Expr whenFalse) => new Choose(condition, whenTrue, whenFalse);
+
+    public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
+
+    public static Command Navigate(string screen)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(screen);
+        return new Navigate(screen);
+    }
+
+    public static Command Popup(string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        return new Popup(name);
+    }
+
+    public static Command Set(string key, Expr value)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        return new Store([new Assignment(key, value)]);
+    }
+
+    public static Command Submit(string form, params string[] fields)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(form);
+        ArgumentNullException.ThrowIfNull(fields);
+        return new Submit(form, fields);
+    }
+
+    public static Command Back() => new Back();
+
     public static ComponentNode Value(this ComponentNode component, string path)
     {
         ArgumentNullException.ThrowIfNull(component);
         return component with
         {
-            Value = JsonValue.Create(path),
+            Value = Path(path),
         };
     }
 
-    public static ComponentNode When(this ComponentNode component, JsonNode expression)
+    public static ComponentNode Value(this ComponentNode component, Expr value)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(expression);
         return component with
         {
-            When = expression.DeepClone(),
+            Value = value,
+        };
+    }
+
+    public static ComponentNode When(this ComponentNode component, Expr expression)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        return component with
+        {
+            When = expression,
         };
     }
 
     public static ComponentNode Property(this ComponentNode component, string name, string literal)
     {
+        ArgumentNullException.ThrowIfNull(literal);
+        return SetProperty(component, name, new Literal(new Text(literal)));
+    }
+
+    public static ComponentNode Property(this ComponentNode component, string name, Expr expression) => SetProperty(component, name, expression);
+
+    public static ComponentNode On(this ComponentNode component, string source, Command command)
+    {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentException.ThrowIfNullOrEmpty(name);
-        var properties = component.Properties?.DeepClone().AsObject() ?? [];
-        properties[name] = JsonValue.Create(literal);
+        ArgumentException.ThrowIfNullOrEmpty(source);
+        var actions = new Action[component.Actions.Count + 1];
+        for (var index = 0; index < component.Actions.Count; index++)
+        {
+            actions[index] = component.Actions[index];
+        }
+
+        actions[^1] = new Action(source, command);
         return component with
         {
-            Properties = properties,
+            Actions = actions,
         };
     }
 
     public static ComponentNode With(this ComponentNode component, params ComponentNode[] children)
     {
         ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(children);
         return component with
         {
             Children = children,
+        };
+    }
+
+    private static ComponentNode SetProperty(ComponentNode component, string name, PropertyValue value)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        var properties = component.Properties is null
+            ? new Dictionary<string, PropertyValue>(StringComparer.Ordinal)
+            : new Dictionary<string, PropertyValue>(component.Properties, StringComparer.Ordinal);
+        properties[name] = value;
+        return component with
+        {
+            Properties = properties,
         };
     }
 }

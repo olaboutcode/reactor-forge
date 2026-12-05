@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace ReactorForge.DSL.Tests;
 
@@ -8,23 +7,11 @@ public sealed class ComponentDslTests
     [Fact]
     public void Label_and_stack_round_trip_as_json()
     {
-        var when = new JsonObject
-        {
-            ["eq"] = new JsonArray
-            {
-                new JsonObject
-                {
-                    ["path"] = "kind",
-                },
-                "article",
-            },
-        };
-        var stack = ForgeDsl.Component("vStack")
-            .With(
-                ForgeDsl.Component("label")
-                    .Value("title")
-                    .Property("textColor", "#FFFFFF")
-                    .When(when));
+        var when = ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"));
+        var stack = ForgeDsl.VStack(
+            ForgeDsl.Label("title")
+                .TextColor("#FFFFFF")
+                .When(when));
 
         var json = JsonSerializer.Serialize(stack, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
@@ -39,6 +26,7 @@ public sealed class ComponentDslTests
         Assert.Null(restored.State);
         Assert.Empty(restored.Actions);
         Assert.Empty(restored.Motions);
+        Assert.Contains("""{"eq":[{"path":"kind"},"article"]}""", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"id\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"actions\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"motions\"", json, StringComparison.Ordinal);
@@ -46,12 +34,45 @@ public sealed class ComponentDslTests
 
         var label = Assert.Single(restored.Children);
         Assert.Equal("label", label.Name);
-        Assert.Equal("title", label.Value?.GetValue<string>());
-        Assert.Equal("#FFFFFF", label.Properties?["textColor"]?.GetValue<string>());
-        Assert.True(JsonNode.DeepEquals(when, label.When));
+        Assert.True(label.Value is Path { Key: "title" });
+        Assert.True(label.Properties?["textColor"] is Literal literal && literal is Text { Value: "#FFFFFF" });
+        Assert.True(label.When is Eq eq && eq.Left is Path { Key: "kind" } && eq.Right is Literal article && article is Text { Value: "article" });
         var labelJson = JsonSerializer.Serialize(label, JsonSerializerOptions.Web);
         Assert.DoesNotContain("\"children\"", labelJson, StringComparison.Ordinal);
         Assert.DoesNotContain("\"bindings\"", labelJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collection_factory_sets_the_items_path()
+    {
+        var page = ForgeDsl.Page(
+            ForgeDsl.CollectionView("prayers", ForgeDsl.Label(ForgeDsl.Lit("Caption"))),
+            ForgeDsl.BoxView());
+
+        Assert.Equal("page", page.Name);
+        Assert.Equal("collectionView", page.Children[0].Name);
+        Assert.Equal("prayers", page.Children[0].Items);
+        var label = Assert.Single(page.Children[0].Children);
+        Assert.Equal("label", label.Name);
+        Assert.True(label.Value is Literal literal && literal is Text { Value: "Caption" });
+        Assert.Equal("boxView", page.Children[1].Name);
+    }
+
+    [Fact]
+    public void Property_methods_write_literals_and_expressions()
+    {
+        var label = ForgeDsl.Label("title")
+            .FontSize(22)
+            .TextColor("#FFFFFF")
+            .Padding(16, 8)
+            .BackgroundColor(ForgeDsl.Path("theme.card"))
+            .HStart();
+
+        Assert.True(label.Properties?["fontSize"] is Literal size && size is Number { Value: 22 });
+        Assert.True(label.Properties?["textColor"] is Literal color && color is Text { Value: "#FFFFFF" });
+        Assert.True(label.Properties?["padding"] is Thickness { Left: 16, Top: 8, Right: 16, Bottom: 8 });
+        Assert.True(label.Properties?["backgroundColor"] is Expr background && background is Path { Key: "theme.card" });
+        Assert.True(label.Properties?["horizontalOptions"] is Literal alignment && alignment is Text { Value: "Start" });
     }
 
     [Fact]
@@ -93,13 +114,37 @@ public sealed class ComponentDslTests
         Assert.NotNull(restored);
         Assert.Equal("home", restored.Id);
         Assert.Equal("prayers", restored.Items);
-        Assert.Equal("confirm", restored.Actions[0]["popup"]?.GetValue<string>());
-        Assert.Equal("title", restored.Motions[0]["target"]?.GetValue<string>());
-        Assert.Equal(0, restored.State?["count"]?.GetValue<int>());
+        var action = Assert.Single(restored.Actions);
+        Assert.Equal("tap", action.Source);
+        Assert.True(action.Command is Popup { Name: "confirm" });
+        var motion = Assert.Single(restored.Motions);
+        Assert.Equal("fade-in", motion.Name);
+        Assert.Equal("title", motion.Target);
+        Assert.True(restored.State?["count"] is Number { Value: 0d });
 
         var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
         var again = JsonSerializer.Deserialize<ComponentNode>(written, JsonSerializerOptions.Web);
-        Assert.Equal("confirm", again?.Actions[0]["popup"]?.GetValue<string>());
-        Assert.Equal(0, again?.State?["count"]?.GetValue<int>());
+        Assert.True(again?.Actions[0].Command is Popup { Name: "confirm" });
+        Assert.True(again?.State?["count"] is Number { Value: 0d });
+    }
+
+    [Fact]
+    public void Padding_round_trips()
+    {
+        const string json = """
+            {
+              "name": "card",
+              "properties": { "padding": { "left": 16, "top": 8, "right": 16, "bottom": 8 } }
+            }
+            """;
+
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.NotNull(restored);
+        Assert.True(restored.Properties?["padding"] is Thickness { Left: 16, Top: 8, Right: 16, Bottom: 8 });
+        var again = JsonSerializer.Deserialize<ComponentNode>(
+            JsonSerializer.Serialize(restored, JsonSerializerOptions.Web),
+            JsonSerializerOptions.Web);
+        Assert.True(again?.Properties?["padding"] is Thickness { Left: 16, Top: 8, Right: 16, Bottom: 8 });
     }
 }

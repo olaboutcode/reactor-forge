@@ -18,9 +18,9 @@ C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay do
 
 ## What the code does today
 
-`ComponentNode` is a sealed record: required `Name`, then `Id`, `Value`, `Items`, `When`, `Children`, `Actions`, `Motions`, `Properties`, and `State`. `Value` and `When` are `JsonNode` values. `Properties` and `State` are `JsonObject` values. JSON omits empty fields. A missing field deserializes as null or an empty list. Nothing is evaluated.
+`ComponentNode` is a sealed record: required `Name`, then `Id`, `Value`, `Items`, `When`, `Children`, `Actions`, `Motions`, `Properties`, and `State`. `Value` and `When` are the `Expr` union. `Properties` are the `PropertyValue` union. `State` values are the `Literal` union. An action's command is the `Command` union. JSON omits empty fields and still uses the document shape. A missing field deserializes as null or an empty list. Nothing is evaluated.
 
-`ForgeDsl.Component`, `Value`, `When`, `Property`, and `With` fill that node.
+`ForgeDsl` builds those unions: `Component`, `Path`, `Lit`, the opcode factories, `Navigate`, `Popup`, `Set`, `Submit`, `Back`, `Value`, `When`, `Property`, `On`, and `With`. Each built-in primitive also has a factory, such as `Page`, `VStack`, `Label`, and `CollectionView`. A string argument is a key path. The factory sets the name and, where that primitive takes them, the children, the value, or the items path. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal, including a color, an enum name, a date, and a time. `Id` and `Play` are not implemented.
 
 `Forge.Parse` deserializes one component and throws `FormatException` when the name is missing. `Forge.Render` takes that node and a factory dictionary, walks the children, and calls the factory for the name. A missing name throws `InvalidOperationException`. Registration is still an argument to `Render`. `Forge.Component` is not implemented.
 
@@ -42,7 +42,7 @@ Document names are camelCase factory names: `label`, `vStack`, `collectionView`.
 
 The navigation shell, back stack, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. A motion is an instruction played through Reactor.Motion after the children exist.
 
-The node fields in the code are `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. Empty fields are omitted. `value`, `when`, and `properties` are stored JSON. Evaluation, screen state behavior, and property lowering are still ahead. An action can open a screen, open a popup, set state, or submit a form. A property is a color, a font size, a radius, or any other setter of that primitive. An `entry` id is a state key. Keystrokes write that key and skip `Render` unless another node reads it. The implementation order is the numbered list in `docs/PLAN.md`. GitHub issues `#17` through `#20` are expressions, screen state, form submit, and prototypes.
+The node fields in the code are `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. Empty fields are omitted. `Expr`, `Literal`, `Command`, and `PropertyValue` are C# unions, and each union's cases share its file. Evaluation, screen state behavior, and property lowering are still ahead. An action can open a screen, open a popup, set state, or submit a form. A property is a color, a font size, a radius, or any other setter of that primitive. An `entry` id is a state key. Keystrokes write that key and skip `Render` unless another node reads it. The implementation order is the numbered list in `docs/PLAN.md`. GitHub issues `#17` through `#20` are expressions, screen state, form submit, and prototypes.
 
 ## Names
 
@@ -82,7 +82,7 @@ File-scoped namespaces. A method, constructor, or local function is expression-b
 
 String dictionaries take an explicit comparer. Use `StringComparer.Ordinal`.
 
-Meziantou.Analyzer is on. A type lives in a namespace, and the file name matches the type name.
+Meziantou.Analyzer is on. A type lives in a namespace, and the file name matches the type name. The cases of a union share that union's file.
 
 xUnit method names may use underscores. Library names do not. `CA1707` is suppressed on the test projects.
 

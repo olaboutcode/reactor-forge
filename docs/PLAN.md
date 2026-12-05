@@ -175,7 +175,7 @@ The generator runs when Reactor.Forge is compiled. It is not part of a payload c
 
 An unknown property name fails at `Parse`.
 
-The DSL methods come from the same generated table. `Label("title").TextColor(Colors.White).FontSize(22).CornerRadius(12)` writes `properties`. It does not build a `VisualNode`.
+`Label("title").TextColor("#FFFFFF").FontSize(22).CornerRadius(12)` writes `properties`. It does not build a `VisualNode`. The client generator does not emit those methods again.
 
 ## Expressions
 
@@ -290,8 +290,8 @@ Forge.Motion("fade-in", props =>
 ```csharp
 ForgeDsl.Define("prayer-card",
     ForgeDsl.VStack(
-        ForgeDsl.Label("title").Id("title").FontSize(22).TextColor(Colors.White),
-        ForgeDsl.Label("author.city").FontSize(14).TextColor(Color.FromArgb("#9CA3AF")))
+        ForgeDsl.Label("title").Id("title").FontSize(22).TextColor("#FFFFFF"),
+        ForgeDsl.Label("author.city").FontSize(14).TextColor("#9CA3AF"))
     .On("tap", ForgeDsl.Navigate("player"))
     .Motion(ForgeDsl.Play("fade-in", target: "title", duration: 280)));
 
@@ -299,7 +299,7 @@ ForgeDsl.Screen("home",
     ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")));
 ```
 
-Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its setters has a generated method. `Define` stores a template. `Use` places it.
+Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its setters has a `ForgeDsl` method. `Define` stores a template. `Use` places it.
 
 ## What this design refuses
 
@@ -310,13 +310,13 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The node has `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. JSON omits empty fields. `value` and `when` round-trip as JSON and are not evaluated. `properties` round-trips and is not lowered to ids. `Forge.Parse` still returns one component. `Forge.Render` still takes a factory dictionary and does not take the data document.
+The node has `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. JSON omits empty fields and keeps the document shape. In C#, `Expr`, `Literal`, `Command`, and `PropertyValue` are unions. A string `value` is a path. A string inside an expression is a literal. Nothing is evaluated. `properties` is not lowered to ids. `Forge.Parse` still returns one component. `Forge.Render` still takes a factory dictionary and does not take the data document. Expression and command factories exist. Each built-in primitive has a `ForgeDsl` method. That method sets the document name and, where the primitive takes them, `children`, a `value` path or expression, or an `items` path. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal, including a color, an enum name, a date, and a time. `Id` and `Play` are not implemented.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 
 1. **[#1](https://github.com/olaboutcode/reactor-forge/issues/1) Node shape.** Replace `Bindings` with the fields in the node table, including `when`, `state`, and `properties`. JSON omits empty fields. DSL tests round-trip a label, a stack, a `textColor`, and a `when` expression object. Nothing is evaluated yet.
 2. **[#2](https://github.com/olaboutcode/reactor-forge/issues/2) Document.** Add `version`, `components`, and `screens`. `Forge.Parse` returns a document. `ForgeDsl.Define`, `Screen`, and `Use` build one. The sample API returns that document.
-3. **[#3](https://github.com/olaboutcode/reactor-forge/issues/3) DSL primitives.** Add `ForgeDsl.Label`, `VStack`, `CollectionView`, `Id`, `On`, `Navigate`, and `Play`. They only fill the node. No rendering.
+3. **[#3](https://github.com/olaboutcode/reactor-forge/issues/3) DSL primitives.** The primitive factories already exist and only fill the node. Add `Id` and `Play`. No rendering. `On`, `Navigate`, and the other command factories already exist.
 4. **[#4](https://github.com/olaboutcode/reactor-forge/issues/4) Key segments.** `Parse` splits a string `value` and `items` path on `.` and stores the segments. A test covers `author.city`. No data is read yet.
 5. **[#17](https://github.com/olaboutcode/reactor-forge/issues/17) Expressions.** Lower a path or an expression object into the fixed opcode list. Fold an expression with no `path` to a literal. `when` is stored the same way and is not run yet.
 6. **[#5](https://github.com/olaboutcode/reactor-forge/issues/5) Registry.** `Forge.Component` adds a name or replaces one. `Forge.Render` uses that registry and stops taking a factory dictionary. A test registers `label`, then replaces it.
@@ -325,7 +325,7 @@ Do these in this order. Each one is shippable on its own, and each one leaves th
 9. **[#8](https://github.com/olaboutcode/reactor-forge/issues/8) Collections.** `items` selects the array. One child with no `when` repeats once per element. The row is the scope for `value`.
 10. **[#20](https://github.com/olaboutcode/reactor-forge/issues/20) Prototypes.** A collection's children are prototypes. The first `when` that matches builds that row. A child with no `when` matches the rest.
 11. **[#18](https://github.com/olaboutcode/reactor-forge/issues/18) Screen state.** A screen `state` object holds initial literals. A `set` action writes keys. Paths that start with `state` read the bag. The cached document stays. `Parse` records which state keys each expression reads.
-12. **[#16](https://github.com/olaboutcode/reactor-forge/issues/16) Property tables.** Generate a property id, a converter, and a direct setter for every settable property of every built-in primitive. `Parse` lowers `properties` into packed records and fails on an unknown name. A property value that is an expression keeps the opcodes from #17. `Render` applies only the records the document set, from the shared template list.
+12. **[#16](https://github.com/olaboutcode/reactor-forge/issues/16) Property tables.** The DSL property methods already exist and only write `properties`. Generate a property id, a converter, and a direct setter for every settable property of every built-in primitive. `Parse` lowers `properties` into packed records and fails on an unknown name. A property value that is an expression keeps the opcodes from #17. `Render` applies only the records the document set, from the shared template list.
 13. **[#9](https://github.com/olaboutcode/reactor-forge/issues/9) Layout primitives.** Register `page`, `vStack`, `hStack`, `grid`, and `scrollView`. Each maps children onto the matching MauiReactor node and applies the packed style.
 14. **[#10](https://github.com/olaboutcode/reactor-forge/issues/10) Content primitives.** Register `label`, `button`, `image`, and `entry`. Each maps the evaluated `value` onto the matching MauiReactor node and applies the packed style. An `entry` with an `id` seeds screen state and writes keystrokes there without `Render`, unless another node reads that key.
 15. **[#11](https://github.com/olaboutcode/reactor-forge/issues/11) CollectionView.** Register `collectionView` so the prototype list renders through the built-in.

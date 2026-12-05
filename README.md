@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui).
 
-`ForgeDsl` builds a component tree. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. `Forge.Parse` reads that payload and `Forge.Render` turns it into a MauiReactor node. Values are not evaluated yet. The primitive vocabulary is not defined yet.
+`ForgeDsl` builds a component tree. Expressions, action commands, literals, and property values are C# unions. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. Each built-in primitive has a factory. `Page` and `VStack` take children. `Label` takes a value path, and a string argument is that path. `CollectionView` takes an items path and its prototypes. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal. `Forge.Parse` reads that payload and `Forge.Render` turns it into a MauiReactor node. Values are not evaluated yet. The factories do not render.
 
 ## Layout
 

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
@@ -19,28 +18,22 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
+        WriteNode(writer, value, options);
+    }
+
+    private static void WriteNode(Utf8JsonWriter writer, ComponentNode value, JsonSerializerOptions options)
+    {
         writer.WriteStartObject();
         writer.WriteString("name", value.Name);
         WriteString(writer, "id", value.Id);
-        WriteNode(writer, "value", value.Value, options);
+        WriteValue(writer, value.Value);
         WriteString(writer, "items", value.Items);
-        WriteNode(writer, "when", value.When, options);
-        if (value.Children.Count > 0)
-        {
-            writer.WritePropertyName("children");
-            writer.WriteStartArray();
-            foreach (var child in value.Children)
-            {
-                Write(writer, child, options);
-            }
-
-            writer.WriteEndArray();
-        }
-
-        WriteObjects(writer, "actions", value.Actions, options);
-        WriteObjects(writer, "motions", value.Motions, options);
-        WriteNode(writer, "properties", value.Properties, options);
-        WriteNode(writer, "state", value.State, options);
+        WriteWhen(writer, value.When);
+        WriteChildren(writer, value.Children, options);
+        WriteActions(writer, value.Actions);
+        WriteMotions(writer, value.Motions);
+        WriteProperties(writer, value.Properties);
+        WriteState(writer, value.State);
         writer.WriteEndObject();
     }
 
@@ -57,38 +50,24 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
     private static List<ComponentNode> ReadChildren(JsonElement element)
     {
+        if (element.ValueKind is not JsonValueKind.Array)
+        {
+            throw new JsonException("children must be a JSON array.");
+        }
+
         var children = new List<ComponentNode>();
         foreach (var child in element.EnumerateArray())
         {
+            if (child.ValueKind is not JsonValueKind.Object)
+            {
+                throw new JsonException("A child must be a JSON object.");
+            }
+
             children.Add(ReadObject(child));
         }
 
         return children;
     }
-
-    private static List<JsonObject> ReadObjects(JsonElement element)
-    {
-        var objects = new List<JsonObject>();
-        foreach (var item in element.EnumerateArray())
-        {
-            var node = ReadObjectNode(item);
-            if (node is not null)
-            {
-                objects.Add(node);
-            }
-        }
-
-        return objects;
-    }
-
-    private static JsonNode? ReadNode(JsonElement element)
-    {
-        return element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
-            ? null
-            : JsonNode.Parse(element.GetRawText());
-    }
-
-    private static JsonObject? ReadObjectNode(JsonElement element) => ReadNode(element) is JsonObject { Count: > 0 } node ? node : null;
 
     private static void WriteString(Utf8JsonWriter writer, string name, string? value)
     {
@@ -98,36 +77,513 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
     }
 
-    private static void WriteNode(Utf8JsonWriter writer, string name, JsonNode? value, JsonSerializerOptions options)
+    private static void WriteValue(Utf8JsonWriter writer, Expr? value)
     {
-        if (value is null or JsonObject { Count: 0 })
+        if (value is null)
         {
             return;
         }
 
-        writer.WritePropertyName(name);
-        value.WriteTo(writer, options);
+        writer.WritePropertyName("value");
+        ExprJson.WriteValue(writer, value.Value);
     }
 
-    private static void WriteObjects(
-        Utf8JsonWriter writer,
-        string name,
-        IReadOnlyList<JsonObject> values,
-        JsonSerializerOptions options)
+    private static void WriteWhen(Utf8JsonWriter writer, Expr? value)
     {
-        if (values.Count is 0)
+        if (value is null)
         {
             return;
         }
 
-        writer.WritePropertyName(name);
-        writer.WriteStartArray();
-        foreach (var value in values)
+        writer.WritePropertyName("when");
+        ExprJson.Write(writer, value.Value);
+    }
+
+    private static void WriteChildren(
+        Utf8JsonWriter writer,
+        IReadOnlyList<ComponentNode> children,
+        JsonSerializerOptions options)
+    {
+        if (children.Count is 0)
         {
-            value.WriteTo(writer, options);
+            return;
+        }
+
+        writer.WritePropertyName("children");
+        writer.WriteStartArray();
+        foreach (var child in children)
+        {
+            WriteNode(writer, child, options);
         }
 
         writer.WriteEndArray();
+    }
+
+    private static void WriteActions(Utf8JsonWriter writer, IReadOnlyList<Action> actions)
+    {
+        if (actions.Count is 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("actions");
+        writer.WriteStartArray();
+        foreach (var action in actions)
+        {
+            WriteAction(writer, action);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteAction(Utf8JsonWriter writer, Action action)
+    {
+        writer.WriteStartObject();
+        WriteString(writer, "source", action.Source);
+        switch (action.Command)
+        {
+            case Popup popup:
+                writer.WriteString("popup", popup.Name);
+                break;
+            case Navigate navigate:
+                writer.WritePropertyName("navigate");
+                writer.WriteStartObject();
+                writer.WriteString("screen", navigate.Screen);
+                writer.WriteEndObject();
+                break;
+            case Store store:
+                writer.WritePropertyName("set");
+                writer.WriteStartObject();
+                foreach (var assignment in store.Assignments)
+                {
+                    writer.WritePropertyName(assignment.Key);
+                    ExprJson.Write(writer, assignment.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case Submit submit:
+                writer.WriteString("form", submit.Form);
+                WriteFields(writer, submit.Fields);
+                break;
+            case Back:
+                writer.WriteString("action", "back");
+                break;
+            case null:
+                throw new JsonException("An action has no command.");
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteFields(Utf8JsonWriter writer, IReadOnlyList<string>? fields)
+    {
+        if (fields is null)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("fields");
+        writer.WriteStartArray();
+        foreach (var field in fields)
+        {
+            writer.WriteStringValue(field);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteMotions(Utf8JsonWriter writer, IReadOnlyList<Motion> motions)
+    {
+        if (motions.Count is 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("motions");
+        writer.WriteStartArray();
+        foreach (var motion in motions)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("name", motion.Name);
+            WriteString(writer, "target", motion.Target);
+            WriteInt(writer, "duration", motion.Duration);
+            WriteInt(writer, "delay", motion.Delay);
+            WriteString(writer, "after", motion.After);
+            WriteString(writer, "trigger", motion.Trigger);
+            WriteInt(writer, "stagger", motion.Stagger);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteInt(Utf8JsonWriter writer, string name, int? value)
+    {
+        if (value is int number)
+        {
+            writer.WriteNumber(name, number);
+        }
+    }
+
+    private static void WriteProperties(Utf8JsonWriter writer, IReadOnlyDictionary<string, PropertyValue>? properties)
+    {
+        if (properties is null || properties.Count is 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("properties");
+        writer.WriteStartObject();
+        foreach (var property in properties)
+        {
+            writer.WritePropertyName(property.Key);
+            WriteProperty(writer, property.Value);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteProperty(Utf8JsonWriter writer, PropertyValue value)
+    {
+        switch (value)
+        {
+            case Literal literal:
+                ExprJson.Write(writer, literal);
+                break;
+            case Expr expr:
+                ExprJson.Write(writer, expr);
+                break;
+            case Thickness thickness:
+                writer.WriteStartObject();
+                writer.WriteNumber("left", thickness.Left);
+                writer.WriteNumber("top", thickness.Top);
+                writer.WriteNumber("right", thickness.Right);
+                writer.WriteNumber("bottom", thickness.Bottom);
+                writer.WriteEndObject();
+                break;
+            case null:
+                throw new JsonException("A property has no value.");
+        }
+    }
+
+    private static void WriteState(Utf8JsonWriter writer, IReadOnlyDictionary<string, Literal>? state)
+    {
+        if (state is null || state.Count is 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("state");
+        writer.WriteStartObject();
+        foreach (var entry in state)
+        {
+            writer.WritePropertyName(entry.Key);
+            ExprJson.Write(writer, entry.Value);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static Action ReadAction(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("An action must be a JSON object.");
+        }
+
+        string? source = null;
+        Command? command = null;
+        IReadOnlyList<string>? fields = null;
+        var sawFields = false;
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "source":
+                    source = RequiredString(property.Value);
+                    break;
+                case "popup":
+                    command = One(command, new Popup(RequiredString(property.Value)));
+                    break;
+                case "navigate":
+                    command = One(command, ReadNavigate(property.Value));
+                    break;
+                case "set":
+                    command = One(command, ReadSet(property.Value));
+                    break;
+                case "form":
+                    command = One(command, new Submit(RequiredString(property.Value), null));
+                    break;
+                case "fields":
+                    fields = ReadStrings(property.Value);
+                    sawFields = true;
+                    break;
+                case "action":
+                    command = One(command, ReadBack(property.Value));
+                    break;
+                default:
+                    throw new JsonException($"Unknown action field '{property.Name}'.");
+            }
+        }
+
+        command = ApplyFields(command, fields, sawFields);
+        return command is null
+            ? throw new JsonException("An action needs a command.")
+            : new Action(source, command.Value);
+    }
+
+    private static Command? ApplyFields(Command? command, IReadOnlyList<string>? fields, bool sawFields)
+    {
+        return command is Submit submit
+            ? submit with { Fields = fields }
+            : sawFields
+                ? throw new JsonException("Action fields belong to a form.")
+                : command;
+    }
+
+    private static Command One(Command? current, Command next)
+    {
+        return current is null
+            ? next
+            : throw new JsonException("An action has one command.");
+    }
+
+    private static Navigate ReadNavigate(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("navigate is an object with a screen.");
+        }
+
+        string? screen = null;
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name is not "screen")
+            {
+                throw new JsonException($"Unknown navigate field '{property.Name}'.");
+            }
+
+            screen = RequiredString(property.Value);
+        }
+
+        return screen is null
+            ? throw new JsonException("navigate needs a screen.")
+            : new Navigate(screen);
+    }
+
+    private static Store ReadSet(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("set is an object of state keys.");
+        }
+
+        var assignments = new List<Assignment>();
+        foreach (var property in element.EnumerateObject())
+        {
+            assignments.Add(new Assignment(property.Name, ExprJson.Read(property.Value)));
+        }
+
+        return assignments.Count is 0
+            ? throw new JsonException("set needs a key.")
+            : new Store(assignments);
+    }
+
+    private static Back ReadBack(JsonElement element)
+    {
+        return RequiredString(element) is "back"
+            ? new Back()
+            : throw new JsonException("The only action name is back.");
+    }
+
+    private static List<string> ReadStrings(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Array)
+        {
+            throw new JsonException("fields must be a JSON array.");
+        }
+
+        var fields = new List<string>();
+        foreach (var field in element.EnumerateArray())
+        {
+            fields.Add(RequiredString(field));
+        }
+
+        return fields;
+    }
+
+    private static Motion ReadMotion(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("A motion must be a JSON object.");
+        }
+
+        string? name = null;
+        string? target = null;
+        int? duration = null;
+        int? delay = null;
+        string? after = null;
+        string? trigger = null;
+        int? stagger = null;
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "name":
+                    name = RequiredString(property.Value);
+                    break;
+                case "target":
+                    target = RequiredString(property.Value);
+                    break;
+                case "duration":
+                    duration = ReadInt(property.Value);
+                    break;
+                case "delay":
+                    delay = ReadInt(property.Value);
+                    break;
+                case "after":
+                    after = RequiredString(property.Value);
+                    break;
+                case "trigger":
+                    trigger = RequiredString(property.Value);
+                    break;
+                case "stagger":
+                    stagger = ReadInt(property.Value);
+                    break;
+                default:
+                    throw new JsonException($"Unknown motion field '{property.Name}'.");
+            }
+        }
+
+        return name is null
+            ? throw new JsonException("A motion needs a name.")
+            : new Motion(name, target, duration, delay, after, trigger, stagger);
+    }
+
+    private static int ReadInt(JsonElement element)
+    {
+        return element.ValueKind is JsonValueKind.Number && element.TryGetInt32(out var value)
+            ? value
+            : throw new JsonException("Expected an integer.");
+    }
+
+    private static Dictionary<string, PropertyValue>? ReadProperties(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("properties must be a JSON object.");
+        }
+
+        var properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            properties[property.Name] = ReadProperty(property.Value);
+        }
+
+        return properties.Count is 0 ? null : properties;
+    }
+
+    private static PropertyValue ReadProperty(JsonElement element)
+    {
+        return TryReadThickness(element, out var thickness)
+            ? thickness
+            : element.ValueKind switch
+            {
+                JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False =>
+                    ReadLiteral(element),
+                JsonValueKind.Object => (PropertyValue)ExprJson.Read(element),
+                _ => throw new JsonException("A property must be a literal, a thickness, or an expression."),
+            };
+    }
+
+    private static PropertyValue ReadLiteral(JsonElement element)
+    {
+        return ExprJson.Read(element) is Literal literal
+            ? literal
+            : throw new JsonException("A property literal is a string, a number, or a boolean.");
+    }
+
+    private static bool TryReadThickness(JsonElement element, out Thickness thickness)
+    {
+        thickness = null!;
+        if (element.ValueKind is not JsonValueKind.Object
+            || element.GetPropertyCount() is not 4
+            || !element.TryGetProperty("left", out var left)
+            || !element.TryGetProperty("top", out var top)
+            || !element.TryGetProperty("right", out var right)
+            || !element.TryGetProperty("bottom", out var bottom)
+            || left.ValueKind is not JsonValueKind.Number
+            || top.ValueKind is not JsonValueKind.Number
+            || right.ValueKind is not JsonValueKind.Number
+            || bottom.ValueKind is not JsonValueKind.Number)
+        {
+            return false;
+        }
+
+        thickness = new Thickness(left.GetDouble(), top.GetDouble(), right.GetDouble(), bottom.GetDouble());
+        return true;
+    }
+
+    private static Dictionary<string, Literal>? ReadState(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("state must be a JSON object.");
+        }
+
+        var state = new Dictionary<string, Literal>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            if (ExprJson.Read(property.Value) is not Literal literal)
+            {
+                throw new JsonException("Screen state holds literals.");
+            }
+
+            state[property.Name] = literal;
+        }
+
+        return state.Count is 0 ? null : state;
+    }
+
+    private static string RequiredString(JsonElement element)
+    {
+        return element.ValueKind is JsonValueKind.String && element.GetString() is { Length: > 0 } value
+            ? value
+            : throw new JsonException("Expected a non-empty string.");
+    }
+
+    private static List<Action> ReadActions(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Array)
+        {
+            throw new JsonException("actions must be a JSON array.");
+        }
+
+        var actions = new List<Action>();
+        foreach (var item in element.EnumerateArray())
+        {
+            actions.Add(ReadAction(item));
+        }
+
+        return actions;
+    }
+
+    private static List<Motion> ReadMotions(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Array)
+        {
+            throw new JsonException("motions must be a JSON array.");
+        }
+
+        var motions = new List<Motion>();
+        foreach (var item in element.EnumerateArray())
+        {
+            motions.Add(ReadMotion(item));
+        }
+
+        return motions;
     }
 
     private sealed class Draft
@@ -136,55 +592,55 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public string? Id { get; set; }
 
-        public JsonNode? Value { get; set; }
+        public Expr? Value { get; set; }
 
         public string? Items { get; set; }
 
-        public JsonNode? When { get; set; }
+        public Expr? When { get; set; }
 
         public IReadOnlyList<ComponentNode> Children { get; set; } = [];
 
-        public IReadOnlyList<JsonObject> Actions { get; set; } = [];
+        public IReadOnlyList<Action> Actions { get; set; } = [];
 
-        public IReadOnlyList<JsonObject> Motions { get; set; } = [];
+        public IReadOnlyList<Motion> Motions { get; set; } = [];
 
-        public JsonObject? Properties { get; set; }
+        public IReadOnlyDictionary<string, PropertyValue>? Properties { get; set; }
 
-        public JsonObject? State { get; set; }
+        public IReadOnlyDictionary<string, Literal>? State { get; set; }
 
         public void Read(JsonProperty property)
         {
             switch (property.Name)
             {
                 case "name":
-                    Name = property.Value.GetString();
+                    Name = property.Value.ValueKind is JsonValueKind.String ? property.Value.GetString() : null;
                     break;
                 case "id":
-                    Id = property.Value.GetString();
+                    Id = RequiredString(property.Value);
                     break;
                 case "value":
-                    Value = ReadNode(property.Value);
+                    Value = ExprJson.ReadValue(property.Value);
                     break;
                 case "items":
-                    Items = property.Value.GetString();
+                    Items = RequiredString(property.Value);
                     break;
                 case "when":
-                    When = ReadNode(property.Value);
+                    When = ExprJson.Read(property.Value);
                     break;
                 case "children":
                     Children = ReadChildren(property.Value);
                     break;
                 case "actions":
-                    Actions = ReadObjects(property.Value);
+                    Actions = ReadActions(property.Value);
                     break;
                 case "motions":
-                    Motions = ReadObjects(property.Value);
+                    Motions = ReadMotions(property.Value);
                     break;
                 case "properties":
-                    Properties = ReadObjectNode(property.Value);
+                    Properties = ReadProperties(property.Value);
                     break;
                 case "state":
-                    State = ReadObjectNode(property.Value);
+                    State = ReadState(property.Value);
                     break;
             }
         }
