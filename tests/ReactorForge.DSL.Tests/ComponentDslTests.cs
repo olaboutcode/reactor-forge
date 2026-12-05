@@ -147,4 +147,48 @@ public sealed class ComponentDslTests
             JsonSerializerOptions.Web);
         Assert.True(again?.Properties?["padding"] is Thickness { Left: 16, Top: 8, Right: 16, Bottom: 8 });
     }
+
+    [Fact]
+    public void Document_round_trips_templates_and_screens()
+    {
+        var document = ForgeDsl.Document("2026-12-04.1")
+            .Define("title", ForgeDsl.Label("document.title"))
+            .Screen("home", ForgeDsl.Page(ForgeDsl.Use("title")));
+
+        var json = JsonSerializer.Serialize(document, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ForgeDocument>(json, JsonSerializerOptions.Web);
+
+        Assert.NotNull(restored);
+        Assert.Equal("2026-12-04.1", restored.Version);
+        Assert.Equal("label", restored.Components["title"].Name);
+        Assert.Equal("document.title", AssertPath(restored.Components["title"]));
+        Assert.Equal("page", restored.Screens["home"].Name);
+        Assert.Equal("title", restored.Screens["home"].Children[0].Name);
+        Assert.DoesNotContain("\"id\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Omitted_document_maps_deserialize_as_empty()
+    {
+        var restored = JsonSerializer.Deserialize<ForgeDocument>("""{"version":"1"}""", JsonSerializerOptions.Web);
+
+        Assert.NotNull(restored);
+        Assert.Empty(restored.Components);
+        Assert.Empty(restored.Screens);
+    }
+
+    [Fact]
+    public void Define_rejects_a_duplicate_name()
+    {
+        var document = ForgeDsl.Document("1").Define("title", ForgeDsl.Label("document.title"));
+
+        Assert.Throws<ArgumentException>(() => document.Define("title", ForgeDsl.Label("other")));
+    }
+
+    private static string AssertPath(ComponentNode node)
+    {
+        return node.Value is Path path
+            ? path.Key
+            : throw new InvalidOperationException("Expected a path.");
+    }
 }

@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui).
 
-`ForgeDsl` builds a component tree. Expressions, action commands, literals, and property values are C# unions. An opcode is a record, and its name is the JSON key. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. Each built-in primitive has a factory. `Page` and `VStack` take children. `Label` takes a value path, and a string argument is that path. `CollectionView` takes an items path and its prototypes. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal. `Forge.Parse` reads that payload and `Forge.Render` turns it into a MauiReactor node. Values are not evaluated yet. The factories do not render.
+`ForgeDsl` builds a document. `Document` takes a version. `Define` stores a template and `Screen` stores a screen. `Use` places a template by name. Expressions, action commands, literals, and property values are C# unions. An opcode is a record, and its name is the JSON key. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. Each built-in primitive has a factory. `Page` and `VStack` take children. `Label` takes a value path, and a string argument is that path. `CollectionView` takes an items path and its prototypes. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal. `Forge.Parse` reads that document and `Forge.Render` turns one component into a MauiReactor node. Values are not evaluated yet. The factories do not render. There is no version cache.
 
 ## Layout
 
@@ -27,7 +27,7 @@ dotnet test ReactorForge.slnx
 dotnet run --project samples/Api
 ```
 
-The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns a `page` whose label value is the path `document.title`. The host references `ReactorForge.DSL`, not the MAUI client.
+The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /forge` returns version `2026-12-04.1`, a `title` template, and a `home` screen. The label value is the path `document.title`. The host references `ReactorForge.DSL`, not the MAUI client.
 
 `net11.0` is the design-time target. Android, iOS, and Mac Catalyst are the app targets on this machine. Windows is included when the build runs on Windows.
 
