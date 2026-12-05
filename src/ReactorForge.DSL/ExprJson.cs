@@ -47,46 +47,46 @@ internal static class ExprJson
                 WriteLiteral(writer, literal);
                 break;
             case Eq eq:
-                WriteBinary(writer, "eq", eq.Left, eq.Right);
+                WriteBinary(writer, Opcode.Eq, eq.Left, eq.Right);
                 break;
             case Ne ne:
-                WriteBinary(writer, "ne", ne.Left, ne.Right);
+                WriteBinary(writer, Opcode.Ne, ne.Left, ne.Right);
                 break;
             case Lt lt:
-                WriteBinary(writer, "lt", lt.Left, lt.Right);
+                WriteBinary(writer, Opcode.Lt, lt.Left, lt.Right);
                 break;
             case Gt gt:
-                WriteBinary(writer, "gt", gt.Left, gt.Right);
+                WriteBinary(writer, Opcode.Gt, gt.Left, gt.Right);
                 break;
             case All all:
-                WriteList(writer, "and", all.Terms);
+                WriteList(writer, Opcode.And, all.Terms);
                 break;
             case Any any:
-                WriteList(writer, "or", any.Terms);
+                WriteList(writer, Opcode.Or, any.Terms);
                 break;
             case Negate negate:
-                WriteUnary(writer, "not", negate.Operand);
+                WriteUnary(writer, Opcode.Not, negate.Operand);
                 break;
             case Add add:
-                WriteBinary(writer, "add", add.Left, add.Right);
+                WriteBinary(writer, Opcode.Add, add.Left, add.Right);
                 break;
             case Subtract subtract:
-                WriteBinary(writer, "sub", subtract.Left, subtract.Right);
+                WriteBinary(writer, Opcode.Sub, subtract.Left, subtract.Right);
                 break;
             case Mul mul:
-                WriteBinary(writer, "mul", mul.Left, mul.Right);
+                WriteBinary(writer, Opcode.Mul, mul.Left, mul.Right);
                 break;
             case Div div:
-                WriteBinary(writer, "div", div.Left, div.Right);
+                WriteBinary(writer, Opcode.Div, div.Left, div.Right);
                 break;
             case Concat concat:
-                WriteList(writer, "concat", concat.Parts);
+                WriteList(writer, Opcode.Concat, concat.Parts);
                 break;
             case Choose choice:
                 WriteChoose(writer, choice);
                 break;
             case Coalesce coalesce:
-                WriteBinary(writer, "coalesce", coalesce.Left, coalesce.Right);
+                WriteBinary(writer, Opcode.Coalesce, coalesce.Left, coalesce.Right);
                 break;
             case null:
                 throw new JsonException("An expression has no value.");
@@ -101,36 +101,49 @@ internal static class ExprJson
             throw new JsonException("An expression object needs an opcode.");
         }
 
-        var opcode = properties.Current;
+        var property = properties.Current;
         return properties.MoveNext()
             ? throw new JsonException("An expression object has one opcode.")
-            : ReadOpcode(opcode.Name, opcode.Value);
+            : ReadOpcode(Parse(property.Name), property.Value);
     }
 
-    private static Expr ReadOpcode(string name, JsonElement element)
+    private static Expr ReadOpcode(Opcode opcode, JsonElement element)
     {
-        return name switch
+        return opcode switch
         {
-            "path" => new Path(RequiredString(element)),
-            "lit" => Read(element) is Literal literal
+            _ when opcode == Opcode.Path => new Path(RequiredString(element)),
+            _ when opcode == Opcode.Lit => Read(element) is Literal literal
                 ? literal
                 : throw new JsonException("lit takes a literal."),
-            "eq" => ReadBinary(element, static (left, right) => new Eq(left, right)),
-            "ne" => ReadBinary(element, static (left, right) => new Ne(left, right)),
-            "lt" => ReadBinary(element, static (left, right) => new Lt(left, right)),
-            "gt" => ReadBinary(element, static (left, right) => new Gt(left, right)),
-            "and" => new All(ReadList(element, 2)),
-            "or" => new Any(ReadList(element, 2)),
-            "not" => new Negate(Read(element)),
-            "add" => ReadBinary(element, static (left, right) => new Add(left, right)),
-            "sub" => ReadBinary(element, static (left, right) => new Subtract(left, right)),
-            "mul" => ReadBinary(element, static (left, right) => new Mul(left, right)),
-            "div" => ReadBinary(element, static (left, right) => new Div(left, right)),
-            "concat" => new Concat(ReadList(element, 1)),
-            "if" => ReadChoose(element),
-            "coalesce" => ReadBinary(element, static (left, right) => new Coalesce(left, right)),
-            _ => throw new JsonException($"Unknown opcode '{name}'."),
+            _ when opcode == Opcode.Eq => ReadBinary(element, static (left, right) => new Eq(left, right)),
+            _ when opcode == Opcode.Ne => ReadBinary(element, static (left, right) => new Ne(left, right)),
+            _ when opcode == Opcode.Lt => ReadBinary(element, static (left, right) => new Lt(left, right)),
+            _ when opcode == Opcode.Gt => ReadBinary(element, static (left, right) => new Gt(left, right)),
+            _ when opcode == Opcode.And => new All(ReadList(element, 2)),
+            _ when opcode == Opcode.Or => new Any(ReadList(element, 2)),
+            _ when opcode == Opcode.Not => new Negate(Read(element)),
+            _ when opcode == Opcode.Add => ReadBinary(element, static (left, right) => new Add(left, right)),
+            _ when opcode == Opcode.Sub => ReadBinary(element, static (left, right) => new Subtract(left, right)),
+            _ when opcode == Opcode.Mul => ReadBinary(element, static (left, right) => new Mul(left, right)),
+            _ when opcode == Opcode.Div => ReadBinary(element, static (left, right) => new Div(left, right)),
+            _ when opcode == Opcode.Concat => new Concat(ReadList(element, 1)),
+            _ when opcode == Opcode.If => ReadChoose(element),
+            _ when opcode == Opcode.Coalesce => ReadBinary(element, static (left, right) => new Coalesce(left, right)),
+            _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
         };
+    }
+
+    private static Opcode Parse(string name)
+    {
+        foreach (var opcode in Opcode.Known)
+        {
+            if (string.Equals(opcode.Name, name, StringComparison.Ordinal))
+            {
+                return opcode;
+            }
+        }
+
+        throw new JsonException($"Unknown opcode '{name}'.");
     }
 
     private static Expr ReadBinary(JsonElement element, Func<Expr, Expr, Expr> create)
@@ -195,26 +208,26 @@ internal static class ExprJson
     private static void WritePath(Utf8JsonWriter writer, Path path)
     {
         writer.WriteStartObject();
-        writer.WriteString("path", path.Key);
+        writer.WriteString(Opcode.Path.Name, path.Key);
         writer.WriteEndObject();
     }
 
-    private static void WriteUnary(Utf8JsonWriter writer, string opcode, Expr operand)
+    private static void WriteUnary(Utf8JsonWriter writer, Opcode opcode, Expr operand)
     {
         writer.WriteStartObject();
-        writer.WritePropertyName(opcode);
+        writer.WritePropertyName(opcode.Name);
         Write(writer, operand);
         writer.WriteEndObject();
     }
 
-    private static void WriteBinary(Utf8JsonWriter writer, string opcode, Expr left, Expr right) => WriteList(writer, opcode, [left, right]);
+    private static void WriteBinary(Utf8JsonWriter writer, Opcode opcode, Expr left, Expr right) => WriteList(writer, opcode, [left, right]);
 
-    private static void WriteChoose(Utf8JsonWriter writer, Choose choice) => WriteList(writer, "if", [choice.Condition, choice.WhenTrue, choice.WhenFalse]);
+    private static void WriteChoose(Utf8JsonWriter writer, Choose choice) => WriteList(writer, Opcode.If, [choice.Condition, choice.WhenTrue, choice.WhenFalse]);
 
-    private static void WriteList(Utf8JsonWriter writer, string opcode, IReadOnlyList<Expr> terms)
+    private static void WriteList(Utf8JsonWriter writer, Opcode opcode, IReadOnlyList<Expr> terms)
     {
         writer.WriteStartObject();
-        writer.WritePropertyName(opcode);
+        writer.WritePropertyName(opcode.Name);
         writer.WriteStartArray();
         foreach (var term in terms)
         {
