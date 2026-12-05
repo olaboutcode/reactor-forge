@@ -18,8 +18,9 @@ internal static class EntryField
         IReadOnlyDictionary<string, ComponentNode> templates,
         ScreenState state,
         Func<string, bool> isFactory,
-        Func<ComponentNode, bool> isField) =>
-        SeedNode(screen, scope, templates, state, isFactory, isField, [with(StringComparer.Ordinal)]);
+        Func<ComponentNode, bool> isField,
+        List<string> inputs) =>
+        SeedNode(screen, scope, templates, state, isFactory, isField, inputs, [with(StringComparer.Ordinal)]);
 
     internal static void Listen(
         MauiReactor.Entry entry,
@@ -52,6 +53,7 @@ internal static class EntryField
         ScreenState state,
         Func<string, bool> isFactory,
         Func<ComponentNode, bool> isField,
+        List<string> inputs,
         HashSet<string> expanding)
     {
         if (Skipped(node, scope, state))
@@ -61,13 +63,18 @@ internal static class EntryField
 
         if (isFactory(node.Name))
         {
-            if (isField(node) && node.Id is { } id && !state.Holds(id))
+            if (isField(node) && node.Id is { } id)
             {
-                var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
-                state.Write(id, evaluated?.DeepClone());
+                if (!state.Holds(id))
+                {
+                    var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
+                    state.Write(id, evaluated?.DeepClone());
+                }
+
+                Remember(inputs, id);
             }
 
-            SeedChildren(node, scope, templates, state, isFactory, isField, expanding);
+            SeedChildren(node, scope, templates, state, isFactory, isField, inputs, expanding);
             return;
         }
 
@@ -83,7 +90,7 @@ internal static class EntryField
 
         try
         {
-            SeedNode(template, scope, templates, state, isFactory, isField, expanding);
+            SeedNode(template, scope, templates, state, isFactory, isField, inputs, expanding);
         }
         finally
         {
@@ -98,6 +105,7 @@ internal static class EntryField
         ScreenState state,
         Func<string, bool> isFactory,
         Func<ComponentNode, bool> isField,
+        List<string> inputs,
         HashSet<string> expanding)
     {
         if (node.Items is ReactorForge.DSL.Path items)
@@ -111,7 +119,7 @@ internal static class EntryField
             {
                 if (element is JsonNode row && Match(node.Children, row, state) is { } prototype)
                 {
-                    SeedNode(prototype, row, templates, state, isFactory, isField, expanding);
+                    SeedNode(prototype, row, templates, state, isFactory, isField, inputs, expanding);
                 }
             }
 
@@ -120,8 +128,21 @@ internal static class EntryField
 
         for (var index = 0; index < node.Children.Count; index++)
         {
-            SeedNode(node.Children[index], scope, templates, state, isFactory, isField, expanding);
+            SeedNode(node.Children[index], scope, templates, state, isFactory, isField, inputs, expanding);
         }
+    }
+
+    private static void Remember(List<string> inputs, string id)
+    {
+        for (var index = 0; index < inputs.Count; index++)
+        {
+            if (string.Equals(inputs[index], id, StringComparison.Ordinal))
+            {
+                return;
+            }
+        }
+
+        inputs.Add(id);
     }
 
     private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)
