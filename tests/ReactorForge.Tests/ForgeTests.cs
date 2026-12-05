@@ -390,6 +390,69 @@ public sealed class ForgeTests
         Assert.Contains("prayer-card", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Render_repeats_one_child_for_each_item()
+    {
+        var titles = new List<string>();
+        Forge.Component("label", (value, _) =>
+        {
+            titles.Add(value?.GetValue<string>() ?? "");
+            return new ProbeNode("label", 0);
+        });
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var result = Forge.Render(document, "home", Data("""
+            {
+              "title": "Outside",
+              "rows": [
+                { "title": "One" },
+                { "title": "Two" }
+              ]
+            }
+            """));
+
+        Assert.Equal(["One", "Two"], titles);
+        var list = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(2, list.ChildCount);
+    }
+
+    [Fact]
+    public void Render_rejects_items_that_are_not_an_array()
+    {
+        Forge.Component("label", (_, _) => new ProbeNode("label", 0));
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() =>
+            Forge.Render(document, "home", Data("""{ "rows": { "title": "One" } }""")));
+
+        Assert.Contains("rows", error.Message, StringComparison.Ordinal);
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
