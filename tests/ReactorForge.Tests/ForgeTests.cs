@@ -75,6 +75,81 @@ public sealed class ForgeTests
         Assert.Equal("author", value.Segments[0]);
         Assert.Equal("city", value.Segments[1]);
         Assert.Equal(2, value.Segments.Length);
+        var formula = label.ValueFormula;
+        Assert.NotNull(formula);
+        var step = Assert.Single(formula.Steps);
+        Assert.Equal(Opcode.Path, step.Code);
+        Assert.Equal("author", formula.Paths[step.Arg][0]);
+        Assert.Equal("city", formula.Paths[step.Arg][1]);
+    }
+
+    [Fact]
+    public void Parse_folds_a_constant_concat_to_a_literal()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "value": { "concat": ["Hello", " ", "there"] },
+                  "when": { "eq": [1, 1] }
+                }
+              }
+            }
+            """);
+
+        var home = document.Screens["home"];
+        Assert.Equal("label", home.Name);
+        var value = home.ValueFormula;
+        Assert.NotNull(value);
+        var step = Assert.Single(value.Steps);
+        Assert.Equal(Opcode.Lit, step.Code);
+        Assert.True(value.Literals[step.Arg] is Text { Value: "Hello there" });
+        Assert.Empty(value.Paths);
+        var when = home.WhenFormula;
+        Assert.NotNull(when);
+        var whenStep = Assert.Single(when.Steps);
+        Assert.Equal(Opcode.Lit, whenStep.Code);
+        Assert.True(when.Literals[whenStep.Arg] is Flag { Value: true });
+    }
+
+    [Fact]
+    public void Parse_stores_path_segments_in_the_opcodes()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "value": { "concat": [ { "path": "author.city" }, ", ", { "path": "author.country" } ] },
+                  "when": { "eq": [ { "path": "kind" }, "article" ] }
+                }
+              }
+            }
+            """);
+
+        var home = document.Screens["home"];
+        var value = home.ValueFormula;
+        Assert.NotNull(value);
+        Assert.Equal(4, value.Steps.Length);
+        Assert.Equal(Opcode.Path, value.Steps[0].Code);
+        Assert.Equal("author", value.Paths[value.Steps[0].Arg][0]);
+        Assert.Equal("city", value.Paths[value.Steps[0].Arg][1]);
+        Assert.Equal(Opcode.Lit, value.Steps[1].Code);
+        Assert.True(value.Literals[value.Steps[1].Arg] is Text { Value: ", " });
+        Assert.Equal(Opcode.Path, value.Steps[2].Code);
+        Assert.Equal("country", value.Paths[value.Steps[2].Arg][1]);
+        Assert.Equal(Opcode.Concat, value.Steps[3].Code);
+        Assert.Equal(3, value.Steps[3].Arg);
+
+        var when = home.WhenFormula;
+        Assert.NotNull(when);
+        Assert.Equal(Opcode.Path, when.Steps[0].Code);
+        Assert.Equal("kind", when.Paths[when.Steps[0].Arg][0]);
+        Assert.Equal(Opcode.Eq, when.Steps[2].Code);
+        Assert.Equal("label", home.Name);
     }
 
     [Fact]

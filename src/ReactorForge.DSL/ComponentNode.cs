@@ -19,6 +19,12 @@ public sealed record class ComponentNode
     /// <summary>An expression. Stored and not evaluated.</summary>
     public Expr? When { get; init; }
 
+    /// <summary><see cref="Value"/> lowered to postfix opcodes. Absent when there is no value.</summary>
+    public Formula? ValueFormula { get; init; }
+
+    /// <summary><see cref="When"/> lowered to postfix opcodes. It is not run.</summary>
+    public Formula? WhenFormula { get; init; }
+
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
 
     public IReadOnlyList<Action> Actions { get; init; } = [];
