@@ -923,6 +923,227 @@ public sealed class ForgeTests
         Assert.IsType<ProbeNode>(Assert.Single(Nodes(stack)));
     }
 
+    [Fact]
+    public void Render_maps_content_primitives_and_applies_the_packed_style()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    { "name": "label", "value": "caption", "properties": { "fontSize": 22 } },
+                    { "name": "button", "value": "action" },
+                    { "name": "image", "value": "cover" },
+                    {
+                      "name": "entry",
+                      "id": "title",
+                      "value": "draft.title",
+                      "properties": { "placeholder": "Name" }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "caption": "One", "action": "Go", "cover": "cover.png", "draft": { "title": "Hello" } }""");
+        var state = ScreenState.From(document, "home");
+
+        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
+        var children = Nodes(page);
+        var label = Assert.IsType<MauiReactor.Label>(children[0]);
+        var button = Assert.IsType<MauiReactor.Button>(children[1]);
+        var image = Assert.IsType<MauiReactor.Image>(children[2]);
+        var entry = Assert.IsType<MauiReactor.Entry>(children[3]);
+        Assert.Equal("One", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal(22d, Assigned(label, Microsoft.Maui.Controls.Label.FontSizeProperty));
+        Assert.Equal("Go", Assigned(button, Microsoft.Maui.Controls.Button.TextProperty));
+        Assert.Equal("cover.png", Assert.IsType<Microsoft.Maui.Controls.FileImageSource>(Assigned(image, Microsoft.Maui.Controls.Image.SourceProperty)).File);
+        Assert.Equal("Hello", Assigned(entry, Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.Equal("Name", Assigned(entry, Microsoft.Maui.Controls.InputView.PlaceholderProperty));
+        Assert.Equal("Hello", Text(state.Read("title")));
+        Assert.Equal("Hello", data["draft"]!["title"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Render_keeps_a_screen_state_value_an_entry_already_holds()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": { "name": "entry", "id": "title", "value": "draft.title" }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        state.Write("title", JsonValue.Create("Kept"));
+
+        var entry = Assert.IsType<MauiReactor.Entry>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
+
+        Assert.Equal("Kept", Assigned(entry, Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.Equal("Kept", Text(state.Read("title")));
+    }
+
+    [Fact]
+    public void Render_leaves_an_entry_without_an_id_out_of_screen_state()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": { "home": { "name": "entry", "value": "caption" } }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+
+        var entry = Assert.IsType<MauiReactor.Entry>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
+
+        Assert.Equal("One", Assigned(entry, Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.False(state.Holds("caption"));
+        Assert.Null(((IInputView)entry).TextChangedEvent);
+    }
+
+    [Fact]
+    public void Render_writes_a_keystroke_without_rendering_when_nothing_else_reads_it()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    { "name": "label", "value": "caption" },
+                    { "name": "entry", "id": "title", "value": "state.title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
+        var label = Assert.IsType<MauiReactor.Label>(Nodes(page)[0]);
+        var entry = Assert.IsType<MauiReactor.Entry>(Nodes(page)[1]);
+        var host = new Host();
+        Mount(entry, host);
+
+        Type(entry, "Next");
+
+        Assert.False(host.AskedToRender());
+        Assert.Equal("Next", Text(state.Read("title")));
+        Assert.Same(label, Nodes(page)[0]);
+    }
+
+    [Fact]
+    public void Render_asks_the_host_to_render_when_another_node_reads_the_keystroke()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    { "name": "label", "value": "state.title" },
+                    { "name": "entry", "id": "title", "value": "draft.title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "draft": { "title": "Hello" } }""");
+        var state = ScreenState.From(document, "home");
+        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
+        var label = Assert.IsType<MauiReactor.Label>(Nodes(page)[0]);
+        var entry = Assert.IsType<MauiReactor.Entry>(Nodes(page)[1]);
+        Assert.Equal("Hello", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+        var host = new Host();
+        Mount(entry, host);
+
+        Type(entry, "Next");
+
+        Assert.True(host.AskedToRender());
+        Assert.Equal("Next", Text(state.Read("title")));
+        var again = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
+        Assert.Equal("Next", Assigned(Nodes(again)[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Next", Assigned(Nodes(again)[1], Microsoft.Maui.Controls.InputView.TextProperty));
+    }
+
+    [Fact]
+    public void Render_asks_the_host_to_render_when_a_template_reads_the_keystroke()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": {
+                "card": { "name": "label", "value": "state.title" }
+              },
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "children": [
+                    { "name": "entry", "id": "title", "value": "draft.title" },
+                    { "name": "card" }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
+        var entry = Assert.IsType<MauiReactor.Entry>(Nodes(page)[0]);
+        var host = new Host();
+        Mount(entry, host);
+
+        Type(entry, "Next");
+
+        Assert.True(host.AskedToRender());
+        Assert.Equal("Hello", Assigned(Nodes(page)[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_does_not_let_a_template_replace_a_content_primitive()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "components": { "label": { "name": "mark" } },
+              "screens": { "home": { "name": "label", "value": "caption" } }
+            }
+            """);
+
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "caption": "One" }""")));
+
+        Assert.Equal("One", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Component_replaces_a_content_primitive()
+    {
+        Forge.ClearComponents();
+        Forge.Component("entry", (_, _) => new ProbeNode("entry", 0));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": { "home": { "name": "entry", "id": "title", "value": "draft.title" } }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+
+        var probe = Assert.IsType<ProbeNode>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
+
+        Assert.Equal("entry", probe.ComponentName);
+        Assert.False(state.Holds("title"));
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
@@ -973,6 +1194,19 @@ public sealed class ForgeTests
         return null;
     }
 
+    private static void Mount(VisualNode node, Component host)
+    {
+        var field = typeof(VisualNode).GetField("_containerComponent", BindingFlags.Instance | BindingFlags.NonPublic);
+        field?.SetValue(node, host);
+    }
+
+    private static void Type(MauiReactor.Entry entry, string text)
+    {
+        var command = ((IInputView)entry).TextChangedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.TextChangedEventArgs(string.Empty, text));
+    }
+
     private static IDictionary Bag(VisualNode node)
     {
         var field = typeof(VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -985,5 +1219,12 @@ public sealed class ForgeTests
         public string ComponentName { get; } = componentName;
 
         public int ChildCount { get; } = childCount;
+    }
+
+    private sealed class Host : Component<object>
+    {
+        public override VisualNode Render() => new ProbeNode("host", 0);
+
+        public bool AskedToRender() => _invalidated;
     }
 }

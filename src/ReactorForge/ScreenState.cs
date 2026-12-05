@@ -35,6 +35,8 @@ public sealed class ScreenState
 
     internal JsonNode? Read(string key) => bag.TryGetValue(key, out var value) ? value : null;
 
+    internal bool Holds(string key) => bag.ContainsKey(key);
+
     internal void Write(string key, JsonNode? value) => bag[key] = value;
 
     private static JsonValue FromLiteral(Literal literal)
