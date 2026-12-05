@@ -13,6 +13,10 @@ public static class Forge
 
     static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
 
+    /// <summary>
+    /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
+    /// An unknown property name throws <see cref="FormatException"/>.
+    /// </summary>
     public static ForgeDocument Parse(string payload)
     {
         var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json);
@@ -64,6 +68,7 @@ public static class Forge
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
+            Packed = node.Properties is { Count: > 0 } properties ? Style.Pack(node.Name, properties) : null,
         };
     }
 
@@ -132,6 +137,7 @@ public static class Forge
     /// A registered name is not replaced by a template. <c>items</c> repeats one prototype per element.
     /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
+    /// A node that sets properties writes those packed records onto the component the factory returned.
     /// </summary>
     public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
     {
@@ -188,7 +194,8 @@ public static class Forge
         if (Registry.TryGetValue(node.Name, out var factory))
         {
             var value = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
-            return factory(value, Children(node, scope, templates, expanding, state));
+            var visual = factory(value, Children(node, scope, templates, expanding, state));
+            return node.Packed is Style packed && !packed.IsEmpty ? visual.Apply(packed, scope, state) : visual;
         }
 
         return templates.TryGetValue(node.Name, out var template)

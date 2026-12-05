@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -637,12 +639,214 @@ public sealed class ForgeTests
         Assert.Equal(["article:One", "rest:Two"], built);
     }
 
+    [Fact]
+    public void Parse_rejects_an_unknown_property()
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "properties": { "notAProperty": "#FFFFFF" }
+                }
+              }
+            }
+            """));
+
+        Assert.Contains("notAProperty", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_rejects_a_property_the_primitive_does_not_have()
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "boxView",
+                  "properties": { "fontSize": 22 }
+                }
+              }
+            }
+            """));
+
+        Assert.Contains("fontSize", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_applies_literal_properties_once()
+    {
+        Forge.Component("label", (_, _) => new MauiReactor.Label());
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "properties": {
+                    "textColor": "#FFFFFF",
+                    "fontSize": 22,
+                    "padding": { "left": 16, "top": 8, "right": 16, "bottom": 8 },
+                    "fontAttributes": "Bold",
+                    "horizontalOptions": "Center"
+                  }
+                }
+              }
+            }
+            """);
+
+        var style = Style.For(document.Screens["home"]);
+        Assert.Empty(style.Formulas);
+        Assert.All(style.Slots, slot => Assert.False(slot.Expression));
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(label, Microsoft.Maui.Controls.Label.TextColorProperty));
+        Assert.Equal(22d, Assigned(label, Microsoft.Maui.Controls.Label.FontSizeProperty));
+        Assert.Equal(new Microsoft.Maui.Thickness(16, 8, 16, 8), Assigned(label, Microsoft.Maui.Controls.Label.PaddingProperty));
+        Assert.Equal(FontAttributes.Bold, Assigned(label, Microsoft.Maui.Controls.Label.FontAttributesProperty));
+        Assert.Equal(LayoutOptions.Center, Assigned(label, View.HorizontalOptionsProperty));
+        Assert.False(label.HasPropertySet(VisualElement.OpacityProperty));
+    }
+
+    [Fact]
+    public void Render_evaluates_a_property_expression_per_row_from_the_shared_list()
+    {
+        var labels = new List<MauiReactor.Label>();
+        Forge.Component("label", (_, _) =>
+        {
+            var label = new MauiReactor.Label();
+            labels.Add(label);
+            return label;
+        });
+        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "label",
+                      "properties": {
+                        "backgroundColor": { "path": "theme.card" },
+                        "fontSize": 14
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var style = Style.For(document.Screens["home"].Children[0]);
+        var slots = style.Slots;
+        Assert.Same(style, Style.For(document.Screens["home"].Children[0]));
+        var color = Assert.Single(style.Slots, slot => slot.Kind == ValueKind.Color);
+        var size = Assert.Single(style.Slots, slot => slot.Kind == ValueKind.Double);
+        Assert.True(color.Expression);
+        Assert.False(size.Expression);
+        Assert.Single(style.Formulas);
+
+        Forge.Render(document, "home", Data("""
+            {
+              "rows": [
+                { "theme": { "card": "#FFFFFF" } },
+                { "theme": { "card": "#000000" } }
+              ]
+            }
+            """));
+
+        Assert.Same(style, Style.For(document.Screens["home"].Children[0]));
+        Assert.Same(slots, Style.For(document.Screens["home"].Children[0]).Slots);
+        Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(labels[0], VisualElement.BackgroundColorProperty));
+        Assert.Equal(Color.FromArgb("#000000"), Assigned(labels[1], VisualElement.BackgroundColorProperty));
+        Assert.Equal(14d, Assigned(labels[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
+        Assert.Equal(14d, Assigned(labels[1], Microsoft.Maui.Controls.Label.FontSizeProperty));
+    }
+
+    [Fact]
+    public void Parse_folds_a_property_expression_to_a_literal()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "properties": { "fontSize": { "add": [20, 2] } }
+                }
+              }
+            }
+            """);
+
+        var style = Style.For(document.Screens["home"]);
+        var slot = Assert.Single(style.Slots);
+        Assert.Equal(ValueKind.Double, slot.Kind);
+        Assert.False(slot.Expression);
+        Assert.Empty(style.Formulas);
+        Assert.Equal(22d, style.Numbers[slot.Index]);
+    }
+
+    [Fact]
+    public void Parse_packs_a_uniform_corner_radius()
+    {
+        Forge.Component("boxView", (_, _) => new MauiReactor.BoxView());
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "screens": {
+                "home": {
+                  "name": "boxView",
+                  "properties": { "cornerRadius": 12 }
+                }
+              }
+            }
+            """);
+
+        var style = Style.For(document.Screens["home"]);
+        var slot = Assert.Single(style.Slots);
+        Assert.Equal(ValueKind.Radius, slot.Kind);
+        Assert.False(slot.Expression);
+        Assert.Equal(new CornerRadius(12), style.Radii[slot.Index]);
+        var box = Assert.IsType<MauiReactor.BoxView>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal(new CornerRadius(12), Assigned<CornerRadius>(box));
+    }
+
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
         """);
 
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
+
+    private static object? Assigned(VisualNode node, BindableProperty property)
+    {
+        var bag = Bag(node);
+        return bag.Contains(property) ? bag[property] : null;
+    }
+
+    private static T Assigned<T>(VisualNode node)
+    {
+        foreach (var value in Bag(node).Values)
+        {
+            if (value is T typed)
+            {
+                return typed;
+            }
+        }
+
+        throw new InvalidOperationException($"No {typeof(T).Name} was written onto the component.");
+    }
+
+    private static IDictionary Bag(VisualNode node)
+    {
+        var field = typeof(VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(node) as IDictionary
+            ?? throw new InvalidOperationException("MauiReactor did not keep the property bag.");
+    }
 
     private sealed class ProbeNode(string componentName, int childCount) : VisualNode
     {

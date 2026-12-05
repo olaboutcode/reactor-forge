@@ -34,4 +34,8 @@ public sealed record class ComponentNode
     public IReadOnlyDictionary<string, PropertyValue>? Properties { get; init; }
 
     public IReadOnlyDictionary<string, Literal>? State { get; init; }
+
+    /// <summary>Packed property records. <c>Forge.Parse</c> fills this. JSON does not carry it.</summary>
+    [JsonIgnore]
+    internal object? Packed { get; init; }
 }
