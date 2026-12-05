@@ -12,7 +12,11 @@ public sealed record class Navigate(string Screen);
 public sealed record class Popup(string Name);
 
 /// <summary>One key written into the screen state.</summary>
-public sealed record class Assignment(string Key, Expr Value);
+public sealed record class Assignment(string Key, Expr Value)
+{
+    /// <summary><see cref="Value"/> lowered to postfix opcodes. <see cref="Formula.StateReads"/> lists the state keys it reads.</summary>
+    public Formula? Formula { get; init; }
+}
 
 /// <summary>Writes literals into the screen state.</summary>
 public sealed record class Store(IReadOnlyList<Assignment> Assignments);
