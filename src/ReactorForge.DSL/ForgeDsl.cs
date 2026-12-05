@@ -169,6 +169,46 @@ public static partial class ForgeDsl
 
     public static ComponentNode Property(this ComponentNode component, string name, Expr expression) => SetProperty(component, name, expression);
 
+    public static ComponentNode Id(this ComponentNode component, string id)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        return component with
+        {
+            Id = id,
+        };
+    }
+
+    public static Motion Play(
+        string name,
+        string? target = null,
+        int? duration = null,
+        int? delay = null,
+        string? after = null,
+        string? trigger = null,
+        int? stagger = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        return new Motion(name, target, duration, delay, after, trigger, stagger);
+    }
+
+    public static ComponentNode Motion(this ComponentNode component, params Motion[] motions)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(motions);
+        for (var index = 0; index < motions.Length; index++)
+        {
+            if (motions[index] is null)
+            {
+                throw new ArgumentNullException(nameof(motions));
+            }
+        }
+
+        return motions.Length is 0
+            ? component
+            : component with { Motions = [.. component.Motions, .. motions] };
+    }
+
     public static ComponentNode On(this ComponentNode component, string source, Command command)
     {
         ArgumentNullException.ThrowIfNull(component);
