@@ -7,6 +7,8 @@ namespace ReactorForge.Tests;
 
 public sealed class ForgeTests
 {
+    public ForgeTests() => Forge.ClearDocuments();
+
     [Fact]
     public void Parse_reads_a_document()
     {
@@ -46,6 +48,111 @@ public sealed class ForgeTests
         var error = Assert.Throws<JsonException>(() => Forge.Parse("[]"));
 
         Assert.Contains("JSON object", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_returns_the_cached_document_when_the_version_is_unchanged()
+    {
+        const string payload = """
+            {
+              "version": "2026-12-05.1",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "value": { "concat": [ { "path": "author.city" }, "!" ] },
+                  "properties": { "textColor": "#112233" }
+                }
+              }
+            }
+            """;
+
+        var first = Forge.Parse(payload);
+        var second = Forge.Parse(payload);
+
+        Assert.Same(first, second);
+        var screen = first.Screens["home"];
+        Assert.Same(screen.ValueFormula, second.Screens["home"].ValueFormula);
+        Assert.Same(screen.Packed, second.Screens["home"].Packed);
+        var formula = screen.ValueFormula;
+        Assert.NotNull(formula);
+        Assert.Equal(Opcode.Concat, formula.Steps[^1].Code);
+        var style = Style.For(screen);
+        Assert.False(style.IsEmpty);
+        Assert.Equal(Color.FromArgb("#112233"), style.Colors[0]);
+    }
+
+    [Fact]
+    public void Parse_reads_again_when_the_version_changes()
+    {
+        var first = Forge.Parse("""
+            { "version": "2026-12-05.2", "screens": { "home": { "name": "label" } } }
+            """);
+        var second = Forge.Parse("""
+            { "version": "2026-12-05.3", "screens": { "home": { "name": "button" } } }
+            """);
+        var again = Forge.Parse("""
+            { "version": "2026-12-05.2", "screens": { "home": { "name": "label" } } }
+            """);
+
+        Assert.NotSame(first, second);
+        Assert.Same(first, again);
+        Assert.Equal("label", again.Screens["home"].Name);
+        Assert.Equal("button", second.Screens["home"].Name);
+    }
+
+    [Fact]
+    public void Parse_keeps_the_cached_document_when_a_later_payload_reuses_the_version()
+    {
+        var first = Forge.Parse("""
+            { "version": "2026-12-05.4", "screens": { "home": { "name": "label" } } }
+            """);
+        var second = Forge.Parse("""
+            { "version": "2026-12-05.4", "screens": { "home": { "name": "button" } } }
+            """);
+
+        Assert.Same(first, second);
+        Assert.Equal("label", second.Screens["home"].Name);
+    }
+
+    [Fact]
+    public void Parse_does_not_cache_a_rejected_document()
+    {
+        Assert.Throws<FormatException>(() => Forge.Parse("""
+            { "version": "2026-12-05.5", "screens": { "home": {} } }
+            """));
+
+        var document = Forge.Parse("""
+            { "version": "2026-12-05.5", "screens": { "home": { "name": "label" } } }
+            """);
+
+        Assert.Equal("label", document.Screens["home"].Name);
+    }
+
+    [Fact]
+    public void A_cached_document_does_not_keep_screen_state()
+    {
+        const string payload = """
+            {
+              "version": "2026-12-05.6",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "value": "state.title",
+                  "state": { "title": "One" }
+                }
+              }
+            }
+            """;
+
+        var document = Forge.Parse(payload);
+        var state = ScreenState.From(document, "home");
+        state.Write("title", JsonValue.Create("Two"));
+
+        var cached = Forge.Parse(payload);
+
+        Assert.Same(document, cached);
+        Assert.Equal("Two", Text(state.Read("title")));
+        Assert.Equal("One", Text(ScreenState.From(cached, "home").Read("title")));
     }
 
     [Fact]
