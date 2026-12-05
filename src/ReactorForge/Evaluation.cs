@@ -92,7 +92,7 @@ internal static class Evaluation
             : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
     }
 
-    private static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments)
+    internal static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments)
     {
         for (var index = 0; index < segments.Count; index++)
         {
