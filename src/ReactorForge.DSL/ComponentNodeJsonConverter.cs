@@ -207,10 +207,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             writer.WriteStartObject();
             writer.WriteString("name", motion.Name);
             WriteString(writer, "target", motion.Target);
-            WriteInt(writer, "duration", motion.Duration);
-            WriteInt(writer, "delay", motion.Delay);
             WriteString(writer, "after", motion.After);
-            WriteString(writer, "trigger", motion.Trigger);
             WriteInt(writer, "stagger", motion.Stagger);
             writer.WriteEndObject();
         }
@@ -422,10 +419,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         string? name = null;
         string? target = null;
-        int? duration = null;
-        int? delay = null;
         string? after = null;
-        string? trigger = null;
         int? stagger = null;
         foreach (var property in element.EnumerateObject())
         {
@@ -437,17 +431,8 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "target":
                     target = RequiredString(property.Value);
                     break;
-                case "duration":
-                    duration = ReadInt(property.Value);
-                    break;
-                case "delay":
-                    delay = ReadInt(property.Value);
-                    break;
                 case "after":
                     after = RequiredString(property.Value);
-                    break;
-                case "trigger":
-                    trigger = RequiredString(property.Value);
                     break;
                 case "stagger":
                     stagger = ReadInt(property.Value);
@@ -459,7 +444,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         return name is null
             ? throw new JsonException("A motion needs a name.")
-            : new Motion(name, target, duration, delay, after, trigger, stagger);
+            : new Motion(name, target, after, stagger);
     }
 
     private static int ReadInt(JsonElement element)

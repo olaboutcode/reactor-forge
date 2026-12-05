@@ -62,7 +62,7 @@ A complex component is a named template of smaller ones. `prayer-card` is not a 
         { "source": "tap", "navigate": { "screen": "player" } }
       ],
       "motions": [
-        { "name": "fade-in", "target": "title", "duration": 280, "trigger": "appear" }
+        { "name": "fade-in", "target": "title" }
       ],
       "children": [
         { "name": "label", "id": "title", "value": "title", "properties": { "fontSize": 22, "textColor": "#FFFFFF" } },
@@ -145,7 +145,7 @@ Every node in a template or a screen has the same shape. A field the node does n
 | `when` | An expression. A false result skips the node and its children. |
 | `children` | Nested nodes. For a collection, the children are prototypes. |
 | `actions` | What the node can do: open a screen, open a popup, set state, or submit a form. |
-| `motions` | Reactor.Motion instructions. |
+| `motions` | Named Reactor.Motion recipes. Tracks and timing stay in the recipe. |
 | `properties` | Every settable property of that primitive. Omitted keys keep the control default. |
 | `state` | Initial screen state. Literals only. Read later as `state.<key>`. |
 
@@ -263,25 +263,21 @@ The player screen is rendered with the prayer the app loaded for that row. Going
 
 ## Motion
 
-A motion is an instruction on the node, not a value on a label. `name` is the recipe the app registered. `target` is a child `id`. `after` is another motion's name. `stagger` is the step, in milliseconds, between repeated rows.
+A motion is an instruction on the node, not a value on a label. `name` is the recipe the app registered with Reactor.Motion. That recipe keeps the tracks and the timing: `FadeIn`, `WithDuration`, `WithDelay`, `WithEasing`, and `Motion.Stagger`.
+
+The document names the recipe. `target` is the child `id` it plays on. When `target` is omitted, the recipe plays on the node that carries the motion. `after` is another motion's name on that node. `stagger` is the step, in milliseconds, between repeated rows. `Motion.Then` sequences beats inside one recipe, and `Motion.Stagger` offsets that recipe's own targets. Drag, pinch, and scrub stay in the app.
 
 ```json
-{
-  "name": "slide-in",
-  "target": "card",
-  "duration": 280,
-  "delay": 80,
-  "after": "fade-in",
-  "trigger": "appear"
-}
+{ "name": "fade-in", "target": "title" }
+{ "name": "slide-in", "target": "card", "after": "fade-in", "stagger": 40 }
 ```
 
 ```csharp
-Forge.Motion("fade-in", props =>
-    Motion.Define(m => m.FadeIn().WithDuration(props.Duration).WithDelay(props.Delay)));
+Forge.Motion("fade-in", () =>
+    Motion.Define(m => m.FadeIn().WithDuration(280).WithDelay(80)));
 ```
 
-`Render` builds the children, then plays each motion on the way back up. The page still only receives the `VisualNode` from `Forge.Render`. The default trigger is the node appearing. A drag or a scrub stays in the app.
+`Render` builds the children, then plays each motion on the way back up. The page still only receives the `VisualNode` from `Forge.Render`. The default trigger is the node appearing.
 
 ## Server DSL
 
@@ -293,7 +289,7 @@ ForgeDsl.Define("prayer-card",
         ForgeDsl.Label("title").Id("title").FontSize(22).TextColor("#FFFFFF"),
         ForgeDsl.Label("author.city").FontSize(14).TextColor("#9CA3AF"))
     .On("tap", ForgeDsl.Navigate("player"))
-    .Motion(ForgeDsl.Play("fade-in", target: "title", duration: 280)));
+    .Motion(ForgeDsl.Play("fade-in", target: "title")));
 
 ForgeDsl.Screen("home",
     ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")));
@@ -310,7 +306,7 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The node has `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. JSON omits empty fields and keeps the document shape. In C#, `Expr`, `Literal`, `Command`, and `PropertyValue` are unions. `Opcode` is a record whose name is the JSON key. A string `value` is a path. `Parse` stores its segments, and an `items` path is stored the same way. `author.city` is `author`, then `city`. A string inside an expression is a literal. `Parse` lowers a `value` or a `when` into a postfix opcode list and folds an expression with no `path` to a literal. `Parse` lowers built-in `properties` into packed records and fails on an unknown name. A literal is converted once. An expression keeps its opcodes. `Render` calls the generated setter from the shared list. `Apply` writes those records onto a MauiReactor component. `Forge.Parse` returns a document with `version`, `components`, and `screens`. Empty maps are omitted. There is no version cache. `Forge.Component` adds a name or replaces one. The factory receives the resolved value and the child nodes. `Forge.Render(document, screen, data)` walks that screen, runs `value` opcodes against the data document, and skips a node whose `when` is false, along with its children. A name in `components` expands before the registry is consulted. A registered name is not replaced by a template, so a template cannot replace `label`, `button`, `image`, `entry`, `collectionView`, or a layout primitive. `items` selects an array. The children are prototypes. The first `when` that matches builds that row, and a child with no `when` matches the rest. That row is the scope for `value`. A screen `state` object holds initial literals. A `set` action writes that bag and `Render` runs again on the same document. A path that starts with `state` reads the bag. `Parse` records the state keys each expression reads. Forge registers `page`, `vStack`, `hStack`, `grid`, and `scrollView`. Each places its children on the matching MauiReactor node. Forge registers `label`, `button`, `image`, and `entry`. Each maps the evaluated `value` onto the matching MauiReactor node. An `entry` with an `id` seeds that screen-state key from `value` when the bag does not hold it. Keystrokes write the key and do not call `Render` unless another node reads that key. `collectionView` places the repeated prototypes on the MauiReactor collection view. One child with no `when` repeats for every row. A tap that opens a screen calls the handler registered with `Forge.Navigate`, passing the screen name, the current row, and the screen state. `{ "action": "back" }` calls `Forge.Back` with that row and the state. The library does not keep a back stack. A popup action is not invoked. A submit action calls the handler registered with `Forge.Submit`, passing the form name, the field snapshot, the current row, and the screen state. The snapshot is the action's `fields`, or every entry `id` on the screen. The values are the screen state for those keys. `ForgeDsl.Document`, `Define`, `Screen`, and `Use` build a document. Expression and command factories exist. Each built-in primitive has a `ForgeDsl` method. That method sets the document name and, where the primitive takes them, `children`, a `value` path or expression, or an `items` path. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal, including a color, an enum name, a date, and a time. `Id` sets the node id. `Play` builds a motion instruction and `Motion` appends it. Motions are not played.
+The node has `name`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. JSON omits empty fields and keeps the document shape. In C#, `Expr`, `Literal`, `Command`, and `PropertyValue` are unions. `Opcode` is a record whose name is the JSON key. A string `value` is a path. `Parse` stores its segments, and an `items` path is stored the same way. `author.city` is `author`, then `city`. A string inside an expression is a literal. `Parse` lowers a `value` or a `when` into a postfix opcode list and folds an expression with no `path` to a literal. `Parse` lowers built-in `properties` into packed records and fails on an unknown name. A literal is converted once. An expression keeps its opcodes. `Render` calls the generated setter from the shared list. `Apply` writes those records onto a MauiReactor component. `Forge.Parse` returns a document with `version`, `components`, and `screens`. Empty maps are omitted. There is no version cache. `Forge.Component` adds a name or replaces one. The factory receives the resolved value and the child nodes. `Forge.Render(document, screen, data)` walks that screen, runs `value` opcodes against the data document, and skips a node whose `when` is false, along with its children. A name in `components` expands before the registry is consulted. A registered name is not replaced by a template, so a template cannot replace `label`, `button`, `image`, `entry`, `collectionView`, or a layout primitive. `items` selects an array. The children are prototypes. The first `when` that matches builds that row, and a child with no `when` matches the rest. That row is the scope for `value`. A screen `state` object holds initial literals. A `set` action writes that bag and `Render` runs again on the same document. A path that starts with `state` reads the bag. `Parse` records the state keys each expression reads. Forge registers `page`, `vStack`, `hStack`, `grid`, and `scrollView`. Each places its children on the matching MauiReactor node. Forge registers `label`, `button`, `image`, and `entry`. Each maps the evaluated `value` onto the matching MauiReactor node. An `entry` with an `id` seeds that screen-state key from `value` when the bag does not hold it. Keystrokes write the key and do not call `Render` unless another node reads that key. `collectionView` places the repeated prototypes on the MauiReactor collection view. One child with no `when` repeats for every row. A tap that opens a screen calls the handler registered with `Forge.Navigate`, passing the screen name, the current row, and the screen state. `{ "action": "back" }` calls `Forge.Back` with that row and the state. The library does not keep a back stack. A popup action is not invoked. A submit action calls the handler registered with `Forge.Submit`, passing the form name, the field snapshot, the current row, and the screen state. The snapshot is the action's `fields`, or every entry `id` on the screen. The values are the screen state for those keys. `ForgeDsl.Document`, `Define`, `Screen`, and `Use` build a document. Expression and command factories exist. Each built-in primitive has a `ForgeDsl` method. That method sets the document name and, where the primitive takes them, `children`, a `value` path or expression, or an `items` path. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal, including a color, an enum name, a date, and a time. `Id` sets the node id. `Play` names a registered Reactor.Motion recipe and can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Motions are not played.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 
