@@ -20,7 +20,47 @@ public static class Forge
 
         RequireNamed(document.Components);
         RequireNamed(document.Screens);
-        return document;
+        return Lower(document);
+    }
+
+    private static ForgeDocument Lower(ForgeDocument document)
+    {
+        return document with
+        {
+            Components = Lower(document.Components),
+            Screens = Lower(document.Screens),
+        };
+    }
+
+    private static Dictionary<string, ComponentNode> Lower(IReadOnlyDictionary<string, ComponentNode> nodes)
+    {
+        var map = new Dictionary<string, ComponentNode>(StringComparer.Ordinal);
+        foreach (var entry in nodes)
+        {
+            map.Add(entry.Key, Lower(entry.Value));
+        }
+
+        return map;
+    }
+
+    private static ComponentNode Lower(ComponentNode node)
+    {
+        ComponentNode[]? children = null;
+        if (node.Children.Count > 0)
+        {
+            children = new ComponentNode[node.Children.Count];
+            for (var index = 0; index < node.Children.Count; index++)
+            {
+                children[index] = Lower(node.Children[index]);
+            }
+        }
+
+        return node with
+        {
+            Children = children ?? node.Children,
+            ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
+            WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
+        };
     }
 
     private static void RequireNamed(IReadOnlyDictionary<string, ComponentNode> nodes)
