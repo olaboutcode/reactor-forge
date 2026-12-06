@@ -16,7 +16,11 @@ public sealed record class Loading;
 
 /// <summary>The screen built a visual node.</summary>
 /// <param name="Node">The visual node for that screen.</param>
-public sealed record class Rendered(VisualNode Node);
+public sealed record class Rendered(VisualNode Node)
+{
+    /// <summary>The structure document this node was rendered from.</summary>
+    internal string? Structure { get; init; }
+}
 
 /// <summary>The document or the request failed.</summary>
 /// <param name="Message">Why the render failed.</param>

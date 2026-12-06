@@ -78,7 +78,7 @@ public sealed class ForgeService : IForgeService
         }
 
         var node = Forge.Render(document, name, data);
-        return node is null ? new Failed("The screen is empty.") : new Rendered(node);
+        return node is null ? new Failed("The screen is empty.") : new Rendered(node) { Structure = structure };
     }
 
     private static string? ChooseScreen(ForgeDocument document, string? screen)

@@ -1,5 +1,6 @@
 using MauiReactor.HotReload;
 using Microsoft.Extensions.Logging;
+using ReactorForge;
 using Sample.Components;
 using Sample.Resources.Styles;
 
@@ -19,6 +20,8 @@ public static class MauiProgram
             .UseMauiReactorHotReload()
 #endif
             ;
+
+        builder.Services.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
 
 #if DEBUG
         builder.Logging.AddDebug();
