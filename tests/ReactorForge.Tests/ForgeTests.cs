@@ -3,6 +3,9 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+// The registry and the document cache are process-wide.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace ReactorForge.Tests;
 
 public sealed class ForgeTests
