@@ -14,6 +14,7 @@ internal static class Contents
 
     static Contents()
     {
+        ButtonTitle.Register();
         BuiltIn["label"] = Label;
         BuiltIn["button"] = Button;
         BuiltIn["image"] = Image;

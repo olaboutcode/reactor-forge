@@ -2,7 +2,7 @@ using ReactorForge.DSL;
 
 namespace Api.Forge;
 
-/// <summary>The Reactor.Forge document returned by GET /forge.</summary>
+/// <summary>A Reactor.Forge document returned by the host.</summary>
 public sealed record class GetForgeResponse(
     string Version,
     IReadOnlyDictionary<string, ComponentNode> Components,

@@ -6,7 +6,7 @@ sealed class App : Component
     {
         if (MauiControls.Application.Current is { } application)
         {
-            application.UserAppTheme = AppTheme.Dark;
+            application.UserAppTheme = AppTheme.Light;
         }
     }
 
