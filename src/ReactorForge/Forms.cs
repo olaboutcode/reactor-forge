@@ -69,7 +69,12 @@ internal static class Forms
     {
         if (visual is MauiReactor.Button button)
         {
-            button.OnClicked(() => Run(pending, item, state, inputs));
+            var previous = ((MauiReactor.IButton)button).ClickedEvent;
+            button.OnClicked(() =>
+            {
+                previous?.Execute(null, EventArgs.Empty);
+                Run(pending, item, state, inputs);
+            });
             return;
         }
 

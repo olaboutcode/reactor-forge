@@ -1,4 +1,4 @@
 namespace Api.Forge;
 
-/// <summary>GET /forge takes no route, query, or body.</summary>
-public sealed record class GetForgeRequest;
+/// <summary>GET /forge accepts an optional version query. The document version changes with it.</summary>
+public sealed record class GetForgeRequest(string? Version = null);

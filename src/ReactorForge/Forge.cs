@@ -250,7 +250,8 @@ public static class Forge
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node.
-    /// <c>collectionView</c> places the repeated prototypes on the MauiReactor collection view.
+    /// A <c>page</c> or <c>scrollView</c> with one child uses that child. Several children of a <c>page</c> sit in a grid, and a collection or a scroll view takes the remaining height.
+    /// <c>collectionView</c> shows each repeated prototype as an item.
     /// <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.

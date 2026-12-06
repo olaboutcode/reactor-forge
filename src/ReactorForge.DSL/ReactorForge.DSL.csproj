@@ -1,9 +1,11 @@
-<!-- CI sets TargetFrameworks to one MAUI platform. That global property must not replace this net11.0 target. -->
-<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework;TargetFrameworks">
+<!-- CI sets TargetFrameworks to one MAUI platform. That global property must not replace this net11.0 target.
+     VS Code sets EnableHotReload on every project. The generated tap type is public, so it stays out of this library. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework;TargetFrameworks;EnableHotReload">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <TargetFrameworks></TargetFrameworks>
+    <EnableHotReload>false</EnableHotReload>
     <RootNamespace>ReactorForge.DSL</RootNamespace>
     <AssemblyName>Reactor.Forge.DSL</AssemblyName>
     <PackageId>Reactor.Forge.DSL</PackageId>

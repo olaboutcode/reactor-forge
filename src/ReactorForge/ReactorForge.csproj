@@ -1,6 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- VS Code sets EnableHotReload on every project. The generated tap type is public, so it stays out of this library. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="EnableHotReload">
 
   <PropertyGroup>
+    <EnableHotReload>false</EnableHotReload>
     <TargetFrameworks>net11.0;net11.0-android</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>

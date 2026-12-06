@@ -43,6 +43,18 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Literal_value_round_trips_as_lit()
+    {
+        var label = ForgeDsl.Label(ForgeDsl.Lit("Home"));
+        var json = JsonSerializer.Serialize(label, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"lit\":\"Home\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"value\":\"Home\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Value is Literal literal && literal is Text { Value: "Home" });
+    }
+
+    [Fact]
     public void Collection_factory_sets_the_items_path()
     {
         var page = ForgeDsl.Page(

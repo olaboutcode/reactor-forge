@@ -9,3 +9,13 @@ GET {{Api_HostAddress}}/forge
 Accept: application/json
 
 ###
+
+GET {{Api_HostAddress}}/forge?version=2026-12-06.1
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/detail
+Accept: application/json
+
+###

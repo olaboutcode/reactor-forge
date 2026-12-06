@@ -33,6 +33,16 @@ internal static class ExprJson
             return;
         }
 
+        // A string value is a path. A string literal has to be a lit object or it is read back as a path.
+        if (expr is Literal literal && literal is Text)
+        {
+            writer.WriteStartObject();
+            writer.WritePropertyName(Opcode.Lit.Name);
+            WriteLiteral(writer, literal);
+            writer.WriteEndObject();
+            return;
+        }
+
         Write(writer, expr);
     }
 
