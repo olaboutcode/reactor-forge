@@ -10,8 +10,9 @@ namespace ReactorForge;
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
-/// A tap that opens a screen calls <see cref="Navigate"/>. <c>{ "action": "back" }</c> calls <see cref="Back"/>.
-/// The app owns the shell and the back stack. A popup action is not invoked.
+/// A tap that opens a screen calls <see cref="Navigate"/>. A url calls the handler passed to <c>Render</c>.
+/// <c>{ "action": "back" }</c> calls the back handler passed to <c>Render</c>, or <see cref="Back"/> when that handler is omitted.
+/// A popup action is not invoked.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
 /// <see cref="Parse"/> returns the cached document when <c>version</c> is unchanged. Screen state is not part of that cache.
 /// </summary>
@@ -140,7 +141,9 @@ public static class Forge
     {
         return action.Command is Store store
             ? action with { Command = new Store(Lower(store.Assignments)) }
-            : action;
+            : action.Command is Navigate navigate && navigate.Url is { } url
+                ? action with { Command = navigate with { Formula = Formula.Lower(url) } }
+                : action;
     }
 
     private static Assignment[] Lower(IReadOnlyList<Assignment> assignments)
@@ -252,10 +255,19 @@ public static class Forge
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// A tap that opens a screen calls the handler from <see cref="Navigate"/> with the screen name, the current row, and the screen state.
-    /// <c>{ "action": "back" }</c> calls the handler from <see cref="Back"/> with that row and the state. A popup action is not invoked.
+    /// A url is read from the row, or used as the address when it is a string. A relative url resolves against <paramref name="documentUrl"/>.
+    /// The resolved address and the row are passed to <paramref name="openUrl"/>. <paramref name="back"/> handles <c>{ "action": "back" }</c> for this render.
+    /// When <paramref name="back"/> is omitted, <see cref="Back"/> is used. A popup action is not invoked.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
-    public static VisualNode? Render(ForgeDocument document, string screen, JsonNode data, ScreenState? state = null)
+    public static VisualNode? Render(
+        ForgeDocument document,
+        string screen,
+        JsonNode data,
+        ScreenState? state = null,
+        string? documentUrl = null,
+        System.Action<string, JsonNode?>? openUrl = null,
+        System.Action<JsonNode?, ScreenState>? back = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(screen);
@@ -268,7 +280,8 @@ public static class Forge
         var bag = state ?? ScreenState.From(document, screen);
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
-        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs);
+        var link = new Navigation.Link(documentUrl, openUrl, back);
+        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link);
     }
 
     /// <summary>
@@ -308,13 +321,14 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
-        List<string> inputs)
+        List<string> inputs,
+        Navigation.Link link)
     {
         return Skipped(node, scope, state) ? null
             : Factory(node.Name) is { } factory
-                ? Visual(node, screen, scope, templates, expanding, state, inputs, factory)
+                ? Visual(node, screen, scope, templates, expanding, state, inputs, link, factory)
                 : templates.TryGetValue(node.Name, out var template)
-                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs)
+                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link)
                     : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -326,11 +340,12 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
+        Navigation.Link link,
         Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
-        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs));
+        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
             visual = visual.Apply(packed, scope, state);
@@ -341,7 +356,7 @@ public static class Forge
             EntryField.Listen(entry, node, screen, templates, state, HasFactory);
         }
 
-        Navigation.Listen(visual, node.Actions, scope, state);
+        Navigation.Listen(visual, node.Actions, scope, state, link);
         Forms.Listen(visual, node.Actions, scope, state, inputs);
         return visual;
     }
@@ -354,7 +369,8 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
-        List<string> inputs)
+        List<string> inputs,
+        Navigation.Link link)
     {
         if (!expanding.Add(use.Name))
         {
@@ -363,10 +379,10 @@ public static class Forge
 
         try
         {
-            var visual = Render(template, screen, scope, templates, expanding, state, inputs);
+            var visual = Render(template, screen, scope, templates, expanding, state, inputs, link);
             if (visual is not null)
             {
-                Navigation.Listen(visual, use.Actions, scope, state);
+                Navigation.Listen(visual, use.Actions, scope, state, link);
                 Forms.Listen(visual, use.Actions, scope, state, inputs);
             }
 
@@ -388,13 +404,14 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
-        List<string> inputs)
+        List<string> inputs,
+        Navigation.Link link)
     {
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs)
-                : Once(node, screen, scope, templates, expanding, state, inputs);
+                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link)
+                : Once(node, screen, scope, templates, expanding, state, inputs, link);
     }
 
     private static List<VisualNode> Rows(
@@ -405,7 +422,8 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
-        List<string> inputs)
+        List<string> inputs,
+        Navigation.Link link)
     {
         if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
         {
@@ -416,7 +434,7 @@ public static class Forge
         foreach (var element in array)
         {
             if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
-                && Render(prototype, screen, row, templates, expanding, state, inputs) is { } child)
+                && Render(prototype, screen, row, templates, expanding, state, inputs, link) is { } child)
             {
                 rendered.Add(child);
             }
@@ -446,12 +464,13 @@ public static class Forge
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
         ScreenState state,
-        List<string> inputs)
+        List<string> inputs,
+        Navigation.Link link)
     {
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs) is { } child)
+            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs, link) is { } child)
             {
                 rendered.Add(child);
             }

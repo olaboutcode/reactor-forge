@@ -20,13 +20,19 @@ public sealed class ForgeService : IForgeService
     }
 
     /// <inheritdoc />
-    public ForgePhase Render(string structure, JsonNode data, string? screen = null)
+    public ForgePhase Render(
+        string structure,
+        JsonNode data,
+        string? screen = null,
+        string? documentUrl = null,
+        System.Action<string, JsonNode?>? openUrl = null,
+        System.Action<JsonNode?, ScreenState>? back = null)
     {
         ArgumentNullException.ThrowIfNull(structure);
         ArgumentNullException.ThrowIfNull(data);
         try
         {
-            return View(structure, data, screen);
+            return View(structure, data, screen, documentUrl, openUrl, back);
         }
         catch (JsonException error)
         {
@@ -43,7 +49,13 @@ public sealed class ForgeService : IForgeService
     }
 
     /// <inheritdoc />
-    public async Task<ForgePhase> Load(string url, JsonNode? data = null, string? screen = null, CancellationToken cancellation = default)
+    public async Task<ForgePhase> Load(
+        string url,
+        JsonNode? data = null,
+        string? screen = null,
+        System.Action<string, JsonNode?>? openUrl = null,
+        System.Action<JsonNode?, ScreenState>? back = null,
+        CancellationToken cancellation = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
         string structure;
@@ -65,10 +77,16 @@ public sealed class ForgeService : IForgeService
         }
 
         cancellation.ThrowIfCancellationRequested();
-        return Render(structure, data ?? new JsonObject(), screen);
+        return Render(structure, data ?? new JsonObject(), screen, url, openUrl, back);
     }
 
-    private static ForgePhase View(string structure, JsonNode data, string? screen)
+    private static ForgePhase View(
+        string structure,
+        JsonNode data,
+        string? screen,
+        string? documentUrl,
+        System.Action<string, JsonNode?>? openUrl,
+        System.Action<JsonNode?, ScreenState>? back)
     {
         var document = Forge.Parse(structure);
         var name = ChooseScreen(document, screen);
@@ -77,7 +95,7 @@ public sealed class ForgeService : IForgeService
             return new Failed(ScreenFailure(document));
         }
 
-        var node = Forge.Render(document, name, data);
+        var node = Forge.Render(document, name, data, documentUrl: documentUrl, openUrl: openUrl, back: back);
         return node is null ? new Failed("The screen is empty.") : new Rendered(node) { Structure = structure };
     }
 

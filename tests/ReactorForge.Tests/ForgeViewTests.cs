@@ -195,6 +195,106 @@ public sealed class ForgeViewTests
         Assert.Equal("One", Text(view.Render()));
     }
 
+    [Fact]
+    public async Task A_url_tap_loads_the_next_document_and_back_returns()
+    {
+        Forge.ClearComponents();
+        var returned = false;
+        Forge.Back((_, _) => returned = true);
+        var handler = new RoutingHandler();
+        handler.Page("http://localhost/forge", Page("43-self-home", "title", """{ "action": "navigate", "url": { "path": "href" } }"""));
+        handler.Page("http://localhost/detail", Page("43-self-detail", "name", """{ "action": "back" }""", "detail"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One","name":"Two","href":"detail"}"""))
+            .Screen("home");
+        Mount(view);
+        await Done(view);
+        Tap(Child(view));
+        await Done(view);
+        view.Data(Data("""{"title":"Three","name":"Four","href":"detail"}"""));
+        Changed(view);
+
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.Equal(["http://localhost/forge", "http://localhost/detail"], handler.Urls);
+
+        Tap(Child(view));
+        await Done(view);
+
+        Assert.False(returned);
+        Assert.Equal("One", Text(view.Render()));
+        Assert.Equal(["http://localhost/forge", "http://localhost/detail", "http://localhost/forge"], handler.Urls);
+    }
+
+    [Fact]
+    public async Task OnNavigate_passes_the_url_and_the_row()
+    {
+        Forge.ClearComponents();
+        var handler = new RoutingHandler();
+        handler.Page("http://localhost/forge", Page("43-shell-home", "title", """{ "action": "navigate", "url": { "path": "href" } }"""));
+        using var services = Services(handler);
+        string? address = null;
+        JsonNode? row = null;
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One","href":"detail"}"""))
+            .Screen("home")
+            .OnNavigate((url, item) =>
+            {
+                address = url;
+                row = item;
+            });
+        Mount(view);
+        await Done(view);
+        Tap(Child(view));
+
+        Assert.Equal("http://localhost/detail", address);
+        Assert.Equal("One", row?["title"]?.GetValue<string>());
+        Assert.Equal("One", Text(view.Render()));
+        Assert.Equal(["http://localhost/forge"], handler.Urls);
+    }
+
+    [Fact]
+    public async Task Back_uses_the_registered_handler_when_the_shell_owns_the_stack()
+    {
+        Forge.ClearComponents();
+        var handler = new RoutingHandler();
+        handler.Page("http://localhost/forge", Page("43-shell-back", "title", """{ "action": "back" }"""));
+        using var services = Services(handler);
+        JsonNode? row = null;
+        Forge.Back((item, _) => row = item);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One"}"""))
+            .OnNavigate((_, _) => { });
+        Mount(view);
+        await Done(view);
+        Tap(Child(view));
+
+        Assert.Equal("One", row?["title"]?.GetValue<string>());
+        Assert.Equal(["http://localhost/forge"], handler.Urls);
+    }
+
+    [Fact]
+    public async Task Back_throws_when_the_view_has_no_previous_document()
+    {
+        Forge.ClearComponents();
+        var returned = false;
+        Forge.Back((_, _) => returned = true);
+        var handler = new RoutingHandler();
+        handler.Page("http://localhost/forge", Page("43-empty-back", "title", """{ "action": "back" }"""));
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge").Data(Data("""{"title":"One"}"""));
+        Mount(view);
+        await Done(view);
+
+        var error = Assert.Throws<InvalidOperationException>(() => Tap(Child(view)));
+        Assert.Contains("back handler", error.Message, StringComparison.Ordinal);
+        Assert.False(returned);
+        Assert.Equal(["http://localhost/forge"], handler.Urls);
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
@@ -210,6 +310,17 @@ public sealed class ForgeViewTests
 
     private static void Unmount(ForgeView view) => Invoke(view, "OnWillUnmount");
 
+    private static VisualNode Child(ForgeView view) => Assert.Single(Nodes(view.Render()));
+
+    private static void Tap(VisualNode node)
+    {
+        var recognizers = ((MauiReactor.IView)node).GestureRecognizers;
+        var tap = Assert.IsType<MauiReactor.TapGestureRecognizer>(Assert.Single(recognizers!));
+        var command = ((ITapGestureRecognizer)tap).TappedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.TappedEventArgs(null));
+    }
+
     private static void Invoke(ForgeView view, string name)
     {
         var method = typeof(ForgeView).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -224,15 +335,16 @@ public sealed class ForgeViewTests
             : throw new InvalidOperationException("Expected a failed phase.");
     }
 
-    private static string Page(string version, string path)
+    private static string Page(string version, string path, string? action = null, string screen = "home")
     {
+        var actions = action is null ? string.Empty : $$""", "actions": [ {{action}} ]""";
         return $$"""
             {
               "version": "{{version}}",
               "screens": {
-                "home": {
+                "{{screen}}": {
                   "name": "page",
-                  "children": [ { "name": "label", "value": "{{path}}" } ]
+                  "children": [ { "name": "label", "value": "{{path}}"{{actions}} } ]
                 }
               }
             }
@@ -307,6 +419,25 @@ public sealed class ForgeViewTests
         var field = typeof(VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
         return field?.GetValue(node) as IDictionary
             ?? throw new InvalidOperationException("MauiReactor did not keep the property bag.");
+    }
+
+    private sealed class RoutingHandler : HttpMessageHandler
+    {
+        private readonly Dictionary<string, string> _pages = [with(StringComparer.Ordinal)];
+
+        public List<string> Urls { get; } = [];
+
+        public void Page(string url, string body) => _pages[new Uri(url).AbsoluteUri] = body;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            Urls.Add(url);
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(_pages.TryGetValue(url, out var body)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent(url) });
+        }
     }
 
     private sealed class CountingHandler(string body, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
