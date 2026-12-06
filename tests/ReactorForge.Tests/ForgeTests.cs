@@ -1508,6 +1508,154 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Tap_loads_the_address_read_from_the_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "43-row",
+              "screens": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": "title",
+                      "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""
+            { "rows": [ { "title": "One", "href": "detail" }, { "title": "Two", "href": "http://localhost/other" } ] }
+            """);
+        string? address = null;
+        JsonNode? item = null;
+        var openedScreen = false;
+        Forge.Navigate((_, _, _) => openedScreen = true);
+
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            data,
+            documentUrl: "http://localhost/forge",
+            openUrl: (url, row) =>
+            {
+                address = url;
+                item = row;
+            }));
+        Tap(Nodes(list)[0]);
+        Assert.Equal("http://localhost/detail", address);
+        Assert.Equal("One", item?["title"]?.GetValue<string>());
+
+        Tap(Nodes(list)[1]);
+
+        Assert.False(openedScreen);
+        Assert.Equal("http://localhost/other", address);
+        Assert.Equal("Two", item?["title"]?.GetValue<string>());
+        Assert.NotSame(data, item);
+    }
+
+    [Fact]
+    public void Tap_uses_a_string_url_as_the_address()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "43-address",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "action": "navigate", "url": "https://example.com/page" } ]
+                }
+              }
+            }
+            """);
+        string? address = null;
+
+        Tap(Forge.Render(
+            document,
+            "home",
+            Data("""{ "title": "One" }"""),
+            documentUrl: "http://localhost/forge",
+            openUrl: (url, _) => address = url)!);
+
+        Assert.Equal("https://example.com/page", address);
+    }
+
+    [Fact]
+    public void Tap_throws_when_no_url_handler_is_registered()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "43-missing",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "action": "navigate", "url": "https://example.com/page" } ]
+                }
+              }
+            }
+            """);
+
+        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Tap(label!));
+        Assert.Contains("navigator", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tap_rejects_a_relative_url_without_a_document()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "43-relative",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "action": "navigate", "url": "detail" } ]
+                }
+              }
+            }
+            """);
+        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""), openUrl: (_, _) => { });
+
+        var error = Assert.Throws<FormatException>(() => Tap(label!));
+        Assert.Contains("relative", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tap_rejects_a_url_that_is_not_a_string()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "43-number",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
+                }
+              }
+            }
+            """);
+        var label = Forge.Render(
+            document,
+            "home",
+            Data("""{ "href": 1 }"""),
+            documentUrl: "http://localhost/forge",
+            openUrl: (_, _) => { });
+
+        var error = Assert.Throws<FormatException>(() => Tap(label!));
+        Assert.Contains("string", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Render_leaves_a_popup_and_a_submit_untapped()
     {
         Forge.ClearComponents();

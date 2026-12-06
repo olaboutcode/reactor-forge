@@ -254,6 +254,80 @@ public sealed class ComponentDslTests
         Assert.Throws<ArgumentException>(() => document.Define("title", ForgeDsl.Label("other")));
     }
 
+    [Fact]
+    public void Navigate_screen_round_trips()
+    {
+        var node = new ComponentNode
+        {
+            Name = "label",
+            Actions = [new Action("tap", ForgeDsl.Navigate("detail"))],
+        };
+
+        var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"navigate\":{", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"action\":\"navigate\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Actions[0].Command is Navigate { Screen: "detail", Url: null });
+    }
+
+    [Fact]
+    public void Navigate_url_reads_a_path_from_the_row()
+    {
+        const string json = """
+            {
+              "name": "label",
+              "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
+            }
+            """;
+
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+        var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
+
+        Assert.NotNull(restored);
+        Assert.True(restored.Actions[0].Command is Navigate { Screen: null, Url: Path { Key: "href" } });
+        Assert.Contains("\"action\":\"navigate\"", written, StringComparison.Ordinal);
+        Assert.Contains("\"path\":\"href\"", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"navigate\":", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Navigate_url_string_is_that_address()
+    {
+        var node = new ComponentNode
+        {
+            Name = "label",
+            Actions = [new Action(null, ForgeDsl.Navigate(ForgeDsl.Lit("https://example.com/page")))],
+        };
+
+        var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"url\":\"https://example.com/page\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Actions[0].Command is Navigate navigate
+            && navigate.Url is Literal literal
+            && literal is Text { Value: "https://example.com/page" });
+    }
+
+    [Fact]
+    public void Navigate_rejects_a_url_without_one_target()
+    {
+        var missing = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "actions": [ { "action": "navigate" } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("url", missing.Message, StringComparison.Ordinal);
+
+        var bare = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "actions": [ { "url": { "path": "href" } } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("navigate", bare.Message, StringComparison.Ordinal);
+
+        var both = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "actions": [ { "action": "navigate", "url": { "path": "href" }, "navigate": { "screen": "detail" } } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("one command", both.Message, StringComparison.Ordinal);
+    }
+
     private static string AssertPath(ComponentNode node)
     {
         return node.Value is Path path

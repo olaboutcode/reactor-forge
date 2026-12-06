@@ -107,11 +107,15 @@ public static partial class ForgeDsl
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
+    /// <summary>Opens <paramref name="screen"/> in the current document.</summary>
     public static Command Navigate(string screen)
     {
         ArgumentException.ThrowIfNullOrEmpty(screen);
         return new Navigate(screen);
     }
+
+    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row.</summary>
+    public static Command Navigate(Expr url) => new Navigate(Url: url);
 
     public static Command Popup(string name)
     {

@@ -146,10 +146,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 writer.WriteString("popup", popup.Name);
                 break;
             case Navigate navigate:
-                writer.WritePropertyName("navigate");
-                writer.WriteStartObject();
-                writer.WriteString("screen", navigate.Screen);
-                writer.WriteEndObject();
+                WriteNavigate(writer, navigate);
                 break;
             case Store store:
                 writer.WritePropertyName("set");
@@ -291,6 +288,8 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         string? source = null;
         Command? command = null;
+        Expr? url = null;
+        var navigateUrl = false;
         IReadOnlyList<string>? fields = null;
         var sawFields = false;
         foreach (var property in element.EnumerateObject())
@@ -316,14 +315,18 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     fields = ReadStrings(property.Value);
                     sawFields = true;
                     break;
+                case "url":
+                    url = ExprJson.Read(property.Value);
+                    break;
                 case "action":
-                    command = One(command, ReadBack(property.Value));
+                    ReadActionName(property.Value, ref command, ref navigateUrl);
                     break;
                 default:
                     throw new JsonException($"Unknown action field '{property.Name}'.");
             }
         }
 
+        command = FinishNavigate(command, url, navigateUrl);
         command = ApplyFields(command, fields, sawFields);
         return command is null
             ? throw new JsonException("An action needs a command.")
@@ -344,6 +347,65 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return current is null
             ? next
             : throw new JsonException("An action has one command.");
+    }
+
+    private static void WriteNavigate(Utf8JsonWriter writer, Navigate navigate)
+    {
+        var hasScreen = !string.IsNullOrEmpty(navigate.Screen);
+        var hasUrl = navigate.Url is not null;
+        if (hasScreen == hasUrl)
+        {
+            throw new JsonException(hasScreen ? "An action has one command." : "navigate needs a screen.");
+        }
+
+        if (navigate.Url is { } url)
+        {
+            writer.WriteString("action", "navigate");
+            writer.WritePropertyName("url");
+            ExprJson.Write(writer, url);
+            return;
+        }
+
+        writer.WritePropertyName("navigate");
+        writer.WriteStartObject();
+        writer.WriteString("screen", navigate.Screen);
+        writer.WriteEndObject();
+    }
+
+    private static void ReadActionName(JsonElement element, ref Command? command, ref bool navigateUrl)
+    {
+        var name = RequiredString(element);
+        if (name is "back")
+        {
+            command = One(command, new Back());
+            return;
+        }
+
+        if (name is "navigate")
+        {
+            if (navigateUrl || command is not null)
+            {
+                throw new JsonException("An action has one command.");
+            }
+
+            navigateUrl = true;
+            return;
+        }
+
+        throw new JsonException("The only action names are back and navigate.");
+    }
+
+    private static Command? FinishNavigate(Command? command, Expr? url, bool navigateUrl)
+    {
+        return !navigateUrl
+            ? url is not null
+                ? throw new JsonException("A url belongs to a navigate action.")
+                : command
+            : command is not null
+                ? throw new JsonException("An action has one command.")
+                : url is null
+                    ? throw new JsonException("navigate needs a url.")
+                    : new Navigate(Url: url);
     }
 
     private static Navigate ReadNavigate(JsonElement element)
@@ -385,13 +447,6 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return assignments.Count is 0
             ? throw new JsonException("set needs a key.")
             : new Store(assignments);
-    }
-
-    private static Back ReadBack(JsonElement element)
-    {
-        return RequiredString(element) is "back"
-            ? new Back()
-            : throw new JsonException("The only action name is back.");
     }
 
     private static List<string> ReadStrings(JsonElement element)
