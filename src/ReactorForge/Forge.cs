@@ -6,7 +6,7 @@ namespace ReactorForge;
 
 /// <summary>
 /// Parses a document payload and renders a page.
-/// Every catalog primitive is already registered, from <c>vStack</c> and <c>label</c> through <c>hybridWebView</c>.
+/// Every catalog primitive is already registered, from <c>vStack</c> and <c>label</c> through <c>indicatorView</c>.
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.

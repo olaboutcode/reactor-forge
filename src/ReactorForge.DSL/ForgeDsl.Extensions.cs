@@ -97,13 +97,7 @@ public static partial class ForgeDsl
 
     public static ComponentNode ActivityIndicator() => Component("activityIndicator");
 
-    public static ComponentNode GraphicsView() => Component("graphicsView");
-
     public static ComponentNode IndicatorView() => Component("indicatorView");
-
-    public static ComponentNode WebView() => Component("webView");
-
-    public static ComponentNode HybridWebView() => Component("hybridWebView");
 
     private static ComponentNode Layout(string name, params ComponentNode[] children) => Component(name).With(children);
 

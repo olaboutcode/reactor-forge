@@ -33,10 +33,7 @@ internal static class Contents
         BuiltIn["progressBar"] = ProgressBar;
         BuiltIn["boxView"] = BoxView;
         BuiltIn["activityIndicator"] = ActivityIndicator;
-        BuiltIn["graphicsView"] = GraphicsView;
         BuiltIn["indicatorView"] = IndicatorView;
-        BuiltIn["webView"] = WebView;
-        BuiltIn["hybridWebView"] = HybridWebView;
     }
 
     internal static bool TryGet(string name, out Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? factory) =>
@@ -139,17 +136,8 @@ internal static class Contents
     private static MauiReactor.ActivityIndicator ActivityIndicator(JsonNode? value, IReadOnlyList<VisualNode> children) =>
         Component.ActivityIndicator();
 
-    private static MauiReactor.GraphicsView GraphicsView(JsonNode? value, IReadOnlyList<VisualNode> children) =>
-        Component.GraphicsView();
-
     private static MauiReactor.IndicatorView IndicatorView(JsonNode? value, IReadOnlyList<VisualNode> children) =>
         Component.IndicatorView();
-
-    private static MauiReactor.WebView WebView(JsonNode? value, IReadOnlyList<VisualNode> children) =>
-        Component.WebView();
-
-    private static MauiReactor.HybridWebView HybridWebView(JsonNode? value, IReadOnlyList<VisualNode> children) =>
-        Component.HybridWebView();
 
     private static bool TryFlag(JsonNode? value, out bool flag)
     {

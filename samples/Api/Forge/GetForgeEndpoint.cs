@@ -38,10 +38,7 @@ public static class GetForgeEndpoint
         "progressBar",
         "boxView",
         "activityIndicator",
-        "graphicsView",
         "indicatorView",
-        "webView",
-        "hybridWebView",
     ],
         StringComparer.Ordinal);
 
@@ -228,10 +225,7 @@ public static class GetForgeEndpoint
             "progressBar" => ForgeDsl.ProgressBar(ForgeDsl.Lit(0.6)).ProgressColor(Primary).Margin(24),
             "boxView" => ForgeDsl.BoxView().Color(Primary).HeightRequest(80).WidthRequest(80).CornerRadius(16).Margin(24),
             "activityIndicator" => ForgeDsl.ActivityIndicator().IsRunning(true).Color(Primary).HeightRequest(48).Margin(24),
-            "graphicsView" => ForgeDsl.GraphicsView().HeightRequest(120).BackgroundColor(Secondary).Margin(24),
             "indicatorView" => ForgeDsl.IndicatorView().Count(4).IndicatorColor(Primary).HeightRequest(40).Margin(24),
-            "webView" => ForgeDsl.WebView().HeightRequest(160).BackgroundColor(Paper).Margin(24),
-            "hybridWebView" => ForgeDsl.HybridWebView().HeightRequest(160).BackgroundColor(Paper).Margin(24),
             _ => throw new InvalidOperationException($"'{name}' is not a catalog primitive."),
         };
     }

@@ -41,10 +41,7 @@ public sealed class PrimitiveTests
         { "progressBar", typeof(MauiReactor.ProgressBar) },
         { "boxView", typeof(MauiReactor.BoxView) },
         { "activityIndicator", typeof(MauiReactor.ActivityIndicator) },
-        { "graphicsView", typeof(MauiReactor.GraphicsView) },
         { "indicatorView", typeof(MauiReactor.IndicatorView) },
-        { "webView", typeof(MauiReactor.WebView) },
-        { "hybridWebView", typeof(MauiReactor.HybridWebView) },
     };
 
     [Theory]
@@ -58,6 +55,24 @@ public sealed class PrimitiveTests
 
         Assert.IsType(type, node);
         Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(node, Microsoft.Maui.Controls.VisualElement.BackgroundColorProperty));
+    }
+
+    [Theory]
+    [InlineData("graphicsView")]
+    [InlineData("webView")]
+    [InlineData("hybridWebView")]
+    public void Render_rejects_a_runtime_the_catalog_does_not_own(string name)
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse($$"""
+            {
+              "version": "runtime-{{name}}",
+              "pages": { "home": { "name": "{{name}}" } }
+            }
+            """);
+
+        var error = Assert.Throws<InvalidOperationException>(() => Forge.Render(document, "home", Data("{}")));
+        Assert.Contains(name, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

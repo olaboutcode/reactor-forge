@@ -38,10 +38,7 @@ internal static class Catalog
         ("progressBar", "IProgressBar"),
         ("boxView", "IBoxView"),
         ("activityIndicator", "IActivityIndicator"),
-        ("graphicsView", "IGraphicsView"),
         ("indicatorView", "IIndicatorView"),
-        ("webView", "IWebView"),
-        ("hybridWebView", "IHybridWebView"),
     ];
 
     internal static Model Build(string mauiReactor, IReadOnlyList<string> references)
