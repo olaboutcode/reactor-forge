@@ -149,6 +149,14 @@ public static partial class ForgeDsl
 
     public static Command Back() => new Back();
 
+    /// <summary>Sets the items path. A picker reads an array of strings.</summary>
+    public static ComponentNode Items(this ComponentNode component, string path)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return component with { Items = new Path(path) };
+    }
+
     public static ComponentNode Value(this ComponentNode component, string path)
     {
         ArgumentNullException.ThrowIfNull(component);

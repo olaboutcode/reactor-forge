@@ -148,6 +148,40 @@ public sealed class PrimitiveTests
     }
 
     [Fact]
+    public void Render_fills_a_picker_from_a_string_array()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "picker-items",
+              "pages": {
+                "home": {
+                  "name": "picker",
+                  "items": "choices",
+                  "value": { "lit": "Two" }
+                }
+              }
+            }
+            """);
+
+        var picker = Assert.IsType<MauiReactor.Picker>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "choices": ["One", "Two", "Three"] }""")));
+        var source = ((MauiReactor.IPicker)picker).ItemsSource;
+        Assert.NotNull(source);
+        var choices = new List<string>();
+        foreach (var item in source)
+        {
+            choices.Add(Assert.IsType<string>(item));
+        }
+
+        Assert.Equal(["One", "Two", "Three"], choices);
+        Assert.Equal(1, Assigned(picker, Microsoft.Maui.Controls.Picker.SelectedIndexProperty));
+        Assert.Equal("Two", Assigned(picker, Microsoft.Maui.Controls.Picker.TitleProperty));
+    }
+
+    [Fact]
     public void Render_loads_an_image_address_from_the_server()
     {
         Forge.ClearComponents();

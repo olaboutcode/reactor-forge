@@ -17,6 +17,7 @@ sealed class ComponentPage : ComponentWithProps<ComponentPage.ComponentPageProps
     const string DataJson = """
         {
           "item": { "tag": "New", "caption": "Hello" },
+          "choices": [ "One", "Two", "Three", "Four" ],
           "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" }, { "title": "Four" } ]
         }
         """;

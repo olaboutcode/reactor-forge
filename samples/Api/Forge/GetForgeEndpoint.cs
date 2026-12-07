@@ -412,7 +412,8 @@ public static class GetForgeEndpoint
                 .Margin(24)
                 .VStart(),
             _ => ForgeDsl
-                .Picker(ForgeDsl.Lit(""))
+                .Picker(ForgeDsl.Lit("One"))
+                .Items("choices")
                 .HeightRequest(44)
                 .Title("picker")
                 .Margin(24)
