@@ -1,91 +1,76 @@
-using System.Text.Json.Nodes;
-using ReactorForge;
-
 namespace Sample.Components;
 
-sealed class HomePage : Component<HomePageState>
+/// <summary>A scrollable list of every catalog primitive. A tap opens that component.</summary>
+sealed class HomePage : Component
 {
-    const string DataJson = "{}";
+    static readonly Color Ink = Color.FromArgb("#1C1C1E");
 
-    static readonly JsonNode Data = JsonNode.Parse(DataJson) ?? throw new InvalidOperationException("The data document is empty.");
+    static readonly Color Paper = Color.FromArgb("#F7F5F2");
 
-    Action<string, JsonNode?>? _open;
+    static readonly Color Night = Color.FromArgb("#111110");
+
+    static readonly Color Muted = Color.FromArgb("#8E8E93");
 
     public override VisualNode Render()
     {
-        if (State.Pages.Count > 0)
+        var ink = Theme.IsDarkTheme ? Paper : Ink;
+        return ContentPage(
+                "Reactor.Forge",
+                ScrollView(
+                    VStack(
+                        Label("Reactor.Forge")
+                            .FontSize(22)
+                            .TextColor(ink),
+                        Label("Every catalog primitive. Tap a row to render it.")
+                            .FontSize(16)
+                            .TextColor(Muted)
+                            .Margin(0, 8, 0, 0),
+                        VStack(Rows(ink))
+                            .Spacing(0)
+                            .Margin(0, 16, 0, 0))
+                    .Spacing(0)
+                    .Padding(16))
+                .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
+            .BackgroundColor(Theme.IsDarkTheme ? Night : Paper)
+            .HideNavigationBar();
+    }
+
+    private static VisualNode[] Rows(Color ink)
+    {
+        var rows = new VisualNode[ComponentCatalog.Names.Length];
+        for (var index = 0; index < rows.Length; index++)
         {
-            var page = State.Pages[^1];
-            return View(page.Url, page.Data, null).WithKey(State.Pages.Count);
+            var name = ComponentCatalog.Names[index];
+            rows[index] = Row(name, () => Open(name), ink);
         }
 
-        return View(State.Url, State.Row ?? Data, State.Screen).WithKey(0);
+        return rows;
     }
 
-    protected override void OnMounted()
+    private static MauiReactor.Grid Row(string title, Action open, Color ink)
     {
-        Forge.Navigate((screen, row, _) =>
-        {
-            SetState(s =>
-            {
-                s.Screen = screen;
-                s.Row = row;
-            });
-        });
-
-        Forge.Back((_, _) =>
-        {
-            if (State.Pages.Count > 0)
-            {
-                SetState(s => s.Pages.RemoveAt(s.Pages.Count - 1));
-                return;
-            }
-
-            SetState(s =>
-            {
-                s.Screen = "home";
-                s.Row = null;
-            });
-        });
+        return Grid(
+                "44",
+                "*,auto",
+                Label(title)
+                    .FontSize(16)
+                    .TextColor(ink)
+                    .VCenter(),
+                Chevron()
+                    .GridColumn(1)
+                    .VCenter())
+            .HFill()
+            .BackgroundColor(Colors.Transparent)
+            .OnTapped(open);
     }
 
-    private ForgeView View(string? url, JsonNode? data, string? screen)
-    {
-        return new ForgeView()
-            .Url(url)
-            .Data(data)
-            .Screen(screen)
-            .OnNavigate(OpenOnce())
-            .Loading(() => ContentPage("Reactor.Forge", [Label("Loading the document.").TextColor(Colors.Black).Margin(24)]).BackgroundColor(Colors.White))
-            .Rendered(page => page)
-            .Failed(message => ContentPage("Reactor.Forge", [Label(message).TextColor(Colors.Black).Margin(24)]).BackgroundColor(Colors.White));
-    }
+    private static MauiReactor.Image Chevron() =>
+        Image(PhosphorIcons.CaretRight)
+            .Width(20)
+            .Height(20)
+            .Aspect(Aspect.AspectFit)
+            .InputTransparent(inputTransparent: true);
 
-    private Action<string, JsonNode?> OpenOnce()
-    {
-        _open ??= Open;
-        return _open;
-    }
-
-    private void Open(string url, JsonNode? row)
-    {
-        if (SameDocument(url))
-        {
-            SetState(s =>
-            {
-                s.Url = url;
-                s.Screen = "home";
-                s.Row = null;
-            });
-            return;
-        }
-
-        SetState(s => s.Pages.Add(new HomePageState.Visit(url, row)));
-    }
-
-    private static bool SameDocument(string url)
-    {
-        return Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            && string.Equals(uri.AbsolutePath, "/forge", StringComparison.Ordinal);
-    }
+    private static void Open(string name) =>
+        PageNavigation.Push<ComponentPage, ComponentPageProps>(props => props.Name = name);
 }

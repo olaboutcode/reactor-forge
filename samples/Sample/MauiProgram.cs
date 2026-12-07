@@ -19,7 +19,7 @@ public static class MauiProgram
 #if DEBUG
             .UseMauiReactorHotReload()
 #endif
-            ;
+            .ConfigureFonts(ApplicationTheme.RegisterFonts);
 
         builder.Services.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
 

@@ -1,14 +1,15 @@
 namespace Sample.Components;
 
+/// <summary>
+/// Hosts the gallery in a MauiReactor navigation page. The page callback keeps
+/// <see cref="SampleNavigation.Current"/> so list rows can push a demo.
+/// </summary>
 sealed class App : Component
 {
-    protected override void OnMounted()
+    public override VisualNode Render()
     {
-        if (MauiControls.Application.Current is { } application)
-        {
-            application.UserAppTheme = AppTheme.Light;
-        }
+        return NavigationPage(
+            page => SampleNavigation.Current = page?.Navigation,
+            [new HomePage()]);
     }
-
-    public override VisualNode Render() => new HomePage();
 }
