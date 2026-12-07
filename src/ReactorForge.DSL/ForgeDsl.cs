@@ -184,6 +184,20 @@ public static partial class ForgeDsl
 
     public static ComponentNode Property(this ComponentNode component, string name, Expr expression) => SetProperty(component, name, expression);
 
+    /// <summary>Sets an object property. The factory reads the object.</summary>
+    public static ComponentNode Property(this ComponentNode component, string name, FieldMap fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return SetProperty(component, name, fields.ToFields());
+    }
+
+    /// <summary>Starts an object property.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Naming",
+        "CA1720:Identifier contains type name",
+        Justification = "An object property is a JSON object.")]
+    public static FieldMap Object() => new();
+
     public static ComponentNode Id(this ComponentNode component, string id)
     {
         ArgumentNullException.ThrowIfNull(component);

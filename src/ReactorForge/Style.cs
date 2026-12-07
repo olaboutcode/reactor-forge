@@ -241,6 +241,8 @@ public sealed class Style
             case Expr expr:
                 PackExpr(primitive, property, described, expr, builder, slots);
                 break;
+            case Fields:
+                throw new FormatException($"Property '{property}' on '{primitive}' does not take an object.");
             default:
                 throw new FormatException($"Property '{property}' on '{primitive}' has no value.");
         }

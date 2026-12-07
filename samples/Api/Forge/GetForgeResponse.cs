@@ -11,6 +11,9 @@ public sealed record class GetForgeResponse(
     public static GetForgeResponse From(ForgeDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return new GetForgeResponse(document.Version, document.Components, document.Pages);
+        return new GetForgeResponse(
+            document.Version,
+            document.Components,
+            document.Pages);
     }
 }

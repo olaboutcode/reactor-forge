@@ -21,13 +21,36 @@ sealed class HomePage : Component
                         Label("Reactor.Forge")
                             .FontSize(22)
                             .TextColor(ink),
-                        Label("Every catalog primitive. Tap a row to render it.")
+                        Label("Tap a row to render it.")
                             .FontSize(16)
                             .TextColor(Muted)
-                            .Margin(0, 8, 0, 0),
+                            .Margin(
+                                0,
+                                8,
+                                0,
+                                0),
+                        Label("Custom")
+                            .FontSize(13)
+                            .TextColor(Muted)
+                            .Margin(
+                                0,
+                                24,
+                                0,
+                                0),
+                        Row(
+                            "badge",
+                            () => Open("badge"),
+                            ink),
+                        Label("Catalog")
+                            .FontSize(13)
+                            .TextColor(Muted)
+                            .Margin(
+                                0,
+                                24,
+                                0,
+                                0),
                         VStack(Rows(ink))
-                            .Spacing(0)
-                            .Margin(0, 16, 0, 0))
+                            .Spacing(0))
                     .Spacing(0)
                     .Padding(16))
                 .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
@@ -41,7 +64,10 @@ sealed class HomePage : Component
         for (var index = 0; index < rows.Length; index++)
         {
             var name = ComponentCatalog.Names[index];
-            rows[index] = Row(name, () => Open(name), ink);
+            rows[index] = Row(
+                name,
+                () => Open(name),
+                ink);
         }
 
         return rows;

@@ -223,7 +223,58 @@ internal static class EntryField
     }
 
     private static bool Mentions(ComponentNode node, string key) =>
-        Reads(node.ValueFormula, key) || Reads(node.WhenFormula, key) || Reads(node.Packed as Style, key) || Reads(node.Actions, key);
+        Reads(node.ValueFormula, key)
+        || Reads(node.WhenFormula, key)
+        || Reads(node.PropertyFormulas, key)
+        || Reads(node.Properties, key)
+        || Reads(node.Packed as Style, key)
+        || Reads(node.Actions, key);
+
+    private static bool Reads(IReadOnlyDictionary<string, PropertyValue>? properties, string key)
+    {
+        if (properties is null)
+        {
+            return false;
+        }
+
+        foreach (var property in properties.Values)
+        {
+            if (Reads(property, key))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Reads(PropertyValue value, string key)
+    {
+        return value switch
+        {
+            Fields fields => Reads(fields.Values, key),
+            Expr expr => Reads(Formula.Lower(expr), key),
+            _ => false,
+        };
+    }
+
+    private static bool Reads(IReadOnlyDictionary<string, Formula>? formulas, string key)
+    {
+        if (formulas is null)
+        {
+            return false;
+        }
+
+        foreach (var formula in formulas.Values)
+        {
+            if (Reads(formula, key))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool Reads(Style? style, string key)
     {

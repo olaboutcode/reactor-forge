@@ -1,13 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
+using DslThickness = ReactorForge.DSL.Thickness;
 
 namespace ReactorForge;
 
 /// <summary>
 /// Parses a document payload and renders a page.
 /// Every catalog primitive is already registered, from <c>vStack</c> and <c>label</c> through <c>indicatorView</c>.
-/// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
+/// <c>Component</c> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
 /// A tap calls the handler passed to <c>Render</c> with one intent: open a url, show a page, or go back.
@@ -20,13 +21,16 @@ public static class Forge
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
 
-    static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
+    static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, IReadOnlyDictionary<string, JsonNode?>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
+
+    static readonly Dictionary<string, JsonNode?> NoProperties = [with(StringComparer.Ordinal)];
 
     static readonly Dictionary<string, ForgeDocument> Documents = [with(StringComparer.Ordinal)];
 
     /// <summary>
     /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
-    /// An unknown property name throws <see cref="FormatException"/>.
+    /// An unknown property on a catalog primitive throws <see cref="FormatException"/>.
+    /// A name that is not a catalog primitive keeps its properties for the factory.
     /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
     /// Screen state is not stored.
     /// </summary>
@@ -121,8 +125,43 @@ public static class Forge
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
-            Packed = node.Properties is { Count: > 0 } properties ? Style.Pack(node.Name, properties) : null,
+            Packed = node.Properties is { Count: > 0 } properties && PropertyTables.IdOf(node.Name) != 0
+                ? Style.Pack(node.Name, properties)
+                : null,
+            PropertyFormulas = node.Properties is { Count: > 0 } custom && PropertyTables.IdOf(node.Name) == 0
+                ? LowerProperties(custom)
+                : null,
         };
+    }
+
+    private static Dictionary<string, Formula>? LowerProperties(IReadOnlyDictionary<string, PropertyValue>? properties)
+    {
+        if (properties is null)
+        {
+            return null;
+        }
+
+        var formulas = new Dictionary<string, Formula>(StringComparer.Ordinal);
+        foreach (var property in properties)
+        {
+            switch (property.Value)
+            {
+                case DslThickness:
+                    break;
+                case Literal literal:
+                    formulas.Add(property.Key, Formula.Lower(literal));
+                    break;
+                case Expr expr:
+                    formulas.Add(property.Key, Formula.Lower(expr));
+                    break;
+                case Fields:
+                    break;
+                default:
+                    throw new FormatException($"Property '{property.Key}' has no value.");
+            }
+        }
+
+        return formulas;
     }
 
     private static IReadOnlyList<ReactorForge.DSL.Action> Lower(IReadOnlyList<ReactorForge.DSL.Action> actions)
@@ -176,6 +215,7 @@ public static class Forge
     /// <summary>
     /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
     /// The factory receives the resolved value and the rendered children.
+    /// It does not receive the properties map.
     /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
     /// </summary>
     public static void Component(
@@ -184,10 +224,26 @@ public static class Forge
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(factory);
+        Component(name, (value, children, _) => factory(value, children));
+    }
+
+    /// <summary>
+    /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
+    /// The factory receives the resolved value, the rendered children, and the evaluated properties.
+    /// A catalog name still applies its packed properties and passes an empty map.
+    /// A name that is not a catalog primitive receives the map and is not packed.
+    /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
+    /// </summary>
+    public static void Component(
+        string name,
+        Func<JsonNode?, IReadOnlyList<VisualNode>, IReadOnlyDictionary<string, JsonNode?>, VisualNode> factory)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(factory);
         Registry[name] = factory;
     }
 
-    /// <summary>Drops factories added with <see cref="Component"/> and the submit handler.</summary>
+    /// <summary>Drops factories added with <c>Component</c> and the submit handler.</summary>
     internal static void ClearComponents()
     {
         Registry.Clear();
@@ -206,15 +262,93 @@ public static class Forge
         Forms.Set(handler);
     }
 
-    private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(string name)
+    private static Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? Factory(
+        ComponentNode node,
+        JsonNode scope,
+        ScreenState state)
     {
-        return Registry.TryGetValue(name, out var registered) ? registered
-            : Layouts.TryGet(name, out var layout) ? layout
-            : Contents.TryGet(name, out var content) ? content
-            : null;
+        if (!Registry.TryGetValue(node.Name, out var registered))
+        {
+            return Layouts.TryGet(node.Name, out var layout) ? layout
+                : Contents.TryGet(node.Name, out var content) ? content
+                : null;
+        }
+
+        var properties = PropertyTables.IdOf(node.Name) == 0
+            ? EvaluateProperties(node, scope, state)
+            : NoProperties;
+        return (value, children) => registered(value, children, properties);
     }
 
-    private static bool HasFactory(string name) => Factory(name) is not null;
+    private static bool HasFactory(string name) =>
+        Registry.ContainsKey(name) || Layouts.TryGet(name, out _) || Contents.TryGet(name, out _);
+
+    private static Dictionary<string, JsonNode?> EvaluateProperties(
+        ComponentNode node,
+        JsonNode scope,
+        ScreenState state)
+    {
+        if (node.PropertyFormulas is null && node.Properties is null)
+        {
+            return NoProperties;
+        }
+
+        var map = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        if (node.PropertyFormulas is { } formulas)
+        {
+            foreach (var entry in formulas)
+            {
+                map.Add(entry.Key, Evaluation.Run(entry.Value, scope, state));
+            }
+        }
+
+        if (node.Properties is { } properties)
+        {
+            foreach (var property in properties)
+            {
+                if (property.Value is DslThickness or Fields)
+                {
+                    map.Add(property.Key, JsonOf(property.Value, scope, state));
+                }
+            }
+        }
+
+        return map;
+    }
+
+    private static JsonNode? JsonOf(PropertyValue value, JsonNode scope, ScreenState state)
+    {
+        return value switch
+        {
+            DslThickness thickness => ThicknessObject(thickness),
+            Literal literal => Evaluation.Run(Formula.Lower(literal), scope, state),
+            Expr expr => Evaluation.Run(Formula.Lower(expr), scope, state),
+            Fields fields => FieldsObject(fields, scope, state),
+            _ => throw new FormatException("A property has no value."),
+        };
+    }
+
+    private static JsonObject FieldsObject(Fields fields, JsonNode scope, ScreenState state)
+    {
+        var map = new JsonObject();
+        foreach (var field in fields.Values)
+        {
+            map[field.Key] = JsonOf(field.Value, scope, state)?.DeepClone();
+        }
+
+        return map;
+    }
+
+    private static JsonObject ThicknessObject(DslThickness thickness)
+    {
+        return new JsonObject
+        {
+            ["left"] = JsonValue.Create(thickness.Left),
+            ["top"] = JsonValue.Create(thickness.Top),
+            ["right"] = JsonValue.Create(thickness.Right),
+            ["bottom"] = JsonValue.Create(thickness.Bottom),
+        };
+    }
 
     private static bool IsField(ComponentNode node)
     {
@@ -327,7 +461,7 @@ public static class Forge
         Navigation.Link link)
     {
         return Skipped(node, scope, state) ? null
-            : Factory(node.Name) is { } factory
+            : Factory(node, scope, state) is { } factory
                 ? Visual(node, screen, scope, templates, expanding, state, inputs, link, factory)
                 : templates.TryGetValue(node.Name, out var template)
                     ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link)

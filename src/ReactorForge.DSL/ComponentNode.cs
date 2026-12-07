@@ -41,4 +41,11 @@ public sealed record class ComponentNode
     /// <summary>Packed property records. <c>Forge.Parse</c> fills this. JSON does not carry it.</summary>
     [JsonIgnore]
     internal object? Packed { get; init; }
+
+    /// <summary>
+    /// Lowered properties of a component that is not a catalog primitive.
+    /// <c>Forge.Parse</c> fills this. JSON does not carry it. A thickness stays on <see cref="Properties"/>.
+    /// </summary>
+    [JsonIgnore]
+    internal IReadOnlyDictionary<string, Formula>? PropertyFormulas { get; init; }
 }

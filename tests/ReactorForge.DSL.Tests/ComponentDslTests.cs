@@ -127,6 +127,34 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Object_property_round_trips_as_json()
+    {
+        var badge = ForgeDsl.Component("badge").Property(
+            "shadow",
+            ForgeDsl.Object()
+                .Set("brush", "#000000")
+                .Set("offset", ForgeDsl.Object().Set("x", 0).Set("y", 6))
+                .Set("radius", 16)
+                .Set("opacity", 0.16));
+
+        var json = JsonSerializer.Serialize(badge, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+        var shadow = restored?.Properties?["shadow"] is Fields matched
+            ? matched
+            : throw new InvalidOperationException("shadow is not an object.");
+
+        Assert.True(shadow.Values["brush"] is Literal brush && brush is Text { Value: "#000000" });
+        Assert.True(shadow.Values["radius"] is Literal radius && radius is Number { Value: 16 });
+        Assert.True(shadow.Values["opacity"] is Literal opacity && opacity is Number { Value: 0.16 });
+        var offset = shadow.Values["offset"] is Fields sides
+            ? sides
+            : throw new InvalidOperationException("offset is not an object.");
+        Assert.True(offset.Values["x"] is Literal x && x is Number { Value: 0 });
+        Assert.True(offset.Values["y"] is Literal y && y is Number { Value: 6 });
+        Assert.Contains("\"shadow\":{", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Omitted_fields_deserialize_as_empty()
     {
         var restored = JsonSerializer.Deserialize<ComponentNode>(
