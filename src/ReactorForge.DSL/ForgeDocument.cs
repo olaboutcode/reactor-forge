@@ -2,9 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
 
-/// <summary>A version, its component templates, and its screens.</summary>
+/// <summary>A version, its component templates, and its pages.</summary>
 [JsonConverter(typeof(ForgeDocumentJsonConverter))]
 public sealed record class ForgeDocument(
     string Version,
     IReadOnlyDictionary<string, ComponentNode> Components,
-    IReadOnlyDictionary<string, ComponentNode> Screens);
+    IReadOnlyDictionary<string, ComponentNode> Pages);

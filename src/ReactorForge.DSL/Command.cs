@@ -6,7 +6,7 @@ namespace ReactorForge.DSL;
 public readonly union Command(Navigate, Popup, Store, Submit, Back);
 
 /// <summary>Opens a screen in this document, or loads the document at <see cref="Url"/>.</summary>
-public sealed record class Navigate(string? Screen = null, Expr? Url = null, string? Presentation = null)
+public sealed record class Navigate(string? Page = null, Expr? Url = null, string? Presentation = null)
 {
     /// <summary><see cref="Url"/> lowered to postfix opcodes.</summary>
     public Formula? Formula { get; init; }

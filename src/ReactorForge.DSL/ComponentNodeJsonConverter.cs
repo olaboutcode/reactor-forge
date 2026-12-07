@@ -25,6 +25,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         writer.WriteStartObject();
         writer.WriteString("name", value.Name);
+        WriteString(writer, "title", value.Title);
         WriteString(writer, "id", value.Id);
         WriteValue(writer, value.Value);
         WriteString(writer, "items", value.Items?.Key);
@@ -356,11 +357,11 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
     private static void WriteNavigate(Utf8JsonWriter writer, Navigate navigate)
     {
-        var hasScreen = !string.IsNullOrEmpty(navigate.Screen);
+        var hasPage = !string.IsNullOrEmpty(navigate.Page);
         var hasUrl = navigate.Url is not null;
-        if (hasScreen == hasUrl)
+        if (hasPage == hasUrl)
         {
-            throw new JsonException(hasScreen ? "An action has one command." : "navigate needs a screen.");
+            throw new JsonException(hasPage ? "An action has one command." : "navigate needs a page.");
         }
 
         if (navigate.Url is { } url)
@@ -374,7 +375,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         writer.WritePropertyName("navigate");
         writer.WriteStartObject();
-        writer.WriteString("screen", navigate.Screen);
+        writer.WriteString("page", navigate.Page);
         WritePresentation(writer, navigate.Presentation);
         writer.WriteEndObject();
     }
@@ -441,17 +442,17 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         if (element.ValueKind is not JsonValueKind.Object)
         {
-            throw new JsonException("navigate is an object with a screen.");
+            throw new JsonException("navigate is an object with a page.");
         }
 
-        string? screen = null;
+        string? page = null;
         string? presentation = null;
         foreach (var property in element.EnumerateObject())
         {
             switch (property.Name)
             {
-                case "screen":
-                    screen = RequiredString(property.Value);
+                case "page":
+                    page = RequiredString(property.Value);
                     break;
                 case "presentation":
                     presentation = Presentation(RequiredString(property.Value));
@@ -461,9 +462,9 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             }
         }
 
-        return screen is null
-            ? throw new JsonException("navigate needs a screen.")
-            : new Navigate(screen, Presentation: presentation);
+        return page is null
+            ? throw new JsonException("navigate needs a page.")
+            : new Navigate(page, Presentation: presentation);
     }
 
     private static Store ReadSet(JsonElement element)
@@ -665,6 +666,8 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         public string? Name { get; set; }
 
+        public string? Title { get; set; }
+
         public string? Id { get; set; }
 
         public Expr? Value { get; set; }
@@ -689,6 +692,9 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             {
                 case "name":
                     Name = property.Value.ValueKind is JsonValueKind.String ? property.Value.GetString() : null;
+                    break;
+                case "title":
+                    Title = RequiredString(property.Value);
                     break;
                 case "id":
                     Id = RequiredString(property.Value);
@@ -725,6 +731,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             return new ComponentNode
             {
                 Name = Name ?? "",
+                Title = Title,
                 Id = Id,
                 Value = Value,
                 Items = Items,

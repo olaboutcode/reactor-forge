@@ -17,7 +17,7 @@ public sealed class ForgeViewState
 
     internal JsonNode? Data { get; set; }
 
-    internal string? Screen { get; set; }
+    internal string? Page { get; set; }
 
     internal CancellationTokenSource? Load { get; set; }
 

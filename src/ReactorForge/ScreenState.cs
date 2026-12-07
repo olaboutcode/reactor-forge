@@ -9,14 +9,14 @@ public sealed class ScreenState
 {
     readonly Dictionary<string, JsonNode?> bag = [with(StringComparer.Ordinal)];
 
-    /// <summary>Copies the initial literals from <paramref name="screen"/>.</summary>
-    public static ScreenState From(ForgeDocument document, string screen)
+    /// <summary>Copies the initial literals from <paramref name="page"/>.</summary>
+    public static ScreenState From(ForgeDocument document, string page)
     {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentException.ThrowIfNullOrEmpty(screen);
-        if (!document.Screens.TryGetValue(screen, out var root))
+        ArgumentException.ThrowIfNullOrEmpty(page);
+        if (!document.Pages.TryGetValue(page, out var root))
         {
-            throw new InvalidOperationException($"No screen is named '{screen}'.");
+            throw new InvalidOperationException($"No page is named '{page}'.");
         }
 
         var state = new ScreenState();

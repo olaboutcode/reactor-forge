@@ -23,7 +23,7 @@ public sealed class ForgeService : IForgeService
     public ForgePhase Render(
         string structure,
         JsonNode data,
-        string? screen = null,
+        string? page = null,
         string? documentUrl = null,
         System.Action<ForgeTap>? onTap = null)
     {
@@ -31,7 +31,7 @@ public sealed class ForgeService : IForgeService
         ArgumentNullException.ThrowIfNull(data);
         try
         {
-            return View(structure, data, screen, documentUrl, onTap);
+            return View(structure, data, page, documentUrl, onTap);
         }
         catch (JsonException error)
         {
@@ -51,7 +51,7 @@ public sealed class ForgeService : IForgeService
     public async Task<ForgePhase> Load(
         string url,
         JsonNode? data = null,
-        string? screen = null,
+        string? page = null,
         System.Action<ForgeTap>? onTap = null,
         CancellationToken cancellation = default)
     {
@@ -75,58 +75,21 @@ public sealed class ForgeService : IForgeService
         }
 
         cancellation.ThrowIfCancellationRequested();
-        return Render(structure, data ?? new JsonObject(), screen, url, onTap);
+        return Render(structure, data ?? new JsonObject(), page, url, onTap);
     }
 
     private static ForgePhase View(
         string structure,
         JsonNode data,
-        string? screen,
+        string? page,
         string? documentUrl,
         System.Action<ForgeTap>? onTap)
     {
         var document = Forge.Parse(structure);
-        var name = ChooseScreen(document, screen);
-        if (name is null)
-        {
-            return new Failed(ScreenFailure(document));
-        }
-
+        var name = Forge.PageName(document, page);
         var node = Forge.Render(document, name, data, documentUrl: documentUrl, onTap: onTap);
-        if (node is null)
-        {
-            return new Failed("The screen is empty.");
-        }
-
-        var root = document.Screens[name];
-        var page = string.Equals(root.Name, "page", StringComparison.Ordinal) ? Style.For(root) : null;
-        return new Rendered(node) { Structure = structure, Page = page };
-    }
-
-    private static string? ChooseScreen(ForgeDocument document, string? screen)
-    {
-        if (!string.IsNullOrWhiteSpace(screen))
-        {
-            return screen;
-        }
-
-        if (document.Screens.Count != 1)
-        {
-            return null;
-        }
-
-        foreach (var name in document.Screens.Keys)
-        {
-            return name;
-        }
-
-        return null;
-    }
-
-    private static string ScreenFailure(ForgeDocument document)
-    {
-        return document.Screens.Count == 0
-            ? "The document has no screen."
-            : "The document has more than one screen.";
+        return node is null
+            ? new Failed("The page is empty.")
+            : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
     }
 }

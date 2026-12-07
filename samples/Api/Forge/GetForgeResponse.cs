@@ -6,11 +6,11 @@ namespace Api.Forge;
 public sealed record class GetForgeResponse(
     string Version,
     IReadOnlyDictionary<string, ComponentNode> Components,
-    IReadOnlyDictionary<string, ComponentNode> Screens)
+    IReadOnlyDictionary<string, ComponentNode> Pages)
 {
     public static GetForgeResponse From(ForgeDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return new GetForgeResponse(document.Version, document.Components, document.Screens);
+        return new GetForgeResponse(document.Version, document.Components, document.Pages);
     }
 }

@@ -13,7 +13,6 @@ internal static class Layouts
 
     static Layouts()
     {
-        BuiltIn["page"] = Page;
         BuiltIn["vStack"] = VStack;
         BuiltIn["hStack"] = HStack;
         BuiltIn["grid"] = Grid;
@@ -31,34 +30,6 @@ internal static class Layouts
 
     internal static bool TryGet(string name, out Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>? factory) =>
         BuiltIn.TryGetValue(name, out factory);
-
-    private static VisualNode Page(JsonNode? _, IReadOnlyList<VisualNode> children)
-    {
-        if (children.Count <= 1)
-        {
-            return children.Count == 0 ? Component.ContentView() : children[0];
-        }
-
-        // The host page keeps one view. The last child that scrolls takes the space that remains.
-        var star = -1;
-        for (var index = children.Count - 1; index >= 0; index--)
-        {
-            if (children[index] is MauiReactor.CollectionView or MauiReactor.ScrollView)
-            {
-                star = index;
-                break;
-            }
-        }
-
-        var rows = new string[children.Count];
-        for (var index = 0; index < children.Count; index++)
-        {
-            rows[index] = index == star ? "*" : "Auto";
-            children[index].GridRow(index);
-        }
-
-        return Component.Grid(string.Join(',', rows), "*", children);
-    }
 
     private static VStack VStack(JsonNode? _, IReadOnlyList<VisualNode> children) =>
         Component.VStack(children);

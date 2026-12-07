@@ -7,7 +7,6 @@ public static class GetForgeEndpoint
 {
     private static readonly HashSet<string> Names = new(
     [
-        "page",
         "vStack",
         "hStack",
         "grid",
@@ -60,23 +59,23 @@ public static class GetForgeEndpoint
     }
 
     private static ForgeDocument Show(string name, ComponentNode root) =>
-        ForgeDsl.Document("component-" + name).Screen("show", root);
+        ForgeDsl.Document("component-" + name).Page("show", root, name);
 
-    const string Ink = "#1C1C1E";
+    private const string Ink = "#1C1C1E";
 
-    const string Muted = "#8E8E93";
+    private const string Muted = "#8E8E93";
 
-    const string Paper = "#F7F5F2";
+    private const string Paper = "#F7F5F2";
 
-    const string Primary = "#512BD4";
+    private const string Primary = "#512BD4";
 
-    const string PrimaryDark = "#AC99EA";
+    private const string PrimaryDark = "#AC99EA";
 
-    const string Secondary = "#DFD8F7";
+    private const string Secondary = "#DFD8F7";
 
-    const string Tertiary = "#2B0B98";
+    private const string Tertiary = "#2B0B98";
 
-    const string Magenta = "#D600AA";
+    private const string Magenta = "#D600AA";
 
     private static ComponentNode Note(string text) =>
         ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(16).TextColor(Muted);
@@ -110,12 +109,6 @@ public static class GetForgeEndpoint
     {
         return name switch
         {
-            "page" => ForgeDsl.Page(
-                    PaperStack(
-                        Note("A page keeps one child."),
-                        RowOfTiles()))
-                .BackgroundColor(Paper)
-                .Title("page"),
             "vStack" => PaperStack(
                 ForgeDsl.Label(ForgeDsl.Lit("Vertical")).FontSize(22).TextColor(Ink),
                 Note("Spacing puts each child on its own row."),

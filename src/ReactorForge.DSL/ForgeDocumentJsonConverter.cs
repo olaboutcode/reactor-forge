@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
 
-/// <summary>Reads and writes a document. Empty component and screen maps are omitted.</summary>
+/// <summary>Reads and writes a document. Empty component and page maps are omitted.</summary>
 public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
 {
     public override ForgeDocument? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -21,7 +21,7 @@ public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
         writer.WriteStartObject();
         writer.WriteString("version", value.Version);
         WriteMap(writer, "components", value.Components, options);
-        WriteMap(writer, "screens", value.Screens, options);
+        WriteMap(writer, "pages", value.Pages, options);
         writer.WriteEndObject();
     }
 
@@ -29,7 +29,7 @@ public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
     {
         var version = "";
         Dictionary<string, ComponentNode>? components = null;
-        Dictionary<string, ComponentNode>? screens = null;
+        Dictionary<string, ComponentNode>? pages = null;
         foreach (var property in element.EnumerateObject())
         {
             switch (property.Name)
@@ -40,8 +40,8 @@ public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
                 case "components":
                     components = ReadMap(property.Value, options);
                     break;
-                case "screens":
-                    screens = ReadMap(property.Value, options);
+                case "pages":
+                    pages = ReadMap(property.Value, options);
                     break;
             }
         }
@@ -49,7 +49,7 @@ public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
         return new ForgeDocument(
             version,
             components ?? [with(StringComparer.Ordinal)],
-            screens ?? [with(StringComparer.Ordinal)]);
+            pages ?? [with(StringComparer.Ordinal)]);
     }
 
     private static string ReadVersion(JsonElement element)

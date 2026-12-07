@@ -34,7 +34,7 @@ public sealed class ForgeServiceTests
     {
         var phase = Service().Render(NamedScreens, Data("""{"title":"One"}"""));
 
-        Assert.Equal("The document has more than one screen.", FailedOf(phase).Message);
+        Assert.Equal("The document has more than one page.", FailedOf(phase).Message);
     }
 
     [Fact]
@@ -43,13 +43,13 @@ public sealed class ForgeServiceTests
         const string document = """
             {
               "version": "41-none",
-              "screens": {}
+              "pages": {}
             }
             """;
 
         var phase = Service().Render(document, Data("{}"));
 
-        Assert.Equal("The document has no screen.", FailedOf(phase).Message);
+        Assert.Equal("A Reactor.Forge document needs a page.", FailedOf(phase).Message);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class ForgeServiceTests
     [Fact]
     public void Render_returns_failed_when_the_document_is_invalid()
     {
-        var phase = Service().Render("""{"screens":{}}""", Data("{}"));
+        var phase = Service().Render("""{"pages":{}}""", Data("{}"));
 
         Assert.Contains("version", FailedOf(phase).Message, StringComparison.Ordinal);
     }
@@ -74,15 +74,15 @@ public sealed class ForgeServiceTests
         const string document = """
             {
               "version": "41-empty",
-              "screens": {
-                "home": { "name": "page", "when": { "eq": [1, 0] } }
+              "pages": {
+                "home": { "name": "contentView", "when": { "eq": [1, 0] } }
               }
             }
             """;
 
         var phase = Service().Render(document, Data("{}"));
 
-        Assert.Equal("The screen is empty.", FailedOf(phase).Message);
+        Assert.Equal("The page is empty.", FailedOf(phase).Message);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ForgeServiceTests
         const string document = """
             {
               "version": "41-page",
-              "screens": { "home": { "name": "page" } }
+              "pages": { "home": { "name": "contentView" } }
             }
             """;
 
@@ -172,22 +172,16 @@ public sealed class ForgeServiceTests
         const string firstDocument = """
             {
               "version": "41-load-a",
-              "screens": {
-                "home": {
-                  "name": "page",
-                  "children": [ { "name": "label", "value": "title" } ]
-                }
+              "pages": {
+                "home": { "name": "label", "value": "title" }
               }
             }
             """;
         const string secondDocument = """
             {
               "version": "41-load-b",
-              "screens": {
-                "home": {
-                  "name": "page",
-                  "children": [ { "name": "label", "value": "name" } ]
-                }
+              "pages": {
+                "home": { "name": "label", "value": "name" }
               }
             }
             """;
@@ -216,11 +210,8 @@ public sealed class ForgeServiceTests
     private const string OneScreen = """
         {
           "version": "41-one",
-          "screens": {
-            "home": {
-              "name": "page",
-              "children": [ { "name": "label", "value": "title" } ]
-            }
+          "pages": {
+            "home": { "name": "label", "value": "title" }
           }
         }
         """;
@@ -228,15 +219,9 @@ public sealed class ForgeServiceTests
     private const string NamedScreens = """
         {
           "version": "41-named",
-          "screens": {
-            "home": {
-              "name": "page",
-              "children": [ { "name": "label", "value": "title" } ]
-            },
-            "detail": {
-              "name": "page",
-              "children": [ { "name": "label", "value": "name" } ]
-            }
+          "pages": {
+            "home": { "name": "label", "value": "title" },
+            "detail": { "name": "label", "value": "name" }
           }
         }
         """;

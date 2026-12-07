@@ -5,7 +5,6 @@ static class ComponentCatalog
 {
     public static readonly string[] Names =
     [
-        "page",
         "vStack",
         "hStack",
         "grid",
