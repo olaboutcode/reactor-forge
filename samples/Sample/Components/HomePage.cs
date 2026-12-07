@@ -5,15 +5,11 @@ sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
 
-    static readonly Color Paper = Color.FromArgb("#F7F5F2");
-
-    static readonly Color Night = Color.FromArgb("#111110");
-
     static readonly Color Muted = Color.FromArgb("#8E8E93");
 
     public override VisualNode Render()
     {
-        var ink = Theme.IsDarkTheme ? Paper : Ink;
+        var ink = Theme.IsDarkTheme ? Colors.White : Ink;
         return ContentPage(
                 "Reactor.Forge",
                 ScrollView(
@@ -54,7 +50,6 @@ sealed class HomePage : Component
                     .Spacing(0)
                     .Padding(16))
                 .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
-            .BackgroundColor(Theme.IsDarkTheme ? Night : Paper)
             .HideNavigationBar();
     }
 
@@ -98,5 +93,5 @@ sealed class HomePage : Component
             .InputTransparent(inputTransparent: true);
 
     private static void Open(string name) =>
-        PageNavigation.Push<ComponentPage, ComponentPageProps>(props => props.Name = name);
+        PageNavigation.Push<ComponentPage, ComponentPage.ComponentPageProps>(props => props.Name = name);
 }
