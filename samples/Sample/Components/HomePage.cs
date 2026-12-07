@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>A scrollable list of every catalog primitive. A tap opens that component.</summary>
+/// <summary>Custom components, the catalog, then navigation examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -46,7 +46,19 @@ sealed class HomePage : Component
                                 0,
                                 0),
                         VStack(Rows(ink))
-                            .Spacing(0))
+                            .Spacing(0),
+                        Label("Navigation")
+                            .FontSize(13)
+                            .TextColor(Muted)
+                            .Margin(
+                                0,
+                                24,
+                                0,
+                                0),
+                        Row(
+                            "Push and sheet",
+                            OpenNavigation,
+                            ink))
                     .Spacing(0)
                     .Padding(16))
                 .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
@@ -94,4 +106,10 @@ sealed class HomePage : Component
 
     private static void Open(string name) =>
         PageNavigation.Push<ComponentPage, ComponentPage.ComponentPageProps>(props => props.Name = name);
+
+    private static void OpenNavigation()
+    {
+        PageNavigation.Push<NavigationExample, NavigationExample.NavigationExampleProps>(props =>
+            props.Page = "show");
+    }
 }

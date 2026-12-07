@@ -15,5 +15,6 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 GetForgeEndpoint.Map(app);
+GetNavigationEndpoint.Map(app);
 
 app.Run();
