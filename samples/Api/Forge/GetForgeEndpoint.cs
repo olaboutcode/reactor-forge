@@ -113,7 +113,8 @@ public static class GetForgeEndpoint
             .VStack(children)
             .Spacing(16)
             .Padding(24)
-            .BackgroundColor(Paper);
+            .BackgroundColor(Paper)
+            .VStart();
 
     private static ComponentNode[] Placed() =>
     [
@@ -178,7 +179,8 @@ public static class GetForgeEndpoint
                     Tile(PrimaryDark, "Four"))
                 .Spacing(12)
                 .Padding(24)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             "grid" => ForgeDsl
                 .Grid(
                     Tile(Primary, "One"),
@@ -188,20 +190,33 @@ public static class GetForgeEndpoint
                 .ColumnSpacing(16)
                 .RowSpacing(16)
                 .Padding(24)
-                .BackgroundColor(Paper),
-            "scrollView" => ForgeDsl.ScrollView(PaperStack(
+                .BackgroundColor(Paper)
+                .VStart(),
+            _ => Scrolling(name, origin),
+        };
+    }
+
+    private static ComponentNode Scrolling(string name, string origin)
+    {
+        return name switch
+        {
+            "scrollView" => ForgeDsl
+                .ScrollView(PaperStack(
                     Note("Scroll the column."),
                     Tile(Primary, "One"),
                     Tile(Magenta, "Two"),
                     Tile(Tertiary, "Three"),
                     Tile(PrimaryDark, "Four")))
-                .HeightRequest(240),
-            "vScrollView" => ForgeDsl.VScrollView(PaperStack(
+                .HeightRequest(240)
+                .VStart(),
+            "vScrollView" => ForgeDsl
+                .VScrollView(PaperStack(
                     Note("Scroll down."),
                     Tile(Primary, "One"),
                     Tile(Magenta, "Two"),
                     Tile(Tertiary, "Three")))
-                .HeightRequest(220),
+                .HeightRequest(220)
+                .VStart(),
             "hScrollView" => ForgeDsl
                 .HScrollView(
                     ForgeDsl
@@ -214,7 +229,8 @@ public static class GetForgeEndpoint
                         .Spacing(12)
                         .Padding(24))
                 .HeightRequest(120)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             _ => Frame(name, origin),
         };
     }
@@ -232,17 +248,21 @@ public static class GetForgeEndpoint
                 .StrokeThickness(1)
                 .Padding(8)
                 .Margin(24)
-                .BackgroundColor(Paper),
-            "contentView" => ForgeDsl.ContentView(
+                .BackgroundColor(Paper)
+                .VStart(),
+            "contentView" => ForgeDsl
+                .ContentView(
                     PaperStack(
                         Note("One child."),
                         Tile(Primary, "Hosted")))
-                .Padding(8),
+                .Padding(8)
+                .VStart(),
             "absoluteLayout" => ForgeDsl
                 .AbsoluteLayout(Placed())
                 .HeightRequest(180)
                 .Margin(24)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             "flexLayout" => ForgeDsl
                 .FlexLayout(
                     Tile(Primary, "One"),
@@ -254,24 +274,50 @@ public static class GetForgeEndpoint
                 .JustifyContent("SpaceBetween")
                 .AlignItems("Center")
                 .Padding(24)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             "badge" => Badges(),
-            "refreshView" => ForgeDsl.RefreshView(
+            _ => Repeating(name, origin),
+        };
+    }
+
+    private static ComponentNode Repeating(string name, string origin)
+    {
+        return name switch
+        {
+            "refreshView" => ForgeDsl
+                .RefreshView(
                     PaperStack(
                         Note("Pull to refresh."),
                         Tile(Primary, "One"),
                         Tile(Magenta, "Two")))
-                .HeightRequest(280),
+                .HeightRequest(280)
+                .VStart(),
             "collectionView" => ForgeDsl
                 .CollectionView("rows", Row())
                 .HeightRequest(280)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             "carouselView" => ForgeDsl
                 .CarouselView("rows", Row())
                 .HeightRequest(88)
-                .BackgroundColor(Paper),
+                .BackgroundColor(Paper)
+                .VStart(),
             _ => Content(name, origin),
         };
+    }
+
+    private static ComponentNode Field(ComponentNode input)
+    {
+        return ForgeDsl
+            .Border(input)
+            .Stroke(Muted)
+            .StrokeThickness(1)
+            .StrokeCornerRadius(8)
+            .Padding(12, 8)
+            .Margin(24)
+            .BackgroundColor("#FFFFFF")
+            .VStart();
     }
 
     private static ComponentNode Content(string name, string origin)
@@ -281,51 +327,96 @@ public static class GetForgeEndpoint
             "label" => ForgeDsl
                 .Label(ForgeDsl.Lit("label"))
                 .FontSize(22)
-                .Margin(24),
+                .Margin(24)
+                .VStart(),
             "button" => ForgeDsl
                 .Button(ForgeDsl.Lit("button"))
                 .TextColor("#FFFFFF")
                 .BackgroundColor(Primary)
                 .Margin(24, 8)
                 .MinimumHeightRequest(44)
+                .CornerRadius(12)
                 .VCenter(),
+            "image" or "imageButton" => Picture(name, origin),
+            "entry" => Field(
+                ForgeDsl
+                    .Entry(ForgeDsl.Lit("entry"))
+                    .Placeholder("entry")),
+            "editor" => Field(
+                ForgeDsl
+                    .Editor(ForgeDsl.Lit("editor"))
+                    .HeightRequest(120)),
+            "searchBar" => ForgeDsl
+                .SearchBar(ForgeDsl.Lit("search"))
+                .Placeholder("searchBar")
+                .Margin(24)
+                .VStart(),
+            "checkBox" => ForgeDsl
+                .CheckBox(ForgeDsl.Lit(value: true))
+                .Color(Primary)
+                .Margin(24)
+                .HStart()
+                .VStart(),
+            "switch" => ForgeDsl
+                .Switch(ForgeDsl.Lit(value: true))
+                .ThumbColor("#FFFFFF")
+                .Margin(24)
+                .HStart()
+                .VStart(),
+            "slider" => ForgeDsl
+                .Slider(ForgeDsl.Lit(0.4))
+                .MinimumTrackColor(Primary)
+                .Margin(24)
+                .VStart(),
+            _ => Input(name),
+        };
+    }
+
+    private static ComponentNode Picture(string name, string origin)
+    {
+        return name switch
+        {
             "image" => ForgeDsl
                 .Image(ForgeDsl.Lit(origin + "/images/gallery_flower.jpg"))
                 .Aspect("AspectFit")
                 .HeightRequest(160)
                 .WidthRequest(160)
-                .Margin(24),
-            "imageButton" => ForgeDsl
+                .Margin(24)
+                .HStart()
+                .VStart(),
+            _ => ForgeDsl
                 .ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg"))
                 .Aspect("AspectFit")
                 .HeightRequest(88)
                 .WidthRequest(88)
-                .Margin(24),
-            "entry" => ForgeDsl
-                .Entry(ForgeDsl.Lit("entry"))
-                .Placeholder("entry")
-                .Margin(24),
-            "editor" => ForgeDsl
-                .Editor(ForgeDsl.Lit("editor"))
-                .HeightRequest(120)
-                .Margin(24),
-            "searchBar" => ForgeDsl
-                .SearchBar(ForgeDsl.Lit("search"))
-                .Placeholder("searchBar")
-                .Margin(24),
-            "checkBox" => ForgeDsl
-                .CheckBox(ForgeDsl.Lit(value: true))
-                .Color(Primary)
-                .Margin(24),
-            "switch" => ForgeDsl
-                .Switch(ForgeDsl.Lit(value: true))
-                .ThumbColor("#FFFFFF")
-                .Margin(24),
-            "slider" => ForgeDsl
-                .Slider(ForgeDsl.Lit(0.4))
-                .MinimumTrackColor(Primary)
-                .Margin(24),
-            _ => Input(name),
+                .Margin(24)
+                .HStart()
+                .VStart(),
+        };
+    }
+
+    private static ComponentNode Pickers(string name)
+    {
+        return name switch
+        {
+            "datePicker" => ForgeDsl
+                .DatePicker(ForgeDsl.Lit(""))
+                .HeightRequest(44)
+                .Date("2026-12-06")
+                .Margin(24)
+                .VStart(),
+            "timePicker" => ForgeDsl
+                .TimePicker(ForgeDsl.Lit(""))
+                .HeightRequest(44)
+                .Time("09:30:00")
+                .Margin(24)
+                .VStart(),
+            _ => ForgeDsl
+                .Picker(ForgeDsl.Lit(""))
+                .HeightRequest(44)
+                .Title("picker")
+                .Margin(24)
+                .VStart(),
         };
     }
 
@@ -333,43 +424,47 @@ public static class GetForgeEndpoint
     {
         return name switch
         {
-            "stepper" => ForgeDsl.Stepper(ForgeDsl.Lit(2)).Margin(24),
-            "datePicker" => ForgeDsl
-                .DatePicker(ForgeDsl.Lit(""))
-                .Date("2026-12-06")
-                .Margin(24),
-            "timePicker" => ForgeDsl
-                .TimePicker(ForgeDsl.Lit(""))
-                .Time("09:30:00")
-                .Margin(24),
-            "picker" => ForgeDsl
-                .Picker(ForgeDsl.Lit(""))
-                .Title("picker")
-                .Margin(24),
-            "radioButton" => ForgeDsl.RadioButton(ForgeDsl.Lit("radioButton")).Margin(24),
+            "stepper" => ForgeDsl
+                .Stepper(ForgeDsl.Lit(2))
+                .Margin(24)
+                .HStart()
+                .VStart(),
+            "datePicker" or "timePicker" or "picker" => Pickers(name),
+            "radioButton" => ForgeDsl
+                .RadioButton(ForgeDsl.Lit("radioButton"))
+                .Margin(24)
+                .HStart()
+                .VStart(),
             "progressBar" => ForgeDsl
                 .ProgressBar(ForgeDsl.Lit(0.6))
                 .ProgressColor(Primary)
-                .Margin(24),
+                .Margin(24)
+                .VStart(),
             "boxView" => ForgeDsl
                 .BoxView()
                 .Color(Primary)
                 .HeightRequest(80)
                 .WidthRequest(80)
                 .CornerRadius(16)
-                .Margin(24),
+                .Margin(24)
+                .HStart()
+                .VStart(),
             "activityIndicator" => ForgeDsl
                 .ActivityIndicator()
                 .IsRunning(true)
                 .Color(Primary)
                 .HeightRequest(48)
-                .Margin(24),
+                .Margin(24)
+                .HStart()
+                .VStart(),
             "indicatorView" => ForgeDsl
                 .IndicatorView()
                 .Count(4)
                 .IndicatorColor(Primary)
                 .HeightRequest(40)
-                .Margin(24),
+                .Margin(24)
+                .HStart()
+                .VStart(),
             _ => throw new InvalidOperationException($"'{name}' is not a catalog primitive."),
         };
     }
