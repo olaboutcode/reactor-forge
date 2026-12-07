@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>Custom components, the catalog, then navigation examples. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, then navigation examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -25,6 +25,16 @@ sealed class HomePage : Component
                                 8,
                                 0,
                                 0),
+                        Label("Catalog")
+                            .FontSize(13)
+                            .TextColor(Muted)
+                            .Margin(
+                                0,
+                                24,
+                                0,
+                                0),
+                        VStack(Rows(ink))
+                            .Spacing(0),
                         Label("Custom")
                             .FontSize(13)
                             .TextColor(Muted)
@@ -37,16 +47,6 @@ sealed class HomePage : Component
                             "badge",
                             () => Open("badge"),
                             ink),
-                        Label("Catalog")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        VStack(Rows(ink))
-                            .Spacing(0),
                         Label("Navigation")
                             .FontSize(13)
                             .TextColor(Muted)
