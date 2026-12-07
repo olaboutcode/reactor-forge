@@ -5,7 +5,7 @@ namespace ReactorForge;
 
 /// <summary>
 /// Layout factories registered before the app starts.
-/// An app uses these names without calling <see cref="Forge.Component"/>.
+/// An app uses these names without calling <c>Forge.Component</c>.
 /// </summary>
 internal static class Layouts
 {

@@ -10,6 +10,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        Badge.Register();
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiReactorApp<App>(app =>

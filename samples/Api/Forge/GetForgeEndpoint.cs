@@ -39,6 +39,7 @@ public static class GetForgeEndpoint
         "boxView",
         "activityIndicator",
         "indicatorView",
+        "badge",
     ],
         StringComparer.Ordinal);
 
@@ -191,6 +192,7 @@ public static class GetForgeEndpoint
                 .AlignItems("Center")
                 .Padding(24)
                 .BackgroundColor(Paper),
+            "badge" => Badges(),
             "refreshView" => ForgeDsl.RefreshView(
                     PaperStack(
                         Note("Pull to refresh."),
@@ -228,5 +230,47 @@ public static class GetForgeEndpoint
             "indicatorView" => ForgeDsl.IndicatorView().Count(4).IndicatorColor(Primary).HeightRequest(40).Margin(24),
             _ => throw new InvalidOperationException($"'{name}' is not a catalog primitive."),
         };
+    }
+
+    private static ComponentNode Badges()
+    {
+        return ForgeDsl.ScrollView(
+            ForgeDsl.VStack(
+                Note("The app draws each badge from the properties on that node.").Margin(24, 24, 24, 0),
+                Badge(ForgeDsl.Path("item.tag"), ForgeDsl.Lit(true), ForgeDsl.Lit(2), "Pinned", ForgeDsl.Path("item.caption"), 24, 16, 24, 8, child: true),
+                Badge(ForgeDsl.Lit("Later"), ForgeDsl.Lit(false), ForgeDsl.Lit(5), "Queued", ForgeDsl.Lit("Afternoon"), 24, 8, 24, 24, child: false))
+            .Spacing(0))
+        .BackgroundColor(Paper);
+    }
+
+    private static ComponentNode Badge(
+        Expr value,
+        Expr featured,
+        Expr count,
+        string note,
+        Expr caption,
+        double left,
+        double top,
+        double right,
+        double bottom,
+        bool child)
+    {
+        var node = ForgeDsl.Component("badge")
+            .Value(value)
+            .Property("featured", featured)
+            .Property("count", count)
+            .Property("note", note)
+            .Property("caption", caption)
+            .Margin(left, top, right, bottom)
+            .Property(
+                "shadow",
+                ForgeDsl.Object()
+                    .Set("brush", "#000000")
+                    .Set("offset", ForgeDsl.Object().Set("x", 0).Set("y", 6))
+                    .Set("radius", 16)
+                    .Set("opacity", 0.16));
+        return child
+            ? node.With(ForgeDsl.Label(ForgeDsl.Lit("Child from the document")).FontSize(12).TextColor(Muted))
+            : node;
     }
 }

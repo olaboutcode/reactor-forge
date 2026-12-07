@@ -10,7 +10,10 @@ namespace Sample.Components;
 sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 {
     const string DataJson = """
-        { "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" }, { "title": "Four" } ] }
+        {
+          "item": { "tag": "New", "caption": "Hello" },
+          "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" }, { "title": "Four" } ]
+        }
         """;
 
     static readonly JsonNode Data = JsonNode.Parse(DataJson) ?? throw new InvalidOperationException("The data document is empty.");

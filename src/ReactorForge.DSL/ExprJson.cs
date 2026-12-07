@@ -143,6 +143,19 @@ internal static class ExprJson
         };
     }
 
+    internal static bool IsOpcode(string name)
+    {
+        foreach (var opcode in Opcode.Known)
+        {
+            if (string.Equals(opcode.Name, name, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static Opcode Parse(string name)
     {
         foreach (var opcode in Opcode.Known)

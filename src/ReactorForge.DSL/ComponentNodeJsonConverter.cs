@@ -257,9 +257,24 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 writer.WriteNumber("bottom", thickness.Bottom);
                 writer.WriteEndObject();
                 break;
+            case Fields fields:
+                WriteFields(writer, fields);
+                break;
             case null:
                 throw new JsonException("A property has no value.");
         }
+    }
+
+    private static void WriteFields(Utf8JsonWriter writer, Fields fields)
+    {
+        writer.WriteStartObject();
+        foreach (var field in fields.Values)
+        {
+            writer.WritePropertyName(field.Key);
+            WriteProperty(writer, field.Value);
+        }
+
+        writer.WriteEndObject();
     }
 
     private static void WriteState(Utf8JsonWriter writer, IReadOnlyDictionary<string, Literal>? state)
@@ -569,8 +584,8 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             {
                 JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False =>
                     ReadLiteral(element),
-                JsonValueKind.Object => (PropertyValue)ExprJson.Read(element),
-                _ => throw new JsonException("A property must be a literal, a thickness, or an expression."),
+                JsonValueKind.Object => IsExpression(element) ? (PropertyValue)ExprJson.Read(element) : ReadFields(element),
+                _ => throw new JsonException("A property must be a literal, a thickness, an object, or an expression."),
             };
     }
 
@@ -579,6 +594,34 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return ExprJson.Read(element) is Literal literal
             ? literal
             : throw new JsonException("A property literal is a string, a number, or a boolean.");
+    }
+
+    private static bool IsExpression(JsonElement element)
+    {
+        var count = 0;
+        string? name = null;
+        foreach (var property in element.EnumerateObject())
+        {
+            count++;
+            name = property.Name;
+            if (count > 1)
+            {
+                return false;
+            }
+        }
+
+        return count == 1 && name is not null && ExprJson.IsOpcode(name);
+    }
+
+    private static Fields ReadFields(JsonElement element)
+    {
+        var fields = new Dictionary<string, PropertyValue>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            fields.Add(property.Name, ReadProperty(property.Value));
+        }
+
+        return new Fields(fields);
     }
 
     private static bool TryReadThickness(JsonElement element, out Thickness thickness)

@@ -803,6 +803,163 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_passes_evaluated_properties_to_a_custom_component()
+    {
+        Forge.ClearComponents();
+        IReadOnlyDictionary<string, JsonNode?>? seen = null;
+        var children = 0;
+        Forge.Component("badge", (value, nodes, properties) =>
+        {
+            seen = properties;
+            children = nodes.Count;
+            Assert.Equal("New", value?.GetValue<string>());
+            return new MauiReactor.Label();
+        });
+        var document = Forge.Parse("""
+            {
+              "version": "badge-properties",
+              "pages": {
+                "home": {
+                  "name": "badge",
+                  "value": "item.tag",
+                  "properties": {
+                    "featured": true,
+                    "count": 2,
+                    "note": "Pinned",
+                    "caption": { "path": "item.caption" },
+                    "margin": { "left": 1, "top": 2, "right": 3, "bottom": 4 }
+                  },
+                  "children": [ { "name": "label", "value": { "lit": "Morning" } } ]
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""{ "item": { "tag": "New", "caption": "Hello" } }"""));
+
+        Assert.NotNull(seen);
+        Assert.Equal(1, children);
+        Assert.True(seen["featured"]?.GetValue<bool>());
+        Assert.Equal(2, seen["count"]?.GetValue<double>());
+        Assert.Equal("Pinned", seen["note"]?.GetValue<string>());
+        Assert.Equal("Hello", seen["caption"]?.GetValue<string>());
+        var margin = Assert.IsAssignableFrom<JsonObject>(seen["margin"]);
+        Assert.Equal(1, margin["left"]?.GetValue<double>());
+        Assert.Equal(2, margin["top"]?.GetValue<double>());
+        Assert.Equal(3, margin["right"]?.GetValue<double>());
+        Assert.Equal(4, margin["bottom"]?.GetValue<double>());
+    }
+
+    [Fact]
+    public void Render_passes_an_object_property_to_a_custom_component()
+    {
+        Forge.ClearComponents();
+        IReadOnlyDictionary<string, JsonNode?>? seen = null;
+        Forge.Component("badge", (_, _, properties) =>
+        {
+            seen = properties;
+            return new MauiReactor.Label();
+        });
+        var document = Forge.Parse("""
+            {
+              "version": "shadow",
+              "pages": {
+                "home": {
+                  "name": "badge",
+                  "properties": {
+                    "shadow": {
+                      "brush": { "path": "item.color" },
+                      "offset": { "x": 0, "y": 6 },
+                      "radius": 16,
+                      "opacity": 0.16
+                    }
+                  }
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""{ "item": { "color": "#000000" } }"""));
+
+        var shadow = Assert.IsAssignableFrom<JsonObject>(seen?["shadow"]);
+        Assert.Equal("#000000", shadow["brush"]?.GetValue<string>());
+        Assert.Equal(16, shadow["radius"]?.GetValue<double>());
+        Assert.Equal(0.16, shadow["opacity"]?.GetValue<double>());
+        var offset = Assert.IsAssignableFrom<JsonObject>(shadow["offset"]);
+        Assert.Equal(0, offset["x"]?.GetValue<double>());
+        Assert.Equal(6, offset["y"]?.GetValue<double>());
+    }
+
+    [Fact]
+    public void Render_asks_the_host_to_render_when_a_custom_property_reads_the_keystroke()
+    {
+        Forge.ClearComponents();
+        var seen = "";
+        Forge.Component("badge", (_, _, properties) =>
+        {
+            seen = properties["caption"]?.GetValue<string>() ?? "";
+            return new MauiReactor.Label();
+        });
+        var document = Forge.Parse("""
+            {
+              "version": "badge-state",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "badge", "properties": { "caption": { "path": "state.title" } } },
+                    { "name": "entry", "id": "title", "value": "draft.title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "draft": { "title": "Hello" } }""");
+        var state = ScreenState.From(document, "home");
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var entry = Assert.IsType<MauiReactor.Entry>(Nodes(stack)[1]);
+        Assert.Equal("Hello", seen);
+        var host = new Host();
+        Mount(entry, host);
+
+        Type(entry, "Next");
+
+        Assert.True(host.AskedToRender());
+        Assert.Equal("Next", Text(state.Read("title")));
+        Forge.Render(document, "home", data, state);
+        Assert.Equal("Next", seen);
+    }
+
+    [Fact]
+    public void Render_passes_an_empty_property_map_when_a_catalog_name_is_replaced()
+    {
+        Forge.ClearComponents();
+        IReadOnlyDictionary<string, JsonNode?>? seen = null;
+        Forge.Component("label", (_, _, properties) =>
+        {
+            seen = properties;
+            return new MauiReactor.Label();
+        });
+        var document = Forge.Parse("""
+            {
+              "version": "label-replacement",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "properties": { "fontSize": 22 }
+                }
+              }
+            }
+            """);
+
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("{}")));
+
+        Assert.NotNull(seen);
+        Assert.Empty(seen);
+        Assert.Equal(22d, Assigned(label, Microsoft.Maui.Controls.Label.FontSizeProperty));
+    }
+
+    [Fact]
     public void Render_applies_literal_properties_once()
     {
         Forge.Component("label", (_, _) => new MauiReactor.Label());
