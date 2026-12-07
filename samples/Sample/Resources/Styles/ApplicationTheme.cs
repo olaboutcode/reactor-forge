@@ -59,7 +59,7 @@ sealed class ApplicationTheme : Theme
 
 
         BoxViewStyles.Default = _ => _
-            .BackgroundColor(IsLightTheme ? Gray950 : Gray200);
+            .Color(IsLightTheme ? Gray950 : Gray200);
 
         ButtonStyles.Default = _ => _
             .TextColor(IsLightTheme ? White : PrimaryDarkText)

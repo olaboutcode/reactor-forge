@@ -148,6 +148,33 @@ public sealed class PrimitiveTests
     }
 
     [Fact]
+    public void Render_loads_an_image_address_from_the_server()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "remote-image",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "image", "value": { "lit": "http://localhost:5257/images/gallery_flower.jpg" } },
+                    { "name": "imageButton", "value": { "lit": "http://localhost:5257/images/gallery_disc.jpg" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(stack);
+        var image = Assert.IsType<UriImageSource>(Assigned(children[0], Microsoft.Maui.Controls.Image.SourceProperty));
+        var button = Assert.IsType<UriImageSource>(Assigned(children[1], Microsoft.Maui.Controls.ImageButton.SourceProperty));
+        Assert.Equal("http://localhost:5257/images/gallery_flower.jpg", image.Uri.AbsoluteUri);
+        Assert.Equal("http://localhost:5257/images/gallery_disc.jpg", button.Uri.AbsoluteUri);
+    }
+
+    [Fact]
     public void Render_places_several_grid_children_in_two_columns()
     {
         Forge.ClearComponents();

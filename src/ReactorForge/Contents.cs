@@ -49,6 +49,13 @@ internal static class Contents
             : "";
     }
 
+    private static ImageSource Picture(string source)
+    {
+        return source.Contains("://", StringComparison.Ordinal)
+            ? ImageSource.FromUri(new Uri(source, UriKind.Absolute))
+            : ImageSource.FromFile(source);
+    }
+
     private static MauiReactor.Label Label(JsonNode? value, IReadOnlyList<VisualNode> _) =>
         Component.Label().Text(Text(value));
 
@@ -56,7 +63,7 @@ internal static class Contents
         Component.Button().Text(Text(value));
 
     private static MauiReactor.Image Image(JsonNode? value, IReadOnlyList<VisualNode> _) =>
-        Component.Image().Source(Text(value));
+        Component.Image().Source(Picture(Text(value)));
 
     private static MauiReactor.Entry Entry(JsonNode? value, IReadOnlyList<VisualNode> _) =>
         Component.Entry().Text(Text(value));
@@ -65,7 +72,7 @@ internal static class Contents
     {
         var button = Component.ImageButton();
         var source = Text(value);
-        return source.Length == 0 ? button : button.Source(source);
+        return source.Length == 0 ? button : button.Source(Picture(source));
     }
 
     private static MauiReactor.Editor Editor(JsonNode? value, IReadOnlyList<VisualNode> _) =>
