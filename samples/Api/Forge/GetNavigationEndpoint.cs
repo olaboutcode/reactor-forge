@@ -43,11 +43,11 @@ public static class GetNavigationEndpoint
                 ActionButton(
                     "Push",
                     "pushed",
-                    "push"),
+                    Presentation.Push),
                 ActionButton(
                     "Sheet",
                     "sheet",
-                    "sheet"))
+                    Presentation.Sheet))
             .Spacing(16)
             .Padding(24)
             .VStart();
@@ -70,7 +70,7 @@ public static class GetNavigationEndpoint
             .VStart();
     }
 
-    private static ComponentNode ActionButton(string caption, string page, string presentation)
+    private static ComponentNode ActionButton(string caption, string page, Presentation presentation)
     {
         return ForgeDsl
             .Button(ForgeDsl.Lit(caption))

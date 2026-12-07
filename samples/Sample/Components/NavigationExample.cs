@@ -1,4 +1,5 @@
 using ReactorForge;
+using ReactorForge.DSL;
 
 namespace Sample.Components;
 
@@ -56,9 +57,9 @@ sealed class NavigationExample : ComponentWithProps<NavigationExample.Navigation
         }
     }
 
-    private static void Present(string page, string? presentation)
+    private static void Present(string page, Presentation? presentation)
     {
-        if (string.Equals(presentation, "sheet", StringComparison.Ordinal))
+        if (presentation is Presentation.Sheet)
         {
             PageNavigation.PushModal<NavigationExample, NavigationExampleProps>(props => props.Page = page);
             return;

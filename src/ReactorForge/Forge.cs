@@ -372,7 +372,7 @@ public static class Forge
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
-    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A presentation of <c>push</c> or <c>sheet</c> is passed through. Forge does not choose the transition.
+    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A <see cref="Presentation"/> of push or sheet is passed through. Forge does not choose the transition.
     /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>

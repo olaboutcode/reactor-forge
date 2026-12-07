@@ -1837,11 +1837,11 @@ public sealed class ForgeTests
               }
             }
             """);
-        string? presentation = null;
+        Presentation? presentation = null;
 
         Tap(Forge.Render(document, "home", Data("{}"), onTap: tap => presentation = PageOf(tap).Presentation)!);
 
-        Assert.Equal("sheet", presentation);
+        Assert.Equal(Presentation.Sheet, presentation);
     }
 
     [Fact]
@@ -1859,7 +1859,7 @@ public sealed class ForgeTests
               }
             }
             """);
-        string? presentation = null;
+        Presentation? presentation = null;
 
         Tap(Forge.Render(
             document,
@@ -1868,7 +1868,7 @@ public sealed class ForgeTests
             documentUrl: "http://localhost/forge",
             onTap: tap => presentation = AddressOf(tap).Presentation)!);
 
-        Assert.Equal("push", presentation);
+        Assert.Equal(Presentation.Push, presentation);
     }
 
     [Fact]

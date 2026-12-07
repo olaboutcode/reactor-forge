@@ -375,14 +375,14 @@ public sealed class ComponentDslTests
         var node = new ComponentNode
         {
             Name = "label",
-            Actions = [new Action("tap", ForgeDsl.Navigate("detail", "sheet"))],
+            Actions = [new Action("tap", ForgeDsl.Navigate("detail", Presentation.Sheet))],
         };
 
         var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
         Assert.Contains("\"presentation\":\"sheet\"", json, StringComparison.Ordinal);
-        Assert.True(restored?.Actions[0].Command is Navigate { Page: "detail", Presentation: "sheet" });
+        Assert.True(restored?.Actions[0].Command is Navigate { Page: "detail", Presentation: Presentation.Sheet });
     }
 
     [Fact]
@@ -398,16 +398,13 @@ public sealed class ComponentDslTests
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
         var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
 
-        Assert.True(restored?.Actions[0].Command is Navigate { Presentation: "push" });
+        Assert.True(restored?.Actions[0].Command is Navigate { Presentation: Presentation.Push });
         Assert.Contains("\"presentation\":\"push\"", written, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Navigate_rejects_a_presentation_that_is_not_push_or_sheet()
     {
-        var built = Assert.Throws<ArgumentException>(() => ForgeDsl.Navigate("detail", "modal"));
-        Assert.Contains("push", built.Message, StringComparison.Ordinal);
-
         var parsed = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
             """{ "name": "label", "actions": [ { "navigate": { "page": "detail", "presentation": "modal" } } ] }""",
             JsonSerializerOptions.Web));
