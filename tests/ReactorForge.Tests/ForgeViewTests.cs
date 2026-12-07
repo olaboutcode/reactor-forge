@@ -196,92 +196,53 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
-    public async Task A_url_tap_loads_the_next_document_and_back_returns()
+    public async Task A_url_tap_calls_the_host_and_leaves_the_document_in_place()
     {
         Forge.ClearComponents();
-        var returned = false;
-        Forge.Back((_, _) => returned = true);
         var handler = new RoutingHandler();
         handler.Page("http://localhost/forge", Page("43-self-home", "title", """{ "action": "navigate", "url": { "path": "href" } }"""));
-        handler.Page("http://localhost/detail", Page("43-self-detail", "name", """{ "action": "back" }""", "detail"));
         using var services = Services(handler);
+        OpenUrl? opened = null;
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One","name":"Two","href":"detail"}"""))
-            .Screen("home");
-        Mount(view);
-        await Done(view);
-        Tap(Child(view));
-        await Done(view);
-        view.Data(Data("""{"title":"Three","name":"Four","href":"detail"}"""));
-        Changed(view);
-
-        Assert.Equal("Two", Text(view.Render()));
-        Assert.Equal(["http://localhost/forge", "http://localhost/detail"], handler.Urls);
-
-        Tap(Child(view));
-        await Done(view);
-
-        Assert.False(returned);
-        Assert.Equal("One", Text(view.Render()));
-        Assert.Equal(["http://localhost/forge", "http://localhost/detail", "http://localhost/forge"], handler.Urls);
-    }
-
-    [Fact]
-    public async Task OnNavigate_passes_the_url_and_the_row()
-    {
-        Forge.ClearComponents();
-        var handler = new RoutingHandler();
-        handler.Page("http://localhost/forge", Page("43-shell-home", "title", """{ "action": "navigate", "url": { "path": "href" } }"""));
-        using var services = Services(handler);
-        string? address = null;
-        JsonNode? row = null;
-        var view = new ForgeView()
-            .Url("http://localhost/forge")
-            .Data(Data("""{"title":"One","href":"detail"}"""))
             .Screen("home")
-            .OnNavigate((url, item) =>
-            {
-                address = url;
-                row = item;
-            });
+            .OnTap(tap => opened = AddressOf(tap));
         Mount(view);
         await Done(view);
         Tap(Child(view));
 
-        Assert.Equal("http://localhost/detail", address);
-        Assert.Equal("One", row?["title"]?.GetValue<string>());
+        Assert.Equal("http://localhost/detail", opened?.Url);
+        Assert.Equal("One", opened?.Row?["title"]?.GetValue<string>());
         Assert.Equal("One", Text(view.Render()));
         Assert.Equal(["http://localhost/forge"], handler.Urls);
     }
 
     [Fact]
-    public async Task Back_uses_the_registered_handler_when_the_shell_owns_the_stack()
+    public async Task Back_calls_the_host_and_does_not_restore_a_previous_document()
     {
         Forge.ClearComponents();
         var handler = new RoutingHandler();
         handler.Page("http://localhost/forge", Page("43-shell-back", "title", """{ "action": "back" }"""));
         using var services = Services(handler);
-        JsonNode? row = null;
-        Forge.Back((item, _) => row = item);
+        GoBack? returned = null;
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One"}"""))
-            .OnNavigate((_, _) => { });
+            .OnTap(tap => returned = BackOf(tap));
         Mount(view);
         await Done(view);
         Tap(Child(view));
 
-        Assert.Equal("One", row?["title"]?.GetValue<string>());
+        Assert.Equal("One", returned?.Row?["title"]?.GetValue<string>());
+        Assert.Equal("One", Text(view.Render()));
         Assert.Equal(["http://localhost/forge"], handler.Urls);
     }
 
     [Fact]
-    public async Task Back_throws_when_the_view_has_no_previous_document()
+    public async Task A_tap_throws_when_the_host_has_no_handler()
     {
         Forge.ClearComponents();
-        var returned = false;
-        Forge.Back((_, _) => returned = true);
         var handler = new RoutingHandler();
         handler.Page("http://localhost/forge", Page("43-empty-back", "title", """{ "action": "back" }"""));
         using var services = Services(handler);
@@ -290,8 +251,7 @@ public sealed class ForgeViewTests
         await Done(view);
 
         var error = Assert.Throws<InvalidOperationException>(() => Tap(Child(view)));
-        Assert.Contains("back handler", error.Message, StringComparison.Ordinal);
-        Assert.False(returned);
+        Assert.Contains("navigator", error.Message, StringComparison.Ordinal);
         Assert.Equal(["http://localhost/forge"], handler.Urls);
     }
 
@@ -310,7 +270,12 @@ public sealed class ForgeViewTests
 
     private static void Unmount(ForgeView view) => Invoke(view, "OnWillUnmount");
 
-    private static VisualNode Child(ForgeView view) => Assert.Single(Nodes(view.Render()));
+    private static VisualNode Child(ForgeView view)
+    {
+        var node = view.Render();
+        var children = Nodes(node);
+        return children.Length == 0 ? node : Assert.Single(children);
+    }
 
     private static void Tap(VisualNode node)
     {
@@ -372,14 +337,16 @@ public sealed class ForgeViewTests
 
     private static string Text(VisualNode node)
     {
-        if (node is MauiReactor.Label label)
-        {
-            return Value(label);
-        }
-
-        var page = Assert.IsType<MauiReactor.ContentPage>(node);
-        return Value(Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(page))));
+        return node is MauiReactor.Label label
+            ? Value(label)
+            : Value(Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(node))));
     }
+
+    private static OpenUrl AddressOf(ForgeTap tap) =>
+        tap is OpenUrl opened ? opened : throw new InvalidOperationException("Expected a url.");
+
+    private static GoBack BackOf(ForgeTap tap) =>
+        tap is GoBack returned ? returned : throw new InvalidOperationException("Expected a return.");
 
     private static string Value(VisualNode label) =>
         Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));

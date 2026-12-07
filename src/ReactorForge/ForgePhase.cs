@@ -15,11 +15,14 @@ public readonly union ForgePhase(Loading, Rendered, Failed);
 public sealed record class Loading;
 
 /// <summary>The screen built a visual node.</summary>
-/// <param name="Node">The visual node for that screen.</param>
+/// <param name="Node">The body of that screen. A <c>page</c> root is not a content page.</param>
 public sealed record class Rendered(VisualNode Node)
 {
     /// <summary>The structure document this node was rendered from.</summary>
     internal string? Structure { get; init; }
+
+    /// <summary>Properties set on a <c>page</c> root, including the title. The host applies them to its own page.</summary>
+    public Style? Page { get; init; }
 }
 
 /// <summary>The document or the request failed.</summary>

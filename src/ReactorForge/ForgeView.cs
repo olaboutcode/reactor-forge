@@ -8,8 +8,7 @@ namespace ReactorForge;
 /// The view stores the phase, so the page does not keep a document, a data node, and an error.
 /// A new <c>Data</c> value renders the structure already loaded.
 /// A new <c>Url</c> cancels the previous load.
-/// A url tap loads that document when <c>OnNavigate</c> is omitted, and the row becomes its data.
-/// <c>OnNavigate</c> receives the resolved url and the row. <c>Back</c> follows the same owner.
+/// A tap calls <c>OnTap</c>. The view does not load the next document and does not keep a history.
 /// </summary>
 public partial class ForgeView : Component<ForgeViewState>
 {
@@ -26,7 +25,10 @@ public partial class ForgeView : Component<ForgeViewState>
     string? _screen;
 
     [Prop]
-    System.Action<string, JsonNode?>? _onNavigate;
+    System.Action<ForgeTap>? _onTap;
+
+    [Prop]
+    System.Action<Style?>? _onPage;
 
     [Prop]
     Func<VisualNode>? _loading;
@@ -43,7 +45,7 @@ public partial class ForgeView : Component<ForgeViewState>
 
     string? _propScreen;
 
-    System.Action<string, JsonNode?>? _propNavigate;
+    System.Action<ForgeTap>? _propTap;
 
     /// <summary>Shows the loading, rendered, or failed view for the current phase.</summary>
     public override VisualNode Render()
@@ -70,14 +72,13 @@ public partial class ForgeView : Component<ForgeViewState>
         var urlChanged = !string.Equals(_propUrl, _url, StringComparison.Ordinal);
         var dataChanged = !ReferenceEquals(_propData, _data);
         var screenChanged = !string.Equals(_propScreen, _screen, StringComparison.Ordinal);
-        var navigateChanged = !ReferenceEquals(_propNavigate, _onNavigate);
+        var tapChanged = !ReferenceEquals(_propTap, _onTap);
         _propUrl = _url;
         _propData = _data;
         _propScreen = _screen;
-        _propNavigate = _onNavigate;
+        _propTap = _onTap;
         if (urlChanged)
         {
-            State.History.Clear();
             State.Url = _url;
             State.Data = _data;
             State.Screen = _screen;
@@ -87,24 +88,20 @@ public partial class ForgeView : Component<ForgeViewState>
             return;
         }
 
-        if (State.History.Count == 0)
+        if (dataChanged)
         {
-            if (dataChanged)
-            {
-                State.Data = _data;
-            }
-
-            if (screenChanged)
-            {
-                State.Screen = _screen;
-            }
+            State.Data = _data;
         }
 
-        var onParentPage = State.History.Count == 0;
-        if (State.Structure is { } structure && ((onParentPage && (dataChanged || screenChanged)) || navigateChanged))
+        if (screenChanged)
+        {
+            State.Screen = _screen;
+        }
+
+        if (State.Structure is { } structure && (dataChanged || screenChanged || tapChanged))
         {
             var phase = Show(structure);
-            Apply(state => state.Phase = phase);
+            Commit(phase, state => state.Phase = phase);
         }
     }
 
@@ -121,53 +118,13 @@ public partial class ForgeView : Component<ForgeViewState>
         _propUrl = _url;
         _propData = _data;
         _propScreen = _screen;
-        _propNavigate = _onNavigate;
+        _propTap = _onTap;
         State.Url = _url;
         State.Data = _data;
         State.Screen = _screen;
     }
 
-    private System.Action<JsonNode?, ScreenState>? OwnedBack() => _onNavigate is null ? Pop : null;
-
-    private void Open(string url, JsonNode? row)
-    {
-        if (_onNavigate is { } navigate)
-        {
-            navigate(url, row);
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(State.Url))
-        {
-            State.History.Push(new ForgeViewState.Visit(State.Url, State.Data, State.Screen));
-        }
-
-        State.Url = url;
-        State.Data = row;
-        State.Screen = null;
-        State.Structure = null;
-        Apply(state => state.Phase = new Loading());
-        Start();
-    }
-
-    private void Pop(JsonNode? row, ScreenState state)
-    {
-        _ = row;
-        _ = state;
-        if (!State.History.TryPop(out var visit))
-        {
-            throw new InvalidOperationException("No back handler is registered.");
-        }
-
-        State.Url = visit.Url;
-        State.Data = visit.Data;
-        State.Screen = visit.Screen;
-        State.Structure = null;
-        Apply(state => state.Phase = new Loading());
-        Start();
-    }
-
-    private ForgePhase Show(string structure) => _service.Render(structure, State.Data ?? new JsonObject(), State.Screen, State.Url, Open, OwnedBack());
+    private ForgePhase Show(string structure) => _service.Render(structure, State.Data ?? new JsonObject(), State.Screen, State.Url, _onTap);
 
     private void Start()
     {
@@ -193,8 +150,8 @@ public partial class ForgeView : Component<ForgeViewState>
         {
             var data = State.Data;
             var screen = State.Screen;
-            var navigate = _onNavigate;
-            var phase = await _service.Load(url, data, screen, Open, navigate is null ? Pop : null, source.Token).ConfigureAwait(false);
+            var tap = _onTap;
+            var phase = await _service.Load(url, data, screen, tap, source.Token).ConfigureAwait(false);
             if (source.IsCancellationRequested || !ReferenceEquals(State.Load, source))
             {
                 return;
@@ -203,13 +160,13 @@ public partial class ForgeView : Component<ForgeViewState>
             string? structure = phase is Rendered rendered ? rendered.Structure : null;
             var stale = !ReferenceEquals(State.Data, data)
                 || !string.Equals(State.Screen, screen, StringComparison.Ordinal)
-                || !ReferenceEquals(_onNavigate, navigate);
+                || !ReferenceEquals(_onTap, tap);
             if (structure is not null && stale)
             {
                 phase = Show(structure);
             }
 
-            Apply(state =>
+            Commit(phase, state =>
             {
                 if (structure is not null)
                 {
@@ -240,6 +197,24 @@ public partial class ForgeView : Component<ForgeViewState>
         }
     }
 
+    private void Commit(ForgePhase phase, Action<ForgeViewState> write)
+    {
+        void Finish()
+        {
+            SetState(write);
+            _onPage?.Invoke(phase is Rendered shown ? shown.Page : null);
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null)
+        {
+            dispatcher.Dispatch(Finish);
+            return;
+        }
+
+        Finish();
+    }
+
     private void Apply(Action<ForgeViewState> action)
     {
         var dispatcher = Application.Current?.Dispatcher;
@@ -252,5 +227,5 @@ public partial class ForgeView : Component<ForgeViewState>
         SetState(action);
     }
 
-    private static MauiReactor.ContentPage Notice(string message) => ContentPage("Reactor.Forge", Label(message));
+    private static MauiReactor.Label Notice(string message) => Label(message);
 }

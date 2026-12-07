@@ -10,8 +10,8 @@ namespace ReactorForge;
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
-/// A tap that opens a screen calls <see cref="Navigate"/>. A url calls the handler passed to <c>Render</c>.
-/// <c>{ "action": "back" }</c> calls the back handler passed to <c>Render</c>, or <see cref="Back"/> when that handler is omitted.
+/// A tap calls the handler passed to <c>Render</c> with one intent: open a url, show a screen, or go back.
+/// A missing handler throws when the tap runs.
 /// A popup action is not invoked.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
 /// <see cref="Parse"/> returns the cached document when <c>version</c> is unchanged. Screen state is not part of that cache.
@@ -183,34 +183,11 @@ public static class Forge
         Registry[name] = factory;
     }
 
-    /// <summary>Drops factories added with <see cref="Component"/> and the navigation and submit handlers.</summary>
+    /// <summary>Drops factories added with <see cref="Component"/> and the submit handler.</summary>
     internal static void ClearComponents()
     {
         Registry.Clear();
-        Navigation.Clear();
         Forms.Clear();
-    }
-
-    /// <summary>
-    /// Registers the handler a tap calls when the action opens a screen.
-    /// The handler receives the screen name, the current row, and the screen state.
-    /// A tap with no handler throws <see cref="InvalidOperationException"/>.
-    /// </summary>
-    public static void Navigate(System.Action<string, JsonNode?, ScreenState> handler)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        Navigation.SetNavigate(handler);
-    }
-
-    /// <summary>
-    /// Registers the handler a tap calls for <c>{ "action": "back" }</c>.
-    /// The handler receives the current row and the screen state. The document does not name a screen.
-    /// A tap with no handler throws <see cref="InvalidOperationException"/>.
-    /// </summary>
-    public static void Back(System.Action<JsonNode?, ScreenState> handler)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        Navigation.SetBack(handler);
     }
 
     /// <summary>
@@ -255,10 +232,9 @@ public static class Forge
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
-    /// A tap that opens a screen calls the handler from <see cref="Navigate"/> with the screen name, the current row, and the screen state.
-    /// A url is read from the row, or used as the address when it is a string. A relative url resolves against <paramref name="documentUrl"/>.
-    /// The resolved address and the row are passed to <paramref name="openUrl"/>. <paramref name="back"/> handles <c>{ "action": "back" }</c> for this render.
-    /// When <paramref name="back"/> is omitted, <see cref="Back"/> is used. A popup action is not invoked.
+    /// A <c>page</c> root returns its body. One child is that child. Several children sit in a grid, and a collection or a scroll view takes the remaining height. The result is not a content page. Properties set on that root, including the title, stay on the node for the host to apply.
+    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a screen, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A presentation of <c>push</c> or <c>sheet</c> is passed through. Forge does not choose the transition.
+    /// A url, a screen, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
     public static VisualNode? Render(
@@ -267,8 +243,7 @@ public static class Forge
         JsonNode data,
         ScreenState? state = null,
         string? documentUrl = null,
-        System.Action<string, JsonNode?>? openUrl = null,
-        System.Action<JsonNode?, ScreenState>? back = null)
+        System.Action<ForgeTap>? onTap = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(screen);
@@ -281,7 +256,7 @@ public static class Forge
         var bag = state ?? ScreenState.From(document, screen);
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
-        var link = new Navigation.Link(documentUrl, openUrl, back);
+        var link = new Navigation.Link(documentUrl, onTap);
         return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link);
     }
 
@@ -347,7 +322,7 @@ public static class Forge
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
         var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
-        if (node.Packed is Style packed && !packed.IsEmpty)
+        if (node.Packed is Style packed && !packed.IsEmpty && !string.Equals(node.Name, "page", StringComparison.Ordinal))
         {
             visual = visual.Apply(packed, scope, state);
         }

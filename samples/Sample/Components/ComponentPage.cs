@@ -5,7 +5,7 @@ namespace Sample.Components;
 
 /// <summary>
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for one primitive.
-/// A <c>page</c> document is already a content page, so that name is not wrapped again.
+/// The host page owns the frame. A <c>page</c> document supplies the title and the other page properties.
 /// </summary>
 sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 {
@@ -15,38 +15,42 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 
     static readonly JsonNode Data = JsonNode.Parse(DataJson) ?? throw new InvalidOperationException("The data document is empty.");
 
+    ReactorForge.Style? _page;
+
     public override VisualNode Render()
     {
         var name = Props.Name;
-        var view = Document(name);
-        return IsPage(name)
-            ? view
-            : ContentPage(
-                    Grid(
-                        "auto,*",
-                        "*",
-                        NavigationBar.BackNavigation(name).GridRow(0),
-                        view.GridRow(1)))
-                .HideNavigationBar();
+        var page = ContentPage(
+                Grid(
+                    "auto,*",
+                    "*",
+                    NavigationBar.BackNavigation(name).GridRow(0),
+                    Document().GridRow(1)))
+            .HideNavigationBar();
+        return _page is { IsEmpty: false } style ? page.Apply(style) : page;
     }
 
-    private static ForgeView Document(string name)
+    private ForgeView Document()
     {
         return new ForgeView()
-            .Url("http://localhost:5257/components/" + name)
+            .Url("http://localhost:5257/components/" + Props.Name)
             .Data(Data)
-            .Loading(() => Waiting(name, "Loading the document."))
+            .OnPage(Accept)
+            .Loading(() => Waiting("Loading the document."))
             .Rendered(node => node)
-            .Failed(message => Waiting(name, message));
+            .Failed(message => Waiting(message));
     }
 
-    private static VisualNode Waiting(string name, string message)
+    private void Accept(ReactorForge.Style? style)
     {
-        var label = Label(message).Margin(Spacing.Large);
-        return IsPage(name)
-            ? ContentPage(name, label)
-            : label;
+        if (ReferenceEquals(_page, style))
+        {
+            return;
+        }
+
+        _page = style;
+        Invalidate();
     }
 
-    private static bool IsPage(string name) => string.Equals(name, "page", StringComparison.Ordinal);
+    private static MauiReactor.Label Waiting(string message) => Label(message).Margin(Spacing.Large);
 }
