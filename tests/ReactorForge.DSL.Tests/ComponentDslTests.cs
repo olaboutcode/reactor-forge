@@ -322,6 +322,51 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Navigate_sheet_round_trips()
+    {
+        var node = new ComponentNode
+        {
+            Name = "label",
+            Actions = [new Action("tap", ForgeDsl.Navigate("detail", "sheet"))],
+        };
+
+        var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"presentation\":\"sheet\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Actions[0].Command is Navigate { Screen: "detail", Presentation: "sheet" });
+    }
+
+    [Fact]
+    public void Navigate_url_keeps_a_presentation()
+    {
+        const string json = """
+            {
+              "name": "label",
+              "actions": [ { "action": "navigate", "url": "https://example.com/page", "presentation": "push" } ]
+            }
+            """;
+
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+        var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
+
+        Assert.True(restored?.Actions[0].Command is Navigate { Presentation: "push" });
+        Assert.Contains("\"presentation\":\"push\"", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Navigate_rejects_a_presentation_that_is_not_push_or_sheet()
+    {
+        var built = Assert.Throws<ArgumentException>(() => ForgeDsl.Navigate("detail", "modal"));
+        Assert.Contains("push", built.Message, StringComparison.Ordinal);
+
+        var parsed = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "actions": [ { "navigate": { "screen": "detail", "presentation": "modal" } } ] }""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("presentation", parsed.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Navigate_rejects_a_url_without_one_target()
     {
         var missing = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(

@@ -995,9 +995,9 @@ public sealed class ForgeTests
             }
             """);
 
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("{}")));
-        Assert.Equal(new Microsoft.Maui.Thickness(4), Assigned(page, Microsoft.Maui.Controls.Page.PaddingProperty));
-        var stack = Assert.IsType<MauiReactor.VStack>(Assert.Single(Nodes(page)));
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var host = new MauiReactor.ContentPage().Apply(Style.For(document.Screens["home"]));
+        Assert.Equal(new Microsoft.Maui.Thickness(4), Assigned(host, Microsoft.Maui.Controls.Page.PaddingProperty));
         Assert.Equal(12d, Assigned(stack, Microsoft.Maui.Controls.StackBase.SpacingProperty));
         Assert.Equal(new Microsoft.Maui.Thickness(8), Assigned(stack, Microsoft.Maui.Controls.Layout.PaddingProperty));
         var stacked = Nodes(stack);
@@ -1086,8 +1086,8 @@ public sealed class ForgeTests
         var data = Data("""{ "caption": "One", "action": "Go", "cover": "cover.png", "draft": { "title": "Hello" } }""");
         var state = ScreenState.From(document, "home");
 
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
-        var children = LaidOut(page);
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var children = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(children[0]);
         var button = Assert.IsType<MauiReactor.Button>(children[1]);
         var image = Assert.IsType<MauiReactor.Image>(children[2]);
@@ -1100,7 +1100,7 @@ public sealed class ForgeTests
         Assert.Equal("Name", Assigned(entry, Microsoft.Maui.Controls.InputView.PlaceholderProperty));
         Assert.Equal("Hello", Text(state.Read("title")));
         Assert.Equal("Hello", data["draft"]!["title"]!.GetValue<string>());
-        Assert.Equal("Auto,Auto,Auto,Auto", ((MauiReactor.IGrid)Assert.IsType<MauiReactor.Grid>(Assert.Single(Nodes(page)))).RowDefinitions);
+        Assert.Equal("Auto,Auto,Auto,Auto", ((MauiReactor.IGrid)grid).RowDefinitions);
     }
 
     [Fact]
@@ -1126,10 +1126,9 @@ public sealed class ForgeTests
             }
             """);
 
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("""
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""
             { "action": "Layout", "rows": [ { "title": "One" } ] }
             """)));
-        var grid = Assert.IsType<MauiReactor.Grid>(Assert.Single(Nodes(page)));
         Assert.Equal("Auto,*", ((MauiReactor.IGrid)grid).RowDefinitions);
         var children = Nodes(grid);
         Assert.Equal("Layout", Assigned(Assert.IsType<MauiReactor.Button>(children[0]), Microsoft.Maui.Controls.Button.TextProperty));
@@ -1197,8 +1196,8 @@ public sealed class ForgeTests
             }
             """);
         var state = ScreenState.From(document, "home");
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
-        var laid = LaidOut(page);
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
+        var laid = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(laid[0]);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[1]);
         var host = new Host();
@@ -1208,7 +1207,7 @@ public sealed class ForgeTests
 
         Assert.False(host.AskedToRender());
         Assert.Equal("Next", Text(state.Read("title")));
-        Assert.Same(label, LaidOut(page)[0]);
+        Assert.Same(label, Nodes(grid)[0]);
     }
 
     [Fact]
@@ -1231,8 +1230,8 @@ public sealed class ForgeTests
             """);
         var data = Data("""{ "draft": { "title": "Hello" } }""");
         var state = ScreenState.From(document, "home");
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
-        var laid = LaidOut(page);
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var laid = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(laid[0]);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[1]);
         Assert.Equal("Hello", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
@@ -1243,8 +1242,8 @@ public sealed class ForgeTests
 
         Assert.True(host.AskedToRender());
         Assert.Equal("Next", Text(state.Read("title")));
-        var again = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", data, state));
-        var laidAgain = LaidOut(again);
+        var again = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var laidAgain = Nodes(again);
         Assert.Equal("Next", Assigned(laidAgain[0], Microsoft.Maui.Controls.Label.TextProperty));
         Assert.Equal("Next", Assigned(laidAgain[1], Microsoft.Maui.Controls.InputView.TextProperty));
     }
@@ -1271,8 +1270,8 @@ public sealed class ForgeTests
             }
             """);
         var state = ScreenState.From(document, "home");
-        var page = Assert.IsType<MauiReactor.ContentPage>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
-        var laid = LaidOut(page);
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
+        var laid = Nodes(grid);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[0]);
         var host = new Host();
         Mount(entry, host);
@@ -1429,14 +1428,13 @@ public sealed class ForgeTests
         string? screen = null;
         JsonNode? item = null;
         ScreenState? seen = null;
-        Forge.Navigate((next, row, bag) =>
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state, onTap: tap =>
         {
-            screen = next;
-            item = row;
-            seen = bag;
-        });
-
-        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+            var shown = ScreenOf(tap);
+            screen = shown.Screen;
+            item = shown.Row;
+            seen = shown.State;
+        }));
         Tap(Repeated(list)[1]);
 
         Assert.Equal("detail", screen);
@@ -1464,9 +1462,10 @@ public sealed class ForgeTests
         var data = Data("""{ "title": "One" }""");
         var state = ScreenState.From(document, "home");
         JsonNode? item = null;
-        Forge.Navigate((_, row, _) => item = row);
-
-        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", data, state)));
+        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", data, state, onTap: tap =>
+        {
+            item = ScreenOf(tap).Row;
+        })));
 
         Assert.Same(data, item);
     }
@@ -1489,9 +1488,10 @@ public sealed class ForgeTests
             """);
         var state = ScreenState.From(document, "home");
         string? screen = null;
-        Forge.Navigate((next, _, _) => screen = next);
-
-        Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state)));
+        Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state, onTap: tap =>
+        {
+            screen = ScreenOf(tap).Screen;
+        })));
 
         Assert.Equal("player", screen);
     }
@@ -1518,10 +1518,11 @@ public sealed class ForgeTests
         var state = ScreenState.From(document, "home");
         string? screen = null;
         string? form = null;
-        Forge.Navigate((next, _, _) => screen = next);
         Forge.Submit((name, _, _, _) => form = name);
-
-        Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state)));
+        Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state, onTap: tap =>
+        {
+            screen = ScreenOf(tap).Screen;
+        })));
 
         Assert.Equal("player", screen);
         Assert.Equal("draft", form);
@@ -1545,9 +1546,10 @@ public sealed class ForgeTests
             """);
         var state = ScreenState.From(document, "home");
         string? screen = null;
-        Forge.Navigate((next, _, _) => screen = next);
-
-        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state)));
+        Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state, onTap: tap =>
+        {
+            screen = ScreenOf(tap).Screen;
+        })));
 
         Assert.Equal("detail", screen);
     }
@@ -1574,13 +1576,12 @@ public sealed class ForgeTests
         var state = ScreenState.From(document, "home");
         JsonNode? item = null;
         ScreenState? seen = null;
-        Forge.Back((row, bag) =>
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state, onTap: tap =>
         {
-            item = row;
-            seen = bag;
-        });
-
-        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+            var back = BackOf(tap);
+            item = back.Row;
+            seen = back.State;
+        }));
         Tap(Repeated(list)[0]);
 
         Assert.Equal("One", item?["title"]?.GetValue<string>());
@@ -1628,7 +1629,7 @@ public sealed class ForgeTests
         var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""));
 
         var error = Assert.Throws<InvalidOperationException>(() => Tap(label!));
-        Assert.Contains("back handler", error.Message, StringComparison.Ordinal);
+        Assert.Contains("navigator", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1659,17 +1660,22 @@ public sealed class ForgeTests
         string? address = null;
         JsonNode? item = null;
         var openedScreen = false;
-        Forge.Navigate((_, _, _) => openedScreen = true);
-
         var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
             document,
             "home",
             data,
             documentUrl: "http://localhost/forge",
-            openUrl: (url, row) =>
+            onTap: tap =>
             {
-                address = url;
-                item = row;
+                if (tap is ShowScreen)
+                {
+                    openedScreen = true;
+                    return;
+                }
+
+                var opened = AddressOf(tap);
+                address = opened.Url;
+                item = opened.Row;
             }));
         Tap(Repeated(list)[0]);
         Assert.Equal("http://localhost/detail", address);
@@ -1705,9 +1711,58 @@ public sealed class ForgeTests
             "home",
             Data("""{ "title": "One" }"""),
             documentUrl: "http://localhost/forge",
-            openUrl: (url, _) => address = url)!);
+            onTap: tap => address = AddressOf(tap).Url)!);
 
         Assert.Equal("https://example.com/page", address);
+    }
+
+    [Fact]
+    public void Tap_passes_a_sheet_presentation_for_a_screen()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "51-sheet",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "navigate": { "screen": "detail", "presentation": "sheet" } } ]
+                }
+              }
+            }
+            """);
+        string? presentation = null;
+
+        Tap(Forge.Render(document, "home", Data("{}"), onTap: tap => presentation = ScreenOf(tap).Presentation)!);
+
+        Assert.Equal("sheet", presentation);
+    }
+
+    [Fact]
+    public void Tap_passes_a_push_presentation_for_a_url()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "51-push",
+              "screens": {
+                "home": {
+                  "name": "label",
+                  "actions": [ { "action": "navigate", "url": "https://example.com/page", "presentation": "push" } ]
+                }
+              }
+            }
+            """);
+        string? presentation = null;
+
+        Tap(Forge.Render(
+            document,
+            "home",
+            Data("{}"),
+            documentUrl: "http://localhost/forge",
+            onTap: tap => presentation = AddressOf(tap).Presentation)!);
+
+        Assert.Equal("push", presentation);
     }
 
     [Fact]
@@ -1747,7 +1802,7 @@ public sealed class ForgeTests
               }
             }
             """);
-        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""), openUrl: (_, _) => { });
+        var label = Forge.Render(document, "home", Data("""{ "title": "One" }"""), onTap: _ => { });
 
         var error = Assert.Throws<FormatException>(() => Tap(label!));
         Assert.Contains("relative", error.Message, StringComparison.Ordinal);
@@ -1773,7 +1828,7 @@ public sealed class ForgeTests
             "home",
             Data("""{ "href": 1 }"""),
             documentUrl: "http://localhost/forge",
-            openUrl: (_, _) => { });
+            onTap: _ => { });
 
         var error = Assert.Throws<FormatException>(() => Tap(label!));
         Assert.Contains("string", error.Message, StringComparison.Ordinal);
@@ -1798,9 +1853,7 @@ public sealed class ForgeTests
             }
             """);
         var opened = false;
-        Forge.Navigate((_, _, _) => opened = true);
-
-        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "title": "One" }""")));
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), onTap: _ => opened = true));
 
         Assert.False(opened);
         Assert.Null(((MauiReactor.IView)Nodes(stack)[0]).GestureRecognizers);
@@ -2049,11 +2102,14 @@ public sealed class ForgeTests
         throw new InvalidOperationException($"No {typeof(T).Name} was written onto the component.");
     }
 
-    private static VisualNode[] LaidOut(MauiReactor.ContentPage page)
-    {
-        var grid = Assert.IsType<MauiReactor.Grid>(Assert.Single(Nodes(page)));
-        return Nodes(grid);
-    }
+    private static ShowScreen ScreenOf(ForgeTap tap) =>
+        tap is ShowScreen shown ? shown : throw new InvalidOperationException("Expected a screen.");
+
+    private static OpenUrl AddressOf(ForgeTap tap) =>
+        tap is OpenUrl opened ? opened : throw new InvalidOperationException("Expected a url.");
+
+    private static GoBack BackOf(ForgeTap tap) =>
+        tap is GoBack returned ? returned : throw new InvalidOperationException("Expected a return.");
 
     private static VisualNode[] Repeated(MauiReactor.CollectionView list)
     {

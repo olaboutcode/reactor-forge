@@ -10,7 +10,7 @@ public sealed class PrimitiveTests
 
     public static TheoryData<string, Type> Catalog { get; } = new()
     {
-        { "page", typeof(MauiReactor.ContentPage) },
+        { "page", typeof(MauiReactor.Label) },
         { "vStack", typeof(MauiReactor.VStack) },
         { "hStack", typeof(MauiReactor.HStack) },
         { "grid", typeof(MauiReactor.Grid) },
@@ -58,7 +58,37 @@ public sealed class PrimitiveTests
         var node = Forge.Render(document, "home", Data("{}"));
 
         Assert.IsType(type, node);
+        if (name is "page")
+        {
+            return;
+        }
+
         Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(node, Microsoft.Maui.Controls.VisualElement.BackgroundColorProperty));
+    }
+
+    [Fact]
+    public void Render_returns_a_page_body_and_keeps_the_title()
+    {
+        Forge.ClearComponents();
+        using var client = new HttpClient();
+        var phase = new ForgeService(client).Render("""
+            {
+              "version": "page-title",
+              "screens": {
+                "home": {
+                  "name": "page",
+                  "properties": { "title": "Home" },
+                  "children": [ { "name": "label", "value": { "lit": "Body" } } ]
+                }
+              }
+            }
+            """, Data("{}"));
+
+        var rendered = phase is Rendered body ? body : throw new InvalidOperationException("Expected a rendered screen.");
+        Assert.IsType<MauiReactor.Label>(rendered.Node);
+        var host = new MauiReactor.ContentPage();
+        host.Apply(rendered.Page!);
+        Assert.Equal("Home", Assigned(host, Microsoft.Maui.Controls.Page.TitleProperty));
     }
 
     [Fact]

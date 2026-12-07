@@ -22,9 +22,4 @@ public sealed class ForgeViewState
     internal CancellationTokenSource? Load { get; set; }
 
     internal Task? Work { get; set; }
-
-    /// <summary>A document this view loaded before the one it is showing.</summary>
-    internal readonly record struct Visit(string Url, JsonNode? Data, string? Screen);
-
-    internal Stack<Visit> History { get; } = new();
 }

@@ -290,6 +290,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         Command? command = null;
         Expr? url = null;
         var navigateUrl = false;
+        string? presentation = null;
         IReadOnlyList<string>? fields = null;
         var sawFields = false;
         foreach (var property in element.EnumerateObject())
@@ -318,6 +319,9 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "url":
                     url = ExprJson.Read(property.Value);
                     break;
+                case "presentation":
+                    presentation = Presentation(RequiredString(property.Value));
+                    break;
                 case "action":
                     ReadActionName(property.Value, ref command, ref navigateUrl);
                     break;
@@ -327,6 +331,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
 
         command = FinishNavigate(command, url, navigateUrl);
+        command = WithPresentation(command, presentation);
         command = ApplyFields(command, fields, sawFields);
         return command is null
             ? throw new JsonException("An action needs a command.")
@@ -363,13 +368,37 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             writer.WriteString("action", "navigate");
             writer.WritePropertyName("url");
             ExprJson.Write(writer, url);
+            WritePresentation(writer, navigate.Presentation);
             return;
         }
 
         writer.WritePropertyName("navigate");
         writer.WriteStartObject();
         writer.WriteString("screen", navigate.Screen);
+        WritePresentation(writer, navigate.Presentation);
         writer.WriteEndObject();
+    }
+
+    private static void WritePresentation(Utf8JsonWriter writer, string? presentation)
+    {
+        if (presentation is not null)
+        {
+            writer.WriteString("presentation", presentation);
+        }
+    }
+
+    private static string Presentation(string value) =>
+        value is "push" or "sheet"
+            ? value
+            : throw new JsonException("presentation is push or sheet.");
+
+    private static Command? WithPresentation(Command? command, string? presentation)
+    {
+        return presentation is null
+            ? command
+            : command is Navigate navigate
+                ? navigate with { Presentation = presentation }
+                : throw new JsonException("presentation belongs to a navigate action.");
     }
 
     private static void ReadActionName(JsonElement element, ref Command? command, ref bool navigateUrl)
@@ -416,19 +445,25 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
 
         string? screen = null;
+        string? presentation = null;
         foreach (var property in element.EnumerateObject())
         {
-            if (property.Name is not "screen")
+            switch (property.Name)
             {
-                throw new JsonException($"Unknown navigate field '{property.Name}'.");
+                case "screen":
+                    screen = RequiredString(property.Value);
+                    break;
+                case "presentation":
+                    presentation = Presentation(RequiredString(property.Value));
+                    break;
+                default:
+                    throw new JsonException($"Unknown navigate field '{property.Name}'.");
             }
-
-            screen = RequiredString(property.Value);
         }
 
         return screen is null
             ? throw new JsonException("navigate needs a screen.")
-            : new Navigate(screen);
+            : new Navigate(screen, Presentation: presentation);
     }
 
     private static Store ReadSet(JsonElement element)

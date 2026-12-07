@@ -135,7 +135,7 @@ public sealed class ForgeServiceTests
 
         var phase = await Service(new StubHandler(document)).Load("http://localhost/forge");
 
-        Assert.IsType<MauiReactor.ContentPage>(RenderedOf(phase).Node);
+        Assert.IsType<MauiReactor.ContentView>(RenderedOf(phase).Node);
     }
 
     [Fact]
@@ -248,8 +248,8 @@ public sealed class ForgeServiceTests
 
     private static string Label(ForgePhase phase)
     {
-        var page = Assert.IsType<MauiReactor.ContentPage>(RenderedOf(phase).Node);
-        var label = Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(page)));
+        var node = RenderedOf(phase).Node;
+        var label = Assert.IsType<MauiReactor.Label>(node);
         return Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
     }
 

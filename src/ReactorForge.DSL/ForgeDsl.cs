@@ -107,15 +107,20 @@ public static partial class ForgeDsl
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
-    /// <summary>Opens <paramref name="screen"/> in the current document.</summary>
-    public static Command Navigate(string screen)
+    /// <summary>Opens <paramref name="screen"/> in the current document. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
+    public static Command Navigate(string screen, string? presentation = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(screen);
-        return new Navigate(screen);
+        return new Navigate(screen, Presentation: Shown(presentation));
     }
 
-    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row.</summary>
-    public static Command Navigate(Expr url) => new Navigate(Url: url);
+    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
+    public static Command Navigate(Expr url, string? presentation = null) => new Navigate(Url: url, Presentation: Shown(presentation));
+
+    private static string? Shown(string? presentation) =>
+        presentation is null or "push" or "sheet"
+            ? presentation
+            : throw new ArgumentException("Presentation is push or sheet.", nameof(presentation));
 
     public static Command Popup(string name)
     {
