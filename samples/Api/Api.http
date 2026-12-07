@@ -5,17 +5,17 @@ Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/forge
+GET {{Api_HostAddress}}/components/label
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/forge?version=2026-12-06.1
+GET {{Api_HostAddress}}/components/collectionView
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/detail
+GET {{Api_HostAddress}}/components/page
 Accept: application/json
 
 ###

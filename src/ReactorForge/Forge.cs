@@ -6,7 +6,7 @@ namespace ReactorForge;
 
 /// <summary>
 /// Parses a document payload and renders a screen.
-/// <c>page</c>, <c>vStack</c>, <c>hStack</c>, <c>grid</c>, <c>scrollView</c>, <c>collectionView</c>, <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> are already registered.
+/// Every catalog primitive is already registered, from <c>page</c> and <c>label</c> through <c>hybridWebView</c>.
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
@@ -249,10 +249,10 @@ public static class Forge
     /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
-    /// A layout primitive places its children on the matching MauiReactor node.
-    /// A <c>page</c> or <c>scrollView</c> with one child uses that child. Several children of a <c>page</c> sit in a grid, and a collection or a scroll view takes the remaining height.
-    /// <c>collectionView</c> shows each repeated prototype as an item.
-    /// <c>label</c>, <c>button</c>, <c>image</c>, and <c>entry</c> map <c>value</c> onto the matching MauiReactor node.
+    /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
+    /// A <c>page</c>, <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts, other than <c>page</c>, sit in a <c>vStack</c>. Several children of a <c>page</c> sit in a grid, and a collection or a scroll view takes the remaining height.
+    /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item.
+    /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// A tap that opens a screen calls the handler from <see cref="Navigate"/> with the screen name, the current row, and the screen state.

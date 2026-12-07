@@ -1,0 +1,279 @@
+using System.Collections;
+using System.Reflection;
+using System.Text.Json.Nodes;
+
+namespace ReactorForge.Tests;
+
+public sealed class PrimitiveTests
+{
+    public PrimitiveTests() => Forge.ClearDocuments();
+
+    public static TheoryData<string, Type> Catalog { get; } = new()
+    {
+        { "page", typeof(MauiReactor.ContentPage) },
+        { "vStack", typeof(MauiReactor.VStack) },
+        { "hStack", typeof(MauiReactor.HStack) },
+        { "grid", typeof(MauiReactor.Grid) },
+        { "scrollView", typeof(MauiReactor.ScrollView) },
+        { "vScrollView", typeof(MauiReactor.ScrollView) },
+        { "hScrollView", typeof(MauiReactor.ScrollView) },
+        { "border", typeof(MauiReactor.Border) },
+        { "contentView", typeof(MauiReactor.ContentView) },
+        { "absoluteLayout", typeof(MauiReactor.AbsoluteLayout) },
+        { "flexLayout", typeof(MauiReactor.FlexLayout) },
+        { "refreshView", typeof(MauiReactor.RefreshView) },
+        { "collectionView", typeof(MauiReactor.CollectionView) },
+        { "carouselView", typeof(MauiReactor.CarouselView) },
+        { "label", typeof(MauiReactor.Label) },
+        { "button", typeof(MauiReactor.Button) },
+        { "image", typeof(MauiReactor.Image) },
+        { "imageButton", typeof(MauiReactor.ImageButton) },
+        { "entry", typeof(MauiReactor.Entry) },
+        { "editor", typeof(MauiReactor.Editor) },
+        { "searchBar", typeof(MauiReactor.SearchBar) },
+        { "checkBox", typeof(MauiReactor.CheckBox) },
+        { "switch", typeof(MauiReactor.Switch) },
+        { "slider", typeof(MauiReactor.Slider) },
+        { "stepper", typeof(MauiReactor.Stepper) },
+        { "datePicker", typeof(MauiReactor.DatePicker) },
+        { "timePicker", typeof(MauiReactor.TimePicker) },
+        { "picker", typeof(MauiReactor.Picker) },
+        { "radioButton", typeof(MauiReactor.RadioButton) },
+        { "progressBar", typeof(MauiReactor.ProgressBar) },
+        { "boxView", typeof(MauiReactor.BoxView) },
+        { "activityIndicator", typeof(MauiReactor.ActivityIndicator) },
+        { "graphicsView", typeof(MauiReactor.GraphicsView) },
+        { "indicatorView", typeof(MauiReactor.IndicatorView) },
+        { "webView", typeof(MauiReactor.WebView) },
+        { "hybridWebView", typeof(MauiReactor.HybridWebView) },
+    };
+
+    [Theory]
+    [MemberData(nameof(Catalog))]
+    public void Render_maps_each_catalog_primitive(string name, Type type)
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse(Document(name));
+
+        var node = Forge.Render(document, "home", Data("{}"));
+
+        Assert.IsType(type, node);
+        Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(node, Microsoft.Maui.Controls.VisualElement.BackgroundColorProperty));
+    }
+
+    [Fact]
+    public void Render_maps_a_value_onto_the_matching_control()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "primitive-values",
+              "screens": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "editor", "value": { "lit": "Note" } },
+                    { "name": "searchBar", "value": { "lit": "Find" } },
+                    { "name": "checkBox", "value": { "lit": true } },
+                    { "name": "switch", "value": { "lit": true } },
+                    { "name": "slider", "value": { "lit": 0.4 } },
+                    { "name": "stepper", "value": { "lit": 2 } },
+                    { "name": "picker", "value": { "lit": "City" } },
+                    { "name": "radioButton", "value": { "lit": "Choice" } },
+                    { "name": "progressBar", "value": { "lit": 0.6 } },
+                    { "name": "imageButton", "value": { "lit": "cover.png" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(stack);
+        Assert.Equal("Note", Assigned(children[0], Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.Equal("Find", Assigned(children[1], Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.Equal(true, Assigned(children[2], Microsoft.Maui.Controls.CheckBox.IsCheckedProperty));
+        Assert.Equal(true, Assigned(children[3], Microsoft.Maui.Controls.Switch.IsToggledProperty));
+        Assert.Equal(0.4, Assigned(children[4], Microsoft.Maui.Controls.Slider.ValueProperty));
+        Assert.Equal(2d, Assigned(children[5], Microsoft.Maui.Controls.Stepper.ValueProperty));
+        Assert.Equal("City", Assigned(children[6], Microsoft.Maui.Controls.Picker.TitleProperty));
+        var content = ((MauiReactor.IRadioButton)children[7]).ContentString;
+        Assert.NotNull(content);
+        Assert.Equal("Choice", content.Value);
+        Assert.Equal(0.6, Assigned(children[8], Microsoft.Maui.Controls.ProgressBar.ProgressProperty));
+        Assert.Equal("cover.png", Assert.IsType<Microsoft.Maui.Controls.FileImageSource>(Assigned(children[9], Microsoft.Maui.Controls.ImageButton.SourceProperty)).File);
+    }
+
+    [Fact]
+    public void Render_places_several_grid_children_in_two_columns()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-four",
+              "screens": {
+                "home": {
+                  "name": "grid",
+                  "children": [
+                    { "name": "label", "value": { "lit": "A" } },
+                    { "name": "label", "value": { "lit": "B" } },
+                    { "name": "label", "value": { "lit": "C" } },
+                    { "name": "label", "value": { "lit": "D" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(grid);
+        Assert.Equal(4, children.Length);
+        Assert.Equal(0, Assigned(children[0], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(children[0], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(children[1], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(1, Assigned(children[1], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(children[3], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(1, Assigned(children[3], Microsoft.Maui.Controls.Grid.ColumnProperty));
+    }
+
+    [Theory]
+    [InlineData("vScrollView", Microsoft.Maui.ScrollOrientation.Vertical)]
+    [InlineData("hScrollView", Microsoft.Maui.ScrollOrientation.Horizontal)]
+    public void Render_sets_scroll_orientation(string name, Microsoft.Maui.ScrollOrientation orientation)
+    {
+        Forge.ClearComponents();
+        var view = Assert.IsType<MauiReactor.ScrollView>(Forge.Render(Forge.Parse(Document(name)), "home", Data("{}")));
+        Assert.Equal(orientation, Assigned(view, Microsoft.Maui.Controls.ScrollView.OrientationProperty));
+    }
+
+    [Fact]
+    public void Render_wraps_several_border_children()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "border-two",
+              "screens": {
+                "home": {
+                  "name": "border",
+                  "children": [
+                    { "name": "label", "value": { "lit": "One" } },
+                    { "name": "label", "value": { "lit": "Two" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var border = Assert.IsType<MauiReactor.Border>(Forge.Render(document, "home", Data("{}")));
+        var stack = Assert.IsType<MauiReactor.VStack>(Assert.Single(Nodes(border)));
+        Assert.Equal(2, Nodes(stack).Length);
+    }
+
+    [Fact]
+    public void Render_repeats_a_carousel_row()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "carousel-rows",
+              "screens": {
+                "home": {
+                  "name": "carouselView",
+                  "items": "rows",
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var carousel = Assert.IsType<MauiReactor.CarouselView>(Forge.Render(document, "home", Data("""
+            { "rows": [ { "title": "One" }, { "title": "Two" } ] }
+            """)));
+        var items = ((MauiReactor.IItemsView)carousel).ItemsSource;
+        Assert.NotNull(items);
+        var rows = items.Cast<MauiReactor.VisualNode>().ToArray();
+        Assert.Equal(2, rows.Length);
+        Assert.Equal("One", Assigned(rows[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Two", Assigned(rows[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_does_not_let_a_template_replace_a_border()
+    {
+        Forge.ClearComponents();
+        Forge.Component("mark", (_, _) => new MauiReactor.Label().Text("replaced"));
+        var document = Forge.Parse("""
+            {
+              "version": "border-template",
+              "components": { "border": { "name": "mark" } },
+              "screens": {
+                "home": {
+                  "name": "border",
+                  "children": [ { "name": "mark" } ]
+                }
+              }
+            }
+            """);
+
+        var border = Assert.IsType<MauiReactor.Border>(Forge.Render(document, "home", Data("{}")));
+        var child = Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(border)));
+        Assert.Equal("replaced", Assigned(child, Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    private static string Document(string name) => $$"""
+        {
+          "version": "primitive-{{name}}",
+          "screens": {
+            "home": {
+              "name": "{{name}}",
+              "value": { "lit": "Sample" },
+              "properties": { "backgroundColor": "#FFFFFF" },
+              "children": [ { "name": "label", "value": { "lit": "Child" } } ]
+            }
+          }
+        }
+        """;
+
+    private static JsonNode Data(string json) =>
+        JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
+
+    private static object? Assigned(MauiReactor.VisualNode node, BindableProperty property)
+    {
+        var bag = Bag(node);
+        return bag.Contains(property) ? bag[property] : null;
+    }
+
+    private static IDictionary Bag(MauiReactor.VisualNode node)
+    {
+        var field = typeof(MauiReactor.VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(node) as IDictionary
+            ?? throw new InvalidOperationException("MauiReactor did not keep the property bag.");
+    }
+
+    private static MauiReactor.VisualNode[] Nodes(MauiReactor.VisualNode node)
+    {
+        var value = ChildField(node.GetType())?.GetValue(node);
+        return value is System.Collections.IEnumerable items
+            ? [.. items.Cast<MauiReactor.VisualNode>()]
+            : throw new InvalidOperationException("MauiReactor did not keep the child list.");
+    }
+
+    private static FieldInfo? ChildField(Type? type)
+    {
+        while (type is not null)
+        {
+            var field = type.GetField("_internalChildren", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (field is not null)
+            {
+                return field;
+            }
+
+            type = type.BaseType;
+        }
+
+        return null;
+    }
+}
