@@ -36,9 +36,6 @@ static class ComponentCatalog
         "progressBar",
         "boxView",
         "activityIndicator",
-        "graphicsView",
         "indicatorView",
-        "webView",
-        "hybridWebView",
     ];
 }

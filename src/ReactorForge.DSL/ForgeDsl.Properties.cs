@@ -124,10 +124,6 @@ public static partial class ForgeDsl
 
     public static ComponentNode Date(this ComponentNode component, Expr value) => SetProperty(component, "date", value);
 
-    public static ComponentNode DefaultFile(this ComponentNode component, string value) => SetText(component, "defaultFile", value);
-
-    public static ComponentNode DefaultFile(this ComponentNode component, Expr value) => SetProperty(component, "defaultFile", value);
-
     public static ComponentNode Direction(this ComponentNode component, string value) => SetText(component, "direction", value);
 
     public static ComponentNode Direction(this ComponentNode component, Expr value) => SetProperty(component, "direction", value);
@@ -223,10 +219,6 @@ public static partial class ForgeDsl
     public static ComponentNode HorizontalTextAlignment(this ComponentNode component, string value) => SetText(component, "horizontalTextAlignment", value);
 
     public static ComponentNode HorizontalTextAlignment(this ComponentNode component, Expr value) => SetProperty(component, "horizontalTextAlignment", value);
-
-    public static ComponentNode HybridRoot(this ComponentNode component, string value) => SetText(component, "hybridRoot", value);
-
-    public static ComponentNode HybridRoot(this ComponentNode component, Expr value) => SetProperty(component, "hybridRoot", value);
 
     public static ComponentNode IconImageSource(this ComponentNode component, string value) => SetText(component, "iconImageSource", value);
 
@@ -633,10 +625,6 @@ public static partial class ForgeDsl
     public static ComponentNode TranslationY(this ComponentNode component, double value) => SetNumber(component, "translationY", value);
 
     public static ComponentNode TranslationY(this ComponentNode component, Expr value) => SetProperty(component, "translationY", value);
-
-    public static ComponentNode UserAgent(this ComponentNode component, string value) => SetText(component, "userAgent", value);
-
-    public static ComponentNode UserAgent(this ComponentNode component, Expr value) => SetProperty(component, "userAgent", value);
 
     public static ComponentNode VCenter(this ComponentNode component) => SetText(component, "verticalOptions", "Center");
 
