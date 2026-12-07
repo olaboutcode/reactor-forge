@@ -48,11 +48,11 @@ public static class GetForgeEndpoint
         routes.MapGet("/components/{name}", Handle).WithName("GetComponent");
     }
 
-    private static IResult Handle(string? name)
+    private static IResult Handle(string? name, HttpRequest request)
     {
         return string.IsNullOrEmpty(name) || !Names.Contains(name)
             ? Results.NotFound()
-            : Results.Ok(GetForgeResponse.From(Show(name, Node(name))));
+            : Results.Ok(GetForgeResponse.From(Show(name, Node(name, $"{request.Scheme}://{request.Host}"))));
     }
 
     private static ForgeDocument Show(string name, ComponentNode root) =>
@@ -102,7 +102,7 @@ public static class GetForgeEndpoint
             .Padding(16)
             .BackgroundColor(Paper);
 
-    private static ComponentNode Node(string name)
+    private static ComponentNode Node(string name, string origin)
     {
         return name switch
         {
@@ -151,11 +151,11 @@ public static class GetForgeEndpoint
                         .Padding(24))
                 .HeightRequest(120)
                 .BackgroundColor(Paper),
-            _ => Frame(name),
+            _ => Frame(name, origin),
         };
     }
 
-    private static ComponentNode Frame(string name)
+    private static ComponentNode Frame(string name, string origin)
     {
         return name switch
         {
@@ -199,18 +199,18 @@ public static class GetForgeEndpoint
                 .HeightRequest(280),
             "collectionView" => ForgeDsl.CollectionView("rows", Row()).HeightRequest(280).BackgroundColor(Paper),
             "carouselView" => ForgeDsl.CarouselView("rows", Row()).HeightRequest(88).BackgroundColor(Paper),
-            _ => Content(name),
+            _ => Content(name, origin),
         };
     }
 
-    private static ComponentNode Content(string name)
+    private static ComponentNode Content(string name, string origin)
     {
         return name switch
         {
             "label" => ForgeDsl.Label(ForgeDsl.Lit("label")).FontSize(22).Margin(24),
             "button" => ForgeDsl.Button(ForgeDsl.Lit("button")).TextColor("#FFFFFF").BackgroundColor(Primary).Margin(24, 8).MinimumHeightRequest(44),
-            "image" => ForgeDsl.Image(ForgeDsl.Lit("")).HeightRequest(120).WidthRequest(120).BackgroundColor(Primary).Margin(24),
-            "imageButton" => ForgeDsl.ImageButton(ForgeDsl.Lit("")).HeightRequest(44).BackgroundColor(Primary).Margin(24),
+            "image" => ForgeDsl.Image(ForgeDsl.Lit(origin + "/images/gallery_flower.jpg")).Aspect("AspectFit").HeightRequest(160).WidthRequest(160).Margin(24),
+            "imageButton" => ForgeDsl.ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg")).Aspect("AspectFit").HeightRequest(88).WidthRequest(88).Margin(24),
             "entry" => ForgeDsl.Entry(ForgeDsl.Lit("entry")).Placeholder("entry").Margin(24),
             "editor" => ForgeDsl.Editor(ForgeDsl.Lit("editor")).HeightRequest(120).Margin(24),
             "searchBar" => ForgeDsl.SearchBar(ForgeDsl.Lit("search")).Placeholder("searchBar").Margin(24),
