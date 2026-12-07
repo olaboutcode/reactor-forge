@@ -23,7 +23,12 @@ static class Badge
         IReadOnlyDictionary<string, JsonNode?> properties)
     {
         var tag = value is JsonValue text && text.TryGetValue<string>(out var title) ? title : "";
-        var card = Component.Border(Content(tag, children, properties))
+        var card = Component
+            .Border(
+                Content(
+                    tag,
+                    children,
+                    properties))
             .BackgroundColor(Colors.White)
             .Stroke(Color.FromArgb("#E1E1E1"))
             .StrokeThickness(1)
@@ -83,11 +88,25 @@ static class Badge
         {
             Component.HStack(
                 MarkOf(Flag(properties, "featured")),
-                Component.Label(tag).FontSize(16).TextColor(Ink).VCenter(),
-                Component.Label(Count(properties).ToString("0", CultureInfo.InvariantCulture)).FontSize(12).TextColor(Muted).VCenter())
+                Component
+                    .Label(tag)
+                    .FontSize(16)
+                    .TextColor(Ink)
+                    .VCenter(),
+                Component
+                    .Label(Count(properties).ToString("0", CultureInfo.InvariantCulture))
+                    .FontSize(12)
+                    .TextColor(Muted)
+                    .VCenter())
                 .Spacing(8),
-            Component.Label(Text(properties, "caption")).FontSize(14).TextColor(Ink),
-            Component.Label(Text(properties, "note")).FontSize(12).TextColor(Muted),
+            Component
+                .Label(Text(properties, "caption"))
+                .FontSize(14)
+                .TextColor(Ink),
+            Component
+                .Label(Text(properties, "note"))
+                .FontSize(12)
+                .TextColor(Muted),
         };
         for (var index = 0; index < children.Count; index++)
         {
@@ -100,8 +119,19 @@ static class Badge
     private static MauiReactor.BoxView MarkOf(bool featured)
     {
         return featured
-            ? Component.BoxView().Color(Mark).Width(8).Height(8).CornerRadius(4).VCenter()
-            : Component.BoxView().Color(Colors.Transparent).Width(8).Height(8).VCenter();
+            ? Component
+                .BoxView()
+                .Color(Mark)
+                .Width(8)
+                .Height(8)
+                .CornerRadius(4)
+                .VCenter()
+            : Component
+                .BoxView()
+                .Color(Colors.Transparent)
+                .Width(8)
+                .Height(8)
+                .VCenter();
     }
 
     private static bool Flag(IReadOnlyDictionary<string, JsonNode?> properties, string name)
@@ -135,7 +165,11 @@ static class Badge
     {
         return !properties.TryGetValue(name, out var node) || node is not JsonObject sides
             ? new Thickness(0)
-            : new Thickness(Side(sides, "left"), Side(sides, "top"), Side(sides, "right"), Side(sides, "bottom"));
+            : new Thickness(
+                Side(sides, "left"),
+                Side(sides, "top"),
+                Side(sides, "right"),
+                Side(sides, "bottom"));
     }
 
     private static double Side(JsonObject sides, string name) => sides[name] is JsonValue value && value.TryGetValue<double>(out var number) ? number : 0;

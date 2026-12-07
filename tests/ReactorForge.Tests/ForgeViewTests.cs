@@ -3,7 +3,6 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using MauiReactor.Internals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace ReactorForge.Tests;
 

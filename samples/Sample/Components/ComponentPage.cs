@@ -46,7 +46,10 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 
     private void Accept(string? title)
     {
-        if (string.Equals(_title, title, StringComparison.Ordinal))
+        if (string.Equals(
+            _title,
+            title,
+            StringComparison.Ordinal))
         {
             return;
         }
