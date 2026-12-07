@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace ReactorForge;
 
 /// <summary>
-/// Fetches a UI document and renders one screen.
+/// Fetches a UI document and renders one page.
 /// It does not keep the document, the data, or the phase.
 /// <see cref="Render"/> uses structure JSON the caller already has.
 /// <see cref="Load"/> fetches that structure from a URL.
@@ -16,8 +16,8 @@ public interface IForgeService
 {
     /// <summary>
     /// Renders <paramref name="structure"/> against <paramref name="data"/>.
-    /// <paramref name="screen"/> selects a screen.
-    /// When it is omitted and the document has one screen, that screen is used.
+    /// <paramref name="page"/> selects a page.
+    /// When it is omitted and the document has one page, that page is used.
     /// A tap calls <paramref name="onTap"/>. A url is resolved against <paramref name="documentUrl"/> first.
     /// A missing handler throws <see cref="InvalidOperationException"/> when the tap runs.
     /// </summary>
@@ -25,7 +25,7 @@ public interface IForgeService
     ForgePhase Render(
         string structure,
         JsonNode data,
-        string? screen = null,
+        string? page = null,
         string? documentUrl = null,
         System.Action<ForgeTap>? onTap = null);
 #pragma warning restore CA1716
@@ -39,7 +39,7 @@ public interface IForgeService
     Task<ForgePhase> Load(
         string url,
         JsonNode? data = null,
-        string? screen = null,
+        string? page = null,
         System.Action<ForgeTap>? onTap = null,
         CancellationToken cancellation = default);
 }

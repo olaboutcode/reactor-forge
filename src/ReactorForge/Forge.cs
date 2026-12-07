@@ -5,12 +5,12 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>
-/// Parses a document payload and renders a screen.
-/// Every catalog primitive is already registered, from <c>page</c> and <c>label</c> through <c>hybridWebView</c>.
+/// Parses a document payload and renders a page.
+/// Every catalog primitive is already registered, from <c>vStack</c> and <c>label</c> through <c>hybridWebView</c>.
 /// <see cref="Component"/> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
-/// A tap calls the handler passed to <c>Render</c> with one intent: open a url, show a screen, or go back.
+/// A tap calls the handler passed to <c>Render</c> with one intent: open a url, show a page, or go back.
 /// A missing handler throws when the tap runs.
 /// A popup action is not invoked.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
@@ -46,7 +46,11 @@ public static class Forge
         }
 
         RequireNamed(document.Components);
-        RequireNamed(document.Screens);
+        RequireNamed(document.Pages);
+        if (document.Pages.Count == 0)
+        {
+            throw new FormatException("A Reactor.Forge document needs a page.");
+        }
         var lowered = Lower(document);
         Documents[version] = lowered;
         return lowered;
@@ -84,7 +88,7 @@ public static class Forge
         return document with
         {
             Components = Lower(document.Components),
-            Screens = Lower(document.Screens),
+            Pages = Lower(document.Pages),
         };
     }
 
@@ -220,40 +224,40 @@ public static class Forge
     }
 
     /// <summary>
-    /// Renders <paramref name="screen"/> from <paramref name="document"/> against <paramref name="data"/>.
+    /// Renders <paramref name="page"/> from <paramref name="document"/> against <paramref name="data"/>.
     /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
     /// A registered name is not replaced by a template. <c>items</c> repeats one prototype per element.
     /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
-    /// A <c>page</c>, <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts, other than <c>page</c>, sit in a <c>vStack</c>. Several children of a <c>page</c> sit in a grid, and a collection or a scroll view takes the remaining height.
+    /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
     /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
-    /// A <c>page</c> root returns its body. One child is that child. Several children sit in a grid, and a collection or a scroll view takes the remaining height. The result is not a content page. Properties set on that root, including the title, stay on the node for the host to apply.
-    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a screen, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A presentation of <c>push</c> or <c>sheet</c> is passed through. Forge does not choose the transition.
-    /// A url, a screen, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
+    /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
+    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A presentation of <c>push</c> or <c>sheet</c> is passed through. Forge does not choose the transition.
+    /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
     public static VisualNode? Render(
         ForgeDocument document,
-        string screen,
+        string? page,
         JsonNode data,
         ScreenState? state = null,
         string? documentUrl = null,
         System.Action<ForgeTap>? onTap = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentException.ThrowIfNullOrEmpty(screen);
         ArgumentNullException.ThrowIfNull(data);
-        if (!document.Screens.TryGetValue(screen, out var root))
+        var name = PageName(document, page);
+        if (!document.Pages.TryGetValue(name, out var root))
         {
-            throw new InvalidOperationException($"No screen is named '{screen}'.");
+            throw new InvalidOperationException($"No page is named '{name}'.");
         }
 
-        var bag = state ?? ScreenState.From(document, screen);
+        var bag = state ?? ScreenState.From(document, name);
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
         var link = new Navigation.Link(documentUrl, onTap);
@@ -261,18 +265,18 @@ public static class Forge
     }
 
     /// <summary>
-    /// Evaluates a <c>set</c> command into <paramref name="state"/> and renders <paramref name="screen"/> again.
+    /// Evaluates a <c>set</c> command into <paramref name="state"/> and renders <paramref name="page"/> again.
     /// The document is not changed.
     /// </summary>
     public static VisualNode? Apply(
         ForgeDocument document,
-        string screen,
+        string page,
         JsonNode data,
         ScreenState state,
         ReactorForge.DSL.Command command)
     {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentException.ThrowIfNullOrEmpty(screen);
+        ArgumentException.ThrowIfNullOrEmpty(page);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(state);
         if (command is not Store store)
@@ -287,7 +291,29 @@ public static class Forge
             state.Write(assignment.Key, Evaluation.Run(formula, data, state));
         }
 
-        return Render(document, screen, data, state);
+        return Render(document, page, data, state);
+    }
+
+    internal static string PageName(ForgeDocument document, string? page)
+    {
+        if (!string.IsNullOrWhiteSpace(page))
+        {
+            return page;
+        }
+
+        if (document.Pages.Count != 1)
+        {
+            throw new InvalidOperationException(document.Pages.Count == 0
+                ? "The document has no page."
+                : "The document has more than one page.");
+        }
+
+        foreach (var name in document.Pages.Keys)
+        {
+            return name;
+        }
+
+        throw new InvalidOperationException("The document has no page.");
     }
 
     private static VisualNode? Render(
@@ -322,7 +348,7 @@ public static class Forge
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
         var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
-        if (node.Packed is Style packed && !packed.IsEmpty && !string.Equals(node.Name, "page", StringComparison.Ordinal))
+        if (node.Packed is Style packed && !packed.IsEmpty)
         {
             visual = visual.Apply(packed, scope, state);
         }

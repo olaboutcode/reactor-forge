@@ -7,7 +7,6 @@ internal static class Catalog
 {
     private static readonly (string Name, string Face)[] Primitives =
     [
-        ("page", "IContentPage"),
         ("vStack", "IVerticalStackLayout"),
         ("hStack", "IHorizontalStackLayout"),
         ("grid", "IGrid"),

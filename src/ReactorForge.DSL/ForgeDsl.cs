@@ -30,11 +30,16 @@ public static partial class ForgeDsl
         return Add(document, document.Components, name, template, static (document, components) => document with { Components = components });
     }
 
-    public static ForgeDocument Screen(this ForgeDocument document, string name, ComponentNode screen)
+    /// <summary>
+    /// Stores <paramref name="body"/> as the page named <paramref name="name"/>.
+    /// <paramref name="title"/> is the title the host applies to its own page.
+    /// </summary>
+    public static ForgeDocument Page(this ForgeDocument document, string name, ComponentNode body, string? title = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(screen);
-        return Add(document, document.Screens, name, screen, static (document, screens) => document with { Screens = screens });
+        ArgumentNullException.ThrowIfNull(body);
+        var node = string.IsNullOrWhiteSpace(title) ? body : body with { Title = title };
+        return Add(document, document.Pages, name, node, static (document, pages) => document with { Pages = pages });
     }
 
     private static ForgeDocument Add(
@@ -107,11 +112,11 @@ public static partial class ForgeDsl
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
-    /// <summary>Opens <paramref name="screen"/> in the current document. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
-    public static Command Navigate(string screen, string? presentation = null)
+    /// <summary>Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
+    public static Command Navigate(string page, string? presentation = null)
     {
-        ArgumentException.ThrowIfNullOrEmpty(screen);
-        return new Navigate(screen, Presentation: Shown(presentation));
+        ArgumentException.ThrowIfNullOrEmpty(page);
+        return new Navigate(page, Presentation: Shown(presentation));
     }
 
     /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>

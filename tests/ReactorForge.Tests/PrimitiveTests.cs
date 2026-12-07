@@ -10,7 +10,6 @@ public sealed class PrimitiveTests
 
     public static TheoryData<string, Type> Catalog { get; } = new()
     {
-        { "page", typeof(MauiReactor.Label) },
         { "vStack", typeof(MauiReactor.VStack) },
         { "hStack", typeof(MauiReactor.HStack) },
         { "grid", typeof(MauiReactor.Grid) },
@@ -58,37 +57,36 @@ public sealed class PrimitiveTests
         var node = Forge.Render(document, "home", Data("{}"));
 
         Assert.IsType(type, node);
-        if (name is "page")
-        {
-            return;
-        }
-
         Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(node, Microsoft.Maui.Controls.VisualElement.BackgroundColorProperty));
     }
 
     [Fact]
-    public void Render_returns_a_page_body_and_keeps_the_title()
+    public void Render_returns_the_named_page_and_its_title()
     {
         Forge.ClearComponents();
         using var client = new HttpClient();
         var phase = new ForgeService(client).Render("""
             {
               "version": "page-title",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
-                  "properties": { "title": "Home" },
-                  "children": [ { "name": "label", "value": { "lit": "Body" } } ]
+                  "name": "label",
+                  "title": "Home",
+                  "value": { "lit": "Body" }
+                },
+                "detail": {
+                  "name": "label",
+                  "title": "Detail",
+                  "value": { "lit": "More" }
                 }
               }
             }
-            """, Data("{}"));
+            """, Data("{}"), "home");
 
-        var rendered = phase is Rendered body ? body : throw new InvalidOperationException("Expected a rendered screen.");
-        Assert.IsType<MauiReactor.Label>(rendered.Node);
-        var host = new MauiReactor.ContentPage();
-        host.Apply(rendered.Page!);
-        Assert.Equal("Home", Assigned(host, Microsoft.Maui.Controls.Page.TitleProperty));
+        var rendered = phase is Rendered body ? body : throw new InvalidOperationException("Expected a rendered page.");
+        var label = Assert.IsType<MauiReactor.Label>(rendered.Node);
+        Assert.Equal("Body", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Home", rendered.Title);
     }
 
     [Fact]
@@ -98,7 +96,7 @@ public sealed class PrimitiveTests
         var document = Forge.Parse("""
             {
               "version": "primitive-values",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -141,7 +139,7 @@ public sealed class PrimitiveTests
         var document = Forge.Parse("""
             {
               "version": "grid-four",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "grid",
                   "children": [
@@ -185,7 +183,7 @@ public sealed class PrimitiveTests
         var document = Forge.Parse("""
             {
               "version": "border-two",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "border",
                   "children": [
@@ -209,7 +207,7 @@ public sealed class PrimitiveTests
         var document = Forge.Parse("""
             {
               "version": "carousel-rows",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "carouselView",
                   "items": "rows",
@@ -239,7 +237,7 @@ public sealed class PrimitiveTests
             {
               "version": "border-template",
               "components": { "border": { "name": "mark" } },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "border",
                   "children": [ { "name": "mark" } ]
@@ -256,7 +254,7 @@ public sealed class PrimitiveTests
     private static string Document(string name) => $$"""
         {
           "version": "primitive-{{name}}",
-          "screens": {
+          "pages": {
             "home": {
               "name": "{{name}}",
               "value": { "lit": "Sample" },

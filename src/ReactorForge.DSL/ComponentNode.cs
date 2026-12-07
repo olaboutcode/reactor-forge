@@ -8,6 +8,9 @@ public sealed record class ComponentNode
 {
     public required string Name { get; init; }
 
+    /// <summary>The title of a page. The host applies it to the page it already owns.</summary>
+    public string? Title { get; init; }
+
     public string? Id { get; init; }
 
     /// <summary>A path, or an expression. Stored and not evaluated.</summary>

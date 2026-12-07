@@ -18,19 +18,19 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "2026-12-04.1",
-              "screens": { "home": { "name": "page" } }
+              "pages": { "home": { "name": "label" } }
             }
             """);
 
         Assert.Equal("2026-12-04.1", document.Version);
         Assert.Empty(document.Components);
-        Assert.Equal("page", document.Screens["home"].Name);
+        Assert.Equal("label", document.Pages["home"].Name);
     }
 
     [Fact]
     public void Parse_rejects_a_document_without_a_version()
     {
-        var error = Assert.Throws<FormatException>(() => Forge.Parse("""{"screens":{}}"""));
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""{"pages":{}}"""));
 
         Assert.Contains("version", error.Message, StringComparison.Ordinal);
     }
@@ -39,7 +39,7 @@ public sealed class ForgeTests
     public void Parse_rejects_an_unnamed_document_entry()
     {
         var error = Assert.Throws<FormatException>(() => Forge.Parse("""
-            { "version": "1", "screens": { "home": {} } }
+            { "version": "1", "pages": { "home": {} } }
             """));
 
         Assert.Contains("named", error.Message, StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public sealed class ForgeTests
         const string payload = """
             {
               "version": "2026-12-05.1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "value": { "concat": [ { "path": "author.city" }, "!" ] },
@@ -73,9 +73,9 @@ public sealed class ForgeTests
         var second = Forge.Parse(payload);
 
         Assert.Same(first, second);
-        var screen = first.Screens["home"];
-        Assert.Same(screen.ValueFormula, second.Screens["home"].ValueFormula);
-        Assert.Same(screen.Packed, second.Screens["home"].Packed);
+        var screen = first.Pages["home"];
+        Assert.Same(screen.ValueFormula, second.Pages["home"].ValueFormula);
+        Assert.Same(screen.Packed, second.Pages["home"].Packed);
         var formula = screen.ValueFormula;
         Assert.NotNull(formula);
         Assert.Equal(Opcode.Concat, formula.Steps[^1].Code);
@@ -88,47 +88,47 @@ public sealed class ForgeTests
     public void Parse_reads_again_when_the_version_changes()
     {
         var first = Forge.Parse("""
-            { "version": "2026-12-05.2", "screens": { "home": { "name": "label" } } }
+            { "version": "2026-12-05.2", "pages": { "home": { "name": "label" } } }
             """);
         var second = Forge.Parse("""
-            { "version": "2026-12-05.3", "screens": { "home": { "name": "button" } } }
+            { "version": "2026-12-05.3", "pages": { "home": { "name": "button" } } }
             """);
         var again = Forge.Parse("""
-            { "version": "2026-12-05.2", "screens": { "home": { "name": "label" } } }
+            { "version": "2026-12-05.2", "pages": { "home": { "name": "label" } } }
             """);
 
         Assert.NotSame(first, second);
         Assert.Same(first, again);
-        Assert.Equal("label", again.Screens["home"].Name);
-        Assert.Equal("button", second.Screens["home"].Name);
+        Assert.Equal("label", again.Pages["home"].Name);
+        Assert.Equal("button", second.Pages["home"].Name);
     }
 
     [Fact]
     public void Parse_keeps_the_cached_document_when_a_later_payload_reuses_the_version()
     {
         var first = Forge.Parse("""
-            { "version": "2026-12-05.4", "screens": { "home": { "name": "label" } } }
+            { "version": "2026-12-05.4", "pages": { "home": { "name": "label" } } }
             """);
         var second = Forge.Parse("""
-            { "version": "2026-12-05.4", "screens": { "home": { "name": "button" } } }
+            { "version": "2026-12-05.4", "pages": { "home": { "name": "button" } } }
             """);
 
         Assert.Same(first, second);
-        Assert.Equal("label", second.Screens["home"].Name);
+        Assert.Equal("label", second.Pages["home"].Name);
     }
 
     [Fact]
     public void Parse_does_not_cache_a_rejected_document()
     {
         Assert.Throws<FormatException>(() => Forge.Parse("""
-            { "version": "2026-12-05.5", "screens": { "home": {} } }
+            { "version": "2026-12-05.5", "pages": { "home": {} } }
             """));
 
         var document = Forge.Parse("""
-            { "version": "2026-12-05.5", "screens": { "home": { "name": "label" } } }
+            { "version": "2026-12-05.5", "pages": { "home": { "name": "label" } } }
             """);
 
-        Assert.Equal("label", document.Screens["home"].Name);
+        Assert.Equal("label", document.Pages["home"].Name);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class ForgeTests
         const string payload = """
             {
               "version": "2026-12-05.6",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "value": "state.title",
@@ -164,7 +164,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "prayers",
@@ -174,7 +174,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var home = document.Screens["home"];
+        var home = document.Pages["home"];
         Assert.Equal("prayers", home.Items?.Key);
         Assert.Equal("prayers", home.Items?.Segments[0]);
         Assert.Equal(1, home.Items?.Segments.Length);
@@ -203,7 +203,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "lit-caption",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -227,7 +227,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "value": { "concat": ["Hello", " ", "there"] },
@@ -237,7 +237,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var home = document.Screens["home"];
+        var home = document.Pages["home"];
         Assert.Equal("label", home.Name);
         var value = home.ValueFormula;
         Assert.NotNull(value);
@@ -258,7 +258,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "value": { "concat": [ { "path": "author.city" }, ", ", { "path": "author.country" } ] },
@@ -268,7 +268,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var home = document.Screens["home"];
+        var home = document.Pages["home"];
         var value = home.ValueFormula;
         Assert.NotNull(value);
         Assert.Equal(4, value.Steps.Length);
@@ -294,17 +294,17 @@ public sealed class ForgeTests
     public void Render_invokes_the_factory_for_the_component_name()
     {
         VisualNode? rendered = null;
-        Forge.Component("page", (_, children) =>
+        Forge.Component("mark", (_, children) =>
         {
-            rendered = new ProbeNode("page", children.Count);
+            rendered = new ProbeNode("mark", children.Count);
             return rendered;
         });
 
-        var result = Forge.Render(Home("page"), "home", Data("{}"));
+        var result = Forge.Render(Home("mark"), "home", Data("{}"));
 
         Assert.Same(rendered, result);
         var probe = Assert.IsType<ProbeNode>(result);
-        Assert.Equal("page", probe.ComponentName);
+        Assert.Equal("mark", probe.ComponentName);
         Assert.Equal(0, probe.ChildCount);
     }
 
@@ -343,18 +343,18 @@ public sealed class ForgeTests
             labelValue = value;
             return new ProbeNode("label", 0);
         });
-        Forge.Component("page", (_, children) =>
+        Forge.Component("column", (_, children) =>
         {
             pageChildren = children;
-            return new ProbeNode("page", children.Count);
+            return new ProbeNode("column", children.Count);
         });
 
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "column",
                   "children": [
                     {
                       "name": "label",
@@ -392,14 +392,14 @@ public sealed class ForgeTests
             stacks++;
             return new ProbeNode("vStack", children.Count);
         });
-        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+        Forge.Component("column", (_, children) => new ProbeNode("column", children.Count));
 
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "column",
                   "children": [
                     {
                       "name": "vStack",
@@ -442,7 +442,7 @@ public sealed class ForgeTests
             card = new ProbeNode("vStack", children.Count);
             return card;
         });
-        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
+        Forge.Component("column", (_, children) => new ProbeNode("column", children.Count));
 
         var document = Forge.Parse("""
             {
@@ -456,9 +456,9 @@ public sealed class ForgeTests
                   ]
                 }
               },
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "column",
                   "children": [ { "name": "prayer-card" } ]
                 }
               }
@@ -485,8 +485,6 @@ public sealed class ForgeTests
             seen = value?.GetValue<string>() ?? "";
             return new ProbeNode("label", 0);
         });
-        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
-
         var document = Forge.Parse("""
             {
               "version": "1",
@@ -496,11 +494,8 @@ public sealed class ForgeTests
                   "children": [ { "name": "label", "value": "other" } ]
                 }
               },
-              "screens": {
-                "home": {
-                  "name": "page",
-                  "children": [ { "name": "label", "value": "title" } ]
-                }
+              "pages": {
+                "home": { "name": "label", "value": "title" }
               }
             }
             """);
@@ -513,12 +508,11 @@ public sealed class ForgeTests
     [Fact]
     public void Render_rejects_a_template_that_expands_itself()
     {
-        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
         var document = Forge.Parse("""
             {
               "version": "1",
               "components": { "prayer-card": { "name": "prayer-card" } },
-              "screens": { "home": { "name": "page", "children": [ { "name": "prayer-card" } ] } }
+              "pages": { "home": { "name": "vStack", "children": [ { "name": "prayer-card" } ] } }
             }
             """);
 
@@ -541,7 +535,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -574,7 +568,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -599,14 +593,12 @@ public sealed class ForgeTests
             values.Add(Text(value));
             return new ProbeNode("label", 0);
         });
-        Forge.Component("page", (_, children) => new ProbeNode("page", children.Count));
-
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "vStack",
                   "state": { "expanded": false },
                   "actions": [
                     { "source": "tap", "set": { "expanded": { "not": { "path": "state.expanded" } } } }
@@ -619,7 +611,7 @@ public sealed class ForgeTests
               }
             }
             """);
-        var screen = document.Screens["home"];
+        var screen = document.Pages["home"];
         Assert.Equal("expanded", Assert.Single(screen.Children[0].ValueFormula!.StateReads));
         Assert.Empty(screen.Children[1].ValueFormula!.StateReads);
         var store = screen.Actions[0].Command is Store set
@@ -648,7 +640,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "state": { "title": "From state" },
@@ -690,7 +682,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -745,7 +737,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -780,7 +772,7 @@ public sealed class ForgeTests
         var error = Assert.Throws<FormatException>(() => Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "properties": { "notAProperty": "#FFFFFF" }
@@ -798,7 +790,7 @@ public sealed class ForgeTests
         var error = Assert.Throws<FormatException>(() => Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "boxView",
                   "properties": { "fontSize": 22 }
@@ -817,7 +809,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "properties": {
@@ -832,7 +824,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var style = Style.For(document.Screens["home"]);
+        var style = Style.For(document.Pages["home"]);
         Assert.Empty(style.Formulas);
         Assert.All(style.Slots, slot => Assert.False(slot.Expression));
         var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("{}")));
@@ -858,7 +850,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -876,9 +868,9 @@ public sealed class ForgeTests
             }
             """);
 
-        var style = Style.For(document.Screens["home"].Children[0]);
+        var style = Style.For(document.Pages["home"].Children[0]);
         var slots = style.Slots;
-        Assert.Same(style, Style.For(document.Screens["home"].Children[0]));
+        Assert.Same(style, Style.For(document.Pages["home"].Children[0]));
         var color = Assert.Single(style.Slots, slot => slot.Kind == ValueKind.Color);
         var size = Assert.Single(style.Slots, slot => slot.Kind == ValueKind.Double);
         Assert.True(color.Expression);
@@ -894,8 +886,8 @@ public sealed class ForgeTests
             }
             """));
 
-        Assert.Same(style, Style.For(document.Screens["home"].Children[0]));
-        Assert.Same(slots, Style.For(document.Screens["home"].Children[0]).Slots);
+        Assert.Same(style, Style.For(document.Pages["home"].Children[0]));
+        Assert.Same(slots, Style.For(document.Pages["home"].Children[0]).Slots);
         Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(labels[0], VisualElement.BackgroundColorProperty));
         Assert.Equal(Color.FromArgb("#000000"), Assigned(labels[1], VisualElement.BackgroundColorProperty));
         Assert.Equal(14d, Assigned(labels[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
@@ -908,7 +900,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "properties": { "fontSize": { "add": [20, 2] } }
@@ -917,7 +909,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var style = Style.For(document.Screens["home"]);
+        var style = Style.For(document.Pages["home"]);
         var slot = Assert.Single(style.Slots);
         Assert.Equal(ValueKind.Double, slot.Kind);
         Assert.False(slot.Expression);
@@ -932,7 +924,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "boxView",
                   "properties": { "cornerRadius": 12 }
@@ -941,7 +933,7 @@ public sealed class ForgeTests
             }
             """);
 
-        var style = Style.For(document.Screens["home"]);
+        var style = Style.For(document.Pages["home"]);
         var slot = Assert.Single(style.Slots);
         Assert.Equal(ValueKind.Radius, slot.Kind);
         Assert.False(slot.Expression);
@@ -958,36 +950,30 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
-                  "properties": { "padding": 4 },
+                  "name": "vStack",
+                  "properties": { "spacing": 12, "padding": 8 },
                   "children": [
+                    { "name": "mark" },
                     {
-                      "name": "vStack",
-                      "properties": { "spacing": 12, "padding": 8 },
+                      "name": "hStack",
+                      "children": [ { "name": "mark" }, { "name": "mark" } ]
+                    },
+                    {
+                      "name": "grid",
                       "children": [
-                        { "name": "mark" },
                         {
-                          "name": "hStack",
-                          "children": [ { "name": "mark" }, { "name": "mark" } ]
-                        },
-                        {
-                          "name": "grid",
-                          "children": [
-                            {
-                              "name": "vStack",
-                              "properties": { "gridRow": 1 },
-                              "children": [ { "name": "mark" } ]
-                            }
-                          ]
-                        },
-                        {
-                          "name": "scrollView",
-                          "properties": { "padding": 2 },
+                          "name": "vStack",
+                          "properties": { "gridRow": 1 },
                           "children": [ { "name": "mark" } ]
                         }
                       ]
+                    },
+                    {
+                      "name": "scrollView",
+                      "properties": { "padding": 2 },
+                      "children": [ { "name": "mark" } ]
                     }
                   ]
                 }
@@ -996,8 +982,6 @@ public sealed class ForgeTests
             """);
 
         var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
-        var host = new MauiReactor.ContentPage().Apply(Style.For(document.Screens["home"]));
-        Assert.Equal(new Microsoft.Maui.Thickness(4), Assigned(host, Microsoft.Maui.Controls.Page.PaddingProperty));
         Assert.Equal(12d, Assigned(stack, Microsoft.Maui.Controls.StackBase.SpacingProperty));
         Assert.Equal(new Microsoft.Maui.Thickness(8), Assigned(stack, Microsoft.Maui.Controls.Layout.PaddingProperty));
         var stacked = Nodes(stack);
@@ -1022,7 +1006,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [ { "name": "vStack" } ]
@@ -1045,7 +1029,7 @@ public sealed class ForgeTests
             {
               "version": "1",
               "components": { "vStack": { "name": "mark" } },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [ { "name": "mark" } ]
@@ -1065,9 +1049,9 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "vStack",
                   "children": [
                     { "name": "label", "value": "caption", "properties": { "fontSize": 22 } },
                     { "name": "button", "value": "action" },
@@ -1086,7 +1070,7 @@ public sealed class ForgeTests
         var data = Data("""{ "caption": "One", "action": "Go", "cover": "cover.png", "draft": { "title": "Hello" } }""");
         var state = ScreenState.From(document, "home");
 
-        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var grid = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
         var children = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(children[0]);
         var button = Assert.IsType<MauiReactor.Button>(children[1]);
@@ -1100,41 +1084,6 @@ public sealed class ForgeTests
         Assert.Equal("Name", Assigned(entry, Microsoft.Maui.Controls.InputView.PlaceholderProperty));
         Assert.Equal("Hello", Text(state.Read("title")));
         Assert.Equal("Hello", data["draft"]!["title"]!.GetValue<string>());
-        Assert.Equal("Auto,Auto,Auto,Auto", ((MauiReactor.IGrid)grid).RowDefinitions);
-    }
-
-    [Fact]
-    public void Render_gives_a_collection_on_a_page_the_remaining_height()
-    {
-        Forge.ClearComponents();
-        var document = Forge.Parse("""
-            {
-              "version": "page-collection",
-              "screens": {
-                "home": {
-                  "name": "page",
-                  "children": [
-                    { "name": "button", "value": "action" },
-                    {
-                      "name": "collectionView",
-                      "items": "rows",
-                      "children": [ { "name": "label", "value": "title" } ]
-                    }
-                  ]
-                }
-              }
-            }
-            """);
-
-        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""
-            { "action": "Layout", "rows": [ { "title": "One" } ] }
-            """)));
-        Assert.Equal("Auto,*", ((MauiReactor.IGrid)grid).RowDefinitions);
-        var children = Nodes(grid);
-        Assert.Equal("Layout", Assigned(Assert.IsType<MauiReactor.Button>(children[0]), Microsoft.Maui.Controls.Button.TextProperty));
-        var list = Assert.IsType<MauiReactor.CollectionView>(children[1]);
-        Assert.Equal(1, Assigned(list, Microsoft.Maui.Controls.Grid.RowProperty));
-        Assert.Equal("One", Assigned(Assert.Single(Repeated(list)), Microsoft.Maui.Controls.Label.TextProperty));
     }
 
     [Fact]
@@ -1144,7 +1093,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": { "name": "entry", "id": "title", "value": "draft.title" }
               }
             }
@@ -1165,7 +1114,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": { "home": { "name": "entry", "value": "caption" } }
+              "pages": { "home": { "name": "entry", "value": "caption" } }
             }
             """);
         var state = ScreenState.From(document, "home");
@@ -1184,9 +1133,9 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "vStack",
                   "children": [
                     { "name": "label", "value": "caption" },
                     { "name": "entry", "id": "title", "value": "state.title" }
@@ -1196,7 +1145,7 @@ public sealed class ForgeTests
             }
             """);
         var state = ScreenState.From(document, "home");
-        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
+        var grid = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "caption": "One" }"""), state));
         var laid = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(laid[0]);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[1]);
@@ -1217,9 +1166,9 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "vStack",
                   "children": [
                     { "name": "label", "value": "state.title" },
                     { "name": "entry", "id": "title", "value": "draft.title" }
@@ -1230,7 +1179,7 @@ public sealed class ForgeTests
             """);
         var data = Data("""{ "draft": { "title": "Hello" } }""");
         var state = ScreenState.From(document, "home");
-        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var grid = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
         var laid = Nodes(grid);
         var label = Assert.IsType<MauiReactor.Label>(laid[0]);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[1]);
@@ -1242,7 +1191,7 @@ public sealed class ForgeTests
 
         Assert.True(host.AskedToRender());
         Assert.Equal("Next", Text(state.Read("title")));
-        var again = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", data, state));
+        var again = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
         var laidAgain = Nodes(again);
         Assert.Equal("Next", Assigned(laidAgain[0], Microsoft.Maui.Controls.Label.TextProperty));
         Assert.Equal("Next", Assigned(laidAgain[1], Microsoft.Maui.Controls.InputView.TextProperty));
@@ -1258,9 +1207,9 @@ public sealed class ForgeTests
               "components": {
                 "card": { "name": "label", "value": "state.title" }
               },
-              "screens": {
+              "pages": {
                 "home": {
-                  "name": "page",
+                  "name": "vStack",
                   "children": [
                     { "name": "entry", "id": "title", "value": "draft.title" },
                     { "name": "card" }
@@ -1270,7 +1219,7 @@ public sealed class ForgeTests
             }
             """);
         var state = ScreenState.From(document, "home");
-        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
+        var grid = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "draft": { "title": "Hello" } }"""), state));
         var laid = Nodes(grid);
         var entry = Assert.IsType<MauiReactor.Entry>(laid[0]);
         var host = new Host();
@@ -1290,7 +1239,7 @@ public sealed class ForgeTests
             {
               "version": "1",
               "components": { "label": { "name": "mark" } },
-              "screens": { "home": { "name": "label", "value": "caption" } }
+              "pages": { "home": { "name": "label", "value": "caption" } }
             }
             """);
 
@@ -1307,7 +1256,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": { "home": { "name": "entry", "id": "title", "value": "draft.title" } }
+              "pages": { "home": { "name": "entry", "id": "title", "value": "draft.title" } }
             }
             """);
         var state = ScreenState.From(document, "home");
@@ -1325,7 +1274,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1357,7 +1306,7 @@ public sealed class ForgeTests
             {
               "version": "1",
               "components": { "collectionView": { "name": "mark" } },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1382,7 +1331,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1410,11 +1359,11 @@ public sealed class ForgeTests
               "components": {
                 "card": {
                   "name": "vStack",
-                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ],
+                  "actions": [ { "source": "tap", "navigate": { "page": "detail" } } ],
                   "children": [ { "name": "label", "value": "title" } ]
                 }
               },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1430,8 +1379,8 @@ public sealed class ForgeTests
         ScreenState? seen = null;
         var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state, onTap: tap =>
         {
-            var shown = ScreenOf(tap);
-            screen = shown.Screen;
+            var shown = PageOf(tap);
+            screen = shown.Page;
             item = shown.Row;
             seen = shown.State;
         }));
@@ -1450,11 +1399,11 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "value": "title",
-                  "actions": [ { "navigate": { "screen": "detail" } } ]
+                  "actions": [ { "navigate": { "page": "detail" } } ]
                 }
               }
             }
@@ -1464,7 +1413,7 @@ public sealed class ForgeTests
         JsonNode? item = null;
         Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", data, state, onTap: tap =>
         {
-            item = ScreenOf(tap).Row;
+            item = PageOf(tap).Row;
         })));
 
         Assert.Same(data, item);
@@ -1477,11 +1426,11 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "button",
                   "value": "action",
-                  "actions": [ { "source": "tap", "navigate": { "screen": "player" } } ]
+                  "actions": [ { "source": "tap", "navigate": { "page": "player" } } ]
                 }
               }
             }
@@ -1490,7 +1439,7 @@ public sealed class ForgeTests
         string? screen = null;
         Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state, onTap: tap =>
         {
-            screen = ScreenOf(tap).Screen;
+            screen = PageOf(tap).Page;
         })));
 
         Assert.Equal("player", screen);
@@ -1503,12 +1452,12 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "button",
                   "value": "action",
                   "actions": [
-                    { "source": "tap", "navigate": { "screen": "player" } },
+                    { "source": "tap", "navigate": { "page": "player" } },
                     { "source": "submit", "form": "draft" }
                   ]
                 }
@@ -1521,7 +1470,7 @@ public sealed class ForgeTests
         Forge.Submit((name, _, _, _) => form = name);
         Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "action": "Open" }"""), state, onTap: tap =>
         {
-            screen = ScreenOf(tap).Screen;
+            screen = PageOf(tap).Page;
         })));
 
         Assert.Equal("player", screen);
@@ -1536,10 +1485,10 @@ public sealed class ForgeTests
             {
               "version": "1",
               "components": { "card": { "name": "label", "value": "title" } },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "card",
-                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ]
+                  "actions": [ { "source": "tap", "navigate": { "page": "detail" } } ]
                 }
               }
             }
@@ -1548,7 +1497,7 @@ public sealed class ForgeTests
         string? screen = null;
         Tap(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state, onTap: tap =>
         {
-            screen = ScreenOf(tap).Screen;
+            screen = PageOf(tap).Page;
         })));
 
         Assert.Equal("detail", screen);
@@ -1561,7 +1510,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1595,10 +1544,10 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
-                  "actions": [ { "source": "tap", "navigate": { "screen": "detail" } } ]
+                  "actions": [ { "source": "tap", "navigate": { "page": "detail" } } ]
                 }
               }
             }
@@ -1617,7 +1566,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "source": "tap", "action": "back" } ]
@@ -1639,7 +1588,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "43-row",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
@@ -1667,7 +1616,7 @@ public sealed class ForgeTests
             documentUrl: "http://localhost/forge",
             onTap: tap =>
             {
-                if (tap is ShowScreen)
+                if (tap is ShowPage)
                 {
                     openedScreen = true;
                     return;
@@ -1696,7 +1645,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "43-address",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "action": "navigate", "url": "https://example.com/page" } ]
@@ -1723,17 +1672,17 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "51-sheet",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
-                  "actions": [ { "navigate": { "screen": "detail", "presentation": "sheet" } } ]
+                  "actions": [ { "navigate": { "page": "detail", "presentation": "sheet" } } ]
                 }
               }
             }
             """);
         string? presentation = null;
 
-        Tap(Forge.Render(document, "home", Data("{}"), onTap: tap => presentation = ScreenOf(tap).Presentation)!);
+        Tap(Forge.Render(document, "home", Data("{}"), onTap: tap => presentation = PageOf(tap).Presentation)!);
 
         Assert.Equal("sheet", presentation);
     }
@@ -1745,7 +1694,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "51-push",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "action": "navigate", "url": "https://example.com/page", "presentation": "push" } ]
@@ -1772,7 +1721,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "43-missing",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "action": "navigate", "url": "https://example.com/page" } ]
@@ -1794,7 +1743,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "43-relative",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "action": "navigate", "url": "detail" } ]
@@ -1815,7 +1764,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "43-number",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "label",
                   "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
@@ -1841,7 +1790,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -1867,7 +1816,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -1919,7 +1868,7 @@ public sealed class ForgeTests
               "components": {
                 "caption": { "name": "entry", "id": "title", "value": "draft.title" }
               },
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -1956,7 +1905,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -1986,7 +1935,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "vStack",
                   "children": [
@@ -2025,7 +1974,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "entry",
                   "id": "title",
@@ -2061,7 +2010,7 @@ public sealed class ForgeTests
         var document = Forge.Parse("""
             {
               "version": "1",
-              "screens": {
+              "pages": {
                 "home": {
                   "name": "button",
                   "actions": [ { "source": "submit", "form": "draft" } ]
@@ -2077,7 +2026,7 @@ public sealed class ForgeTests
     }
 
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
-        { "version": "1", "screens": { "home": { "name": "{{name}}" } } }
+        { "version": "1", "pages": { "home": { "name": "{{name}}" } } }
         """);
 
     private static JsonNode Data(string json) =>
@@ -2102,8 +2051,8 @@ public sealed class ForgeTests
         throw new InvalidOperationException($"No {typeof(T).Name} was written onto the component.");
     }
 
-    private static ShowScreen ScreenOf(ForgeTap tap) =>
-        tap is ShowScreen shown ? shown : throw new InvalidOperationException("Expected a screen.");
+    private static ShowPage PageOf(ForgeTap tap) =>
+        tap is ShowPage shown ? shown : throw new InvalidOperationException("Expected a page.");
 
     private static OpenUrl AddressOf(ForgeTap tap) =>
         tap is OpenUrl opened ? opened : throw new InvalidOperationException("Expected a url.");

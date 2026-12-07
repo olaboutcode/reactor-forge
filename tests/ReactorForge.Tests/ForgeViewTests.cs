@@ -38,7 +38,7 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One"}"""))
-            .Screen("home")
+            .Page("home")
             .Rendered(page =>
             {
                 seen = true;
@@ -61,7 +61,7 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One"}"""))
-            .Screen("home");
+            .Page("home");
         Mount(view);
         await Done(view);
         view.Data(Data("""{"title":"Two"}"""));
@@ -79,10 +79,10 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One","name":"Two"}"""))
-            .Screen("home");
+            .Page("home");
         Mount(view);
         await Done(view);
-        view.Screen("detail");
+        view.Page("detail");
         Changed(view);
 
         Assert.Equal("Two", Text(view.Render()));
@@ -97,7 +97,7 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One"}"""))
-            .Screen("home");
+            .Page("home");
         Mount(view);
         view.Data(Data("""{"title":"Two"}"""));
         Changed(view);
@@ -116,7 +116,7 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/a")
             .Data(Data("""{"title":"Two"}"""))
-            .Screen("home");
+            .Page("home");
         Mount(view);
         var first = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
         view.Url("http://localhost/b");
@@ -206,7 +206,7 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One","name":"Two","href":"detail"}"""))
-            .Screen("home")
+            .Page("home")
             .OnTap(tap => opened = AddressOf(tap));
         Mount(view);
         await Done(view);
@@ -306,11 +306,8 @@ public sealed class ForgeViewTests
         return $$"""
             {
               "version": "{{version}}",
-              "screens": {
-                "{{screen}}": {
-                  "name": "page",
-                  "children": [ { "name": "label", "value": "{{path}}"{{actions}} } ]
-                }
+              "pages": {
+                "{{screen}}": { "name": "label", "value": "{{path}}"{{actions}} }
               }
             }
             """;
@@ -319,15 +316,9 @@ public sealed class ForgeViewTests
     private const string NamedScreens = """
         {
           "version": "42-screens",
-          "screens": {
-            "home": {
-              "name": "page",
-              "children": [ { "name": "label", "value": "title" } ]
-            },
-            "detail": {
-              "name": "page",
-              "children": [ { "name": "label", "value": "name" } ]
-            }
+          "pages": {
+            "home": { "name": "label", "value": "title" },
+            "detail": { "name": "label", "value": "name" }
           }
         }
         """;

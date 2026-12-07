@@ -85,10 +85,10 @@ internal static class Navigation
     private static void Dispatch(Navigate command, JsonNode item, ScreenState state, Link link)
     {
         var hasUrl = command.Url is not null || command.Formula is not null;
-        var hasScreen = !string.IsNullOrEmpty(command.Screen);
-        if (hasUrl == hasScreen)
+        var hasPage = !string.IsNullOrEmpty(command.Page);
+        if (hasUrl == hasPage)
         {
-            throw new InvalidOperationException(hasUrl ? "An action has one command." : "navigate needs a screen.");
+            throw new InvalidOperationException(hasUrl ? "An action has one command." : "navigate needs a page.");
         }
 
         if (hasUrl)
@@ -97,7 +97,7 @@ internal static class Navigation
             return;
         }
 
-        Report(new ShowScreen(command.Screen!, item, state, command.Presentation), link);
+        Report(new ShowPage(command.Page!, item, state, command.Presentation), link);
     }
 
     private static void Follow(Navigate command, JsonNode item, ScreenState state, Link link)

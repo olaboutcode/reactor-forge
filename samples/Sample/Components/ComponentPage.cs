@@ -5,7 +5,7 @@ namespace Sample.Components;
 
 /// <summary>
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for one primitive.
-/// The host page owns the frame. A <c>page</c> document supplies the title and the other page properties.
+/// The host page owns the frame. A document page supplies the title.
 /// </summary>
 sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 {
@@ -15,7 +15,7 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
 
     static readonly JsonNode Data = JsonNode.Parse(DataJson) ?? throw new InvalidOperationException("The data document is empty.");
 
-    ReactorForge.Style? _page;
+    string? _title;
 
     public override VisualNode Render()
     {
@@ -27,7 +27,7 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
                     NavigationBar.BackNavigation(name).GridRow(0),
                     Document().GridRow(1)))
             .HideNavigationBar();
-        return _page is { IsEmpty: false } style ? page.Apply(style) : page;
+        return string.IsNullOrEmpty(_title) ? page : page.Title(_title);
     }
 
     private ForgeView Document()
@@ -35,20 +35,20 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
         return new ForgeView()
             .Url("http://localhost:5257/components/" + Props.Name)
             .Data(Data)
-            .OnPage(Accept)
+            .OnTitle(Accept)
             .Loading(() => Waiting("Loading the document."))
             .Rendered(node => node)
             .Failed(message => Waiting(message));
     }
 
-    private void Accept(ReactorForge.Style? style)
+    private void Accept(string? title)
     {
-        if (ReferenceEquals(_page, style))
+        if (string.Equals(_title, title, StringComparison.Ordinal))
         {
             return;
         }
 
-        _page = style;
+        _title = title;
         Invalidate();
     }
 

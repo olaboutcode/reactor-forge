@@ -57,17 +57,17 @@ public sealed class ComponentDslTests
     [Fact]
     public void Collection_factory_sets_the_items_path()
     {
-        var page = ForgeDsl.Page(
+        var stack = ForgeDsl.VStack(
             ForgeDsl.CollectionView("prayers", ForgeDsl.Label(ForgeDsl.Lit("Caption"))),
             ForgeDsl.BoxView());
 
-        Assert.Equal("page", page.Name);
-        Assert.Equal("collectionView", page.Children[0].Name);
-        Assert.Equal("prayers", page.Children[0].Items?.Key);
-        var label = Assert.Single(page.Children[0].Children);
+        Assert.Equal("vStack", stack.Name);
+        Assert.Equal("collectionView", stack.Children[0].Name);
+        Assert.Equal("prayers", stack.Children[0].Items?.Key);
+        var label = Assert.Single(stack.Children[0].Children);
         Assert.Equal("label", label.Name);
         Assert.True(label.Value is Literal literal && literal is Text { Value: "Caption" });
-        Assert.Equal("boxView", page.Children[1].Name);
+        Assert.Equal("boxView", stack.Children[1].Name);
     }
 
     [Fact]
@@ -130,11 +130,11 @@ public sealed class ComponentDslTests
     public void Omitted_fields_deserialize_as_empty()
     {
         var restored = JsonSerializer.Deserialize<ComponentNode>(
-            """{"name":"page"}""",
+            """{"name":"label"}""",
             JsonSerializerOptions.Web);
 
         Assert.NotNull(restored);
-        Assert.Equal("page", restored.Name);
+        Assert.Equal("label", restored.Name);
         Assert.Null(restored.Id);
         Assert.Null(restored.Value);
         Assert.Null(restored.Items);
@@ -149,10 +149,10 @@ public sealed class ComponentDslTests
     [Fact]
     public void State_stores_initial_literals()
     {
-        var screen = ForgeDsl.Page().State("filter", "all").State("expanded", false);
+        var node = ForgeDsl.VStack().State("filter", "all").State("expanded", false);
 
-        Assert.True(screen.State?["filter"] is Text { Value: "all" });
-        Assert.True(screen.State?["expanded"] is Flag { Value: false });
+        Assert.True(node.State?["filter"] is Text { Value: "all" });
+        Assert.True(node.State?["expanded"] is Flag { Value: false });
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class ComponentDslTests
     {
         const string json = """
             {
-              "name": "page",
+              "name": "label",
               "id": "home",
               "items": "prayers",
               "actions": [ { "source": "tap", "popup": "confirm" } ],
@@ -230,11 +230,12 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
-    public void Document_round_trips_templates_and_screens()
+    public void Document_parses_two_pages()
     {
         var document = ForgeDsl.Document("2026-12-04.1")
             .Define("title", ForgeDsl.Label("document.title"))
-            .Screen("home", ForgeDsl.Page(ForgeDsl.Use("title")));
+            .Page("home", ForgeDsl.VStack(ForgeDsl.Use("title")), "Home")
+            .Page("detail", ForgeDsl.Label(ForgeDsl.Lit("More")), "Detail");
 
         var json = JsonSerializer.Serialize(document, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ForgeDocument>(json, JsonSerializerOptions.Web);
@@ -243,8 +244,14 @@ public sealed class ComponentDslTests
         Assert.Equal("2026-12-04.1", restored.Version);
         Assert.Equal("label", restored.Components["title"].Name);
         Assert.Equal("document.title", AssertPath(restored.Components["title"]));
-        Assert.Equal("page", restored.Screens["home"].Name);
-        Assert.Equal("title", restored.Screens["home"].Children[0].Name);
+        Assert.Equal("vStack", restored.Pages["home"].Name);
+        Assert.Equal("Home", restored.Pages["home"].Title);
+        Assert.Equal("title", restored.Pages["home"].Children[0].Name);
+        Assert.Equal("label", restored.Pages["detail"].Name);
+        Assert.Equal("Detail", restored.Pages["detail"].Title);
+        Assert.Contains("\"pages\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"title\":\"Home\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"screens\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"id\"", json, StringComparison.Ordinal);
     }
 
@@ -255,7 +262,7 @@ public sealed class ComponentDslTests
 
         Assert.NotNull(restored);
         Assert.Empty(restored.Components);
-        Assert.Empty(restored.Screens);
+        Assert.Empty(restored.Pages);
     }
 
     [Fact]
@@ -267,7 +274,7 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
-    public void Navigate_screen_round_trips()
+    public void Navigate_page_round_trips()
     {
         var node = new ComponentNode
         {
@@ -279,8 +286,10 @@ public sealed class ComponentDslTests
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
         Assert.Contains("\"navigate\":{", json, StringComparison.Ordinal);
+        Assert.Contains("\"page\":\"detail\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"screen\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"action\":\"navigate\"", json, StringComparison.Ordinal);
-        Assert.True(restored?.Actions[0].Command is Navigate { Screen: "detail", Url: null });
+        Assert.True(restored?.Actions[0].Command is Navigate { Page: "detail", Url: null });
     }
 
     [Fact]
@@ -297,10 +306,11 @@ public sealed class ComponentDslTests
         var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
 
         Assert.NotNull(restored);
-        Assert.True(restored.Actions[0].Command is Navigate { Screen: null, Url: Path { Key: "href" } });
+        Assert.True(restored.Actions[0].Command is Navigate { Page: null, Url: Path { Key: "href" } });
         Assert.Contains("\"action\":\"navigate\"", written, StringComparison.Ordinal);
         Assert.Contains("\"path\":\"href\"", written, StringComparison.Ordinal);
         Assert.DoesNotContain("\"navigate\":", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"screen\"", written, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -322,6 +332,16 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Navigate_rejects_a_screen_name()
+    {
+        var error = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{ "name": "label", "actions": [ { "navigate": { "screen": "detail" } } ] }""",
+            JsonSerializerOptions.Web));
+
+        Assert.Contains("screen", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Navigate_sheet_round_trips()
     {
         var node = new ComponentNode
@@ -334,7 +354,7 @@ public sealed class ComponentDslTests
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
         Assert.Contains("\"presentation\":\"sheet\"", json, StringComparison.Ordinal);
-        Assert.True(restored?.Actions[0].Command is Navigate { Screen: "detail", Presentation: "sheet" });
+        Assert.True(restored?.Actions[0].Command is Navigate { Page: "detail", Presentation: "sheet" });
     }
 
     [Fact]
@@ -361,7 +381,7 @@ public sealed class ComponentDslTests
         Assert.Contains("push", built.Message, StringComparison.Ordinal);
 
         var parsed = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
-            """{ "name": "label", "actions": [ { "navigate": { "screen": "detail", "presentation": "modal" } } ] }""",
+            """{ "name": "label", "actions": [ { "navigate": { "page": "detail", "presentation": "modal" } } ] }""",
             JsonSerializerOptions.Web));
         Assert.Contains("presentation", parsed.Message, StringComparison.Ordinal);
     }
@@ -380,7 +400,7 @@ public sealed class ComponentDslTests
         Assert.Contains("navigate", bare.Message, StringComparison.Ordinal);
 
         var both = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
-            """{ "name": "label", "actions": [ { "action": "navigate", "url": { "path": "href" }, "navigate": { "screen": "detail" } } ] }""",
+            """{ "name": "label", "actions": [ { "action": "navigate", "url": { "path": "href" }, "navigate": { "page": "detail" } } ] }""",
             JsonSerializerOptions.Web));
         Assert.Contains("one command", both.Message, StringComparison.Ordinal);
     }
