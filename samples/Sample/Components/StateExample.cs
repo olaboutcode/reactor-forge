@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class StateExample : Component
 {
-    const string Address = "http://localhost:5257/state";
+    const string Address = ApiAddress.Origin + "/state";
 
     // source is Copied. ready, count, and copied start on the page state, not in this document.
     static readonly JsonNode Data = JsonNode.Parse("""{ "source": "Copied" }""")

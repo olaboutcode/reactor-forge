@@ -48,7 +48,7 @@ public static class GetUrlsEndpoint
             Note("Each button calls Navigate with the path href from that row. The caption is title, then href. One's href is https://example.com/one. Two's href is https://example.com/two. No presentation is set."),
             Rows(),
             Heading("Relative"),
-            Note("Navigate takes the literal next. That url is relative. The document address is http://localhost:5257/urls, so the host receives http://localhost:5257/next."),
+            Note("Navigate takes the literal next. That url is relative. It resolves against the document address, and the host receives that absolute url."),
             Relative(),
             Heading("Sheet"),
             Note("Navigate takes the literal https://example.com/sheet and Presentation.Sheet. The host reports that address and that the action said sheet."),

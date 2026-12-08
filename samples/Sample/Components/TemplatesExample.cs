@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class TemplatesExample : Component
 {
-    const string Address = "http://localhost:5257/templates";
+    const string Address = ApiAddress.Origin + "/templates";
 
     // title on the page is One. Each row has its own title and note.
     static readonly JsonNode Data = JsonNode.Parse("""

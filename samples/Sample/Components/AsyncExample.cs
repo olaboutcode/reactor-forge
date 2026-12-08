@@ -9,9 +9,9 @@ namespace Sample.Components;
 /// </summary>
 sealed class AsyncExample : Component
 {
-    const string Address = "http://localhost:5257/async";
+    const string Address = ApiAddress.Origin + "/async";
 
-    const string DataAddress = "http://localhost:5257/async/data";
+    const string DataAddress = ApiAddress.Origin + "/async/data";
 
     static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10) };
 

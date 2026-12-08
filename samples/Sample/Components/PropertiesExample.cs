@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class PropertiesExample : Component
 {
-    const string Address = "http://localhost:5257/properties";
+    const string Address = ApiAddress.Origin + "/properties";
 
     // size is 28. ink is #512BD4. shown starts on the page state, not in this document.
     static readonly JsonNode Data = JsonNode.Parse("""

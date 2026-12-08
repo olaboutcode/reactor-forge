@@ -43,7 +43,7 @@ sealed class ComponentPage : ComponentWithProps<ComponentPage.ComponentPageProps
     private ForgeView Document()
     {
         return new ForgeView()
-            .Url("http://localhost:5257/components/" + Props.Name)
+            .Url(ApiAddress.Origin + "/components/" + Props.Name)
             .Data(Data)
             .OnTitle(Accept)
             .Loading(() => Waiting("Loading the document."))

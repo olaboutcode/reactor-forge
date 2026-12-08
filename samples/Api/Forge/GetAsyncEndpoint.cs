@@ -51,7 +51,7 @@ public static class GetAsyncEndpoint
     private static ComponentNode Body()
     {
         return Stack(
-            Note("Data on this page is a callback. The view stays on Loading until the callback returns. The callback reads http://localhost:5257/async/data. title is the text One. city is the text Kigali. note is the text Returned by the callback."),
+            Note("Data on this page is a callback. The view stays on Loading until the callback returns. The callback reads the data document at /async/data. title is the text One. city is the text Kigali. note is the text Returned by the callback."),
             Heading("Title"),
             Value("title"),
             Heading("City"),

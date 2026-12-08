@@ -610,7 +610,7 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 `samples/Api` is an ASP.NET Core host. It returns a document. `samples/Sample` is a MauiReactor app. A tap pushes a content page with a back bar, and that page hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. It does not set colors or sizes on the controls a document renders.
 
-The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes.
+The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
 `GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
