@@ -10,7 +10,8 @@ namespace ReactorForge;
 /// It keeps the screen state for the current page, and a later render uses that bag.
 /// A new <c>Data</c> value renders the structure already loaded.
 /// A new <c>Url</c> cancels the previous load.
-/// A tap calls <c>OnTap</c>. The view does not load the next document and does not keep a history.
+/// A navigation calls <c>OnNavigation</c>. A popup calls <c>OnIntent</c>, and the view does not open it.
+/// The view does not load the next document and does not keep a history.
 /// </summary>
 public partial class ForgeView : Component<ForgeViewState>
 {
@@ -27,7 +28,10 @@ public partial class ForgeView : Component<ForgeViewState>
     string? _page;
 
     [Prop]
-    System.Action<ForgeTap>? _onTap;
+    System.Action<ForgeNavigation>? _onNavigation;
+
+    [Prop]
+    System.Action<ForgeIntent>? _onIntent;
 
     [Prop]
     System.Action<string?>? _onTitle;
@@ -47,7 +51,9 @@ public partial class ForgeView : Component<ForgeViewState>
 
     string? _propPage;
 
-    System.Action<ForgeTap>? _propTap;
+    System.Action<ForgeNavigation>? _propNavigation;
+
+    System.Action<ForgeIntent>? _propIntent;
 
     /// <summary>Shows the loading, rendered, or failed view for the current phase.</summary>
     public override VisualNode Render()
@@ -71,17 +77,19 @@ public partial class ForgeView : Component<ForgeViewState>
         Start();
     }
 
-    /// <summary>Renders again when data or the page changes, and loads again when the URL changes.</summary>
+    /// <summary>Renders again when data, the page, or a host handler changes, and loads again when the URL changes.</summary>
     protected override void OnPropsChanged()
     {
         var urlChanged = !string.Equals(_propUrl, _url, StringComparison.Ordinal);
         var dataChanged = !ReferenceEquals(_propData, _data);
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
-        var tapChanged = !ReferenceEquals(_propTap, _onTap);
+        var navigationChanged = !ReferenceEquals(_propNavigation, _onNavigation);
+        var intentChanged = !ReferenceEquals(_propIntent, _onIntent);
         _propUrl = _url;
         _propData = _data;
         _propPage = _page;
-        _propTap = _onTap;
+        _propNavigation = _onNavigation;
+        _propIntent = _onIntent;
         if (urlChanged)
         {
             State.Url = _url;
@@ -105,7 +113,7 @@ public partial class ForgeView : Component<ForgeViewState>
             State.Page = _page;
         }
 
-        if (State.Structure is { } structure && (dataChanged || pageChanged || tapChanged))
+        if (State.Structure is { } structure && (dataChanged || pageChanged || navigationChanged || intentChanged))
         {
             var phase = Show(structure);
             Commit(phase, state => state.Phase = phase);
@@ -125,7 +133,8 @@ public partial class ForgeView : Component<ForgeViewState>
         _propUrl = _url;
         _propData = _data;
         _propPage = _page;
-        _propTap = _onTap;
+        _propNavigation = _onNavigation;
+        _propIntent = _onIntent;
         State.Url = _url;
         State.Data = _data;
         State.Page = _page;
@@ -144,7 +153,8 @@ public partial class ForgeView : Component<ForgeViewState>
                 State.Data ?? new JsonObject(),
                 bag,
                 State.Url,
-                _onTap);
+                _onNavigation,
+                _onIntent);
             return node is null
                 ? new Failed("The page is empty.")
                 : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
@@ -200,8 +210,9 @@ public partial class ForgeView : Component<ForgeViewState>
         {
             var data = State.Data;
             var page = State.Page;
-            var tap = _onTap;
-            var phase = await _service.Load(url, data, page, tap, source.Token).ConfigureAwait(false);
+            var navigation = _onNavigation;
+            var intent = _onIntent;
+            var phase = await _service.Load(url, data, page, navigation, intent, source.Token).ConfigureAwait(false);
             if (source.IsCancellationRequested || !ReferenceEquals(State.Load, source))
             {
                 return;

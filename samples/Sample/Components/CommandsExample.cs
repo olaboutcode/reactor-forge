@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// A page <c>Navigate</c> is pushed. A url <c>Navigate</c> is reported here.
 /// <c>Back</c> pops. <c>Submit</c> is <see cref="Forge.Submit"/>.
 /// <c>Set</c> writes the screen state <see cref="ForgeView"/> keeps, and that view renders again.
-/// <c>Popup</c> is not delivered.
+/// <c>Popup</c> reports the name. The view does not open it.
 /// </summary>
 sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampleProps>
 {
@@ -75,10 +75,10 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
         Show(string.IsNullOrEmpty(text) ? $"Form {form} submitted." : $"Submitted {text}.");
     }
 
-    /// <summary><c>Navigate</c> and <c>Back</c> arrive here. <c>Set</c> writes screen state during render. <c>Popup</c> is not delivered.</summary>
-    private void OnCommand(ForgeTap tap)
+    /// <summary><c>Navigate</c> and <c>Back</c> arrive here. <c>Set</c> writes screen state during render.</summary>
+    private void OnCommand(ForgeNavigation navigation)
     {
-        switch (tap)
+        switch (navigation)
         {
             case ShowPage page:
                 OpenPage(page);
@@ -89,6 +89,15 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
             case GoBack:
                 Back();
                 return;
+        }
+    }
+
+    /// <summary><c>Popup</c> reports the name. The view does not open it.</summary>
+    private void OnPopup(ForgeIntent intent)
+    {
+        if (intent is ShowPopup popup)
+        {
+            Show("Popup " + popup.Name + ".");
         }
     }
 
@@ -122,7 +131,8 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
             .Url(Address)
             .Data(Data)
             .Page(Props.Page)
-            .OnTap(OnCommand)
+            .OnNavigation(OnCommand)
+            .OnIntent(OnPopup)
             .OnTitle(Accept)
             .Loading(() => Waiting("Loading the document."))
             .Rendered(node => node)

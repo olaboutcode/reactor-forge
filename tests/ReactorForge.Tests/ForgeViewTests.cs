@@ -206,7 +206,7 @@ public sealed class ForgeViewTests
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One","name":"Two","href":"detail"}"""))
             .Page("home")
-            .OnTap(tap => opened = AddressOf(tap));
+            .OnNavigation(tap => opened = AddressOf(tap));
         Mount(view);
         await Done(view);
         Tap(Child(view));
@@ -228,12 +228,33 @@ public sealed class ForgeViewTests
         var view = new ForgeView()
             .Url("http://localhost/forge")
             .Data(Data("""{"title":"One"}"""))
-            .OnTap(tap => returned = BackOf(tap));
+            .OnNavigation(tap => returned = BackOf(tap));
         Mount(view);
         await Done(view);
         Tap(Child(view));
 
         Assert.Equal("One", returned?.Row?["title"]?.GetValue<string>());
+        Assert.Equal("One", Text(view.Render()));
+        Assert.Equal(["http://localhost/forge"], handler.Urls);
+    }
+
+    [Fact]
+    public async Task A_popup_calls_the_host_and_does_not_open_it()
+    {
+        Forge.ClearComponents();
+        var handler = new RoutingHandler();
+        handler.Page("http://localhost/forge", Page("43-popup", "title", """{ "source": "tap", "popup": "confirm" }"""));
+        using var services = Services(handler);
+        ShowPopup? popup = null;
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One"}"""))
+            .OnIntent(intent => popup = intent is ShowPopup shown ? shown : null);
+        Mount(view);
+        await Done(view);
+        Tap(Child(view));
+
+        Assert.Equal("confirm", popup?.Name);
         Assert.Equal("One", Text(view.Render()));
         Assert.Equal(["http://localhost/forge"], handler.Urls);
     }
@@ -373,10 +394,10 @@ public sealed class ForgeViewTests
             : Value(Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(node))));
     }
 
-    private static OpenUrl AddressOf(ForgeTap tap) =>
+    private static OpenUrl AddressOf(ForgeNavigation tap) =>
         tap is OpenUrl opened ? opened : throw new InvalidOperationException("Expected a url.");
 
-    private static GoBack BackOf(ForgeTap tap) =>
+    private static GoBack BackOf(ForgeNavigation tap) =>
         tap is GoBack returned ? returned : throw new InvalidOperationException("Expected a return.");
 
     private static string Value(VisualNode label) =>

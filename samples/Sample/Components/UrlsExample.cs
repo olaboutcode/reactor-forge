@@ -52,16 +52,16 @@ sealed class UrlsExample : Component
         return new ForgeView()
             .Url(Address)
             .Data(Data)
-            .OnTap(OnCommand)
+            .OnNavigation(OnCommand)
             .OnTitle(Accept)
             .Loading(() => Waiting("Loading the document."))
             .Rendered(node => node)
             .Failed(message => Waiting(message));
     }
 
-    private void OnCommand(ForgeTap tap)
+    private void OnCommand(ForgeNavigation navigation)
     {
-        if (tap is OpenUrl url)
+        if (navigation is OpenUrl url)
         {
             OpenAddress(url);
         }
