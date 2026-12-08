@@ -25,6 +25,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/expressions
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 

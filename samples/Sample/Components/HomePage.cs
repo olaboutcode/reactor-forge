@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, navigation examples, then command examples. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, navigation examples, command examples, then expression examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -38,6 +38,11 @@ sealed class HomePage : Component
                 Row(
                     "All commands",
                     OpenCommands,
+                    ink),
+                Section("Expressions"),
+                Row(
+                    "All opcodes",
+                    OpenExpressions,
                     ink))
             .Spacing(0)
             .Padding(16);
@@ -125,4 +130,6 @@ sealed class HomePage : Component
         PageNavigation.Push<CommandsExample, CommandsExample.CommandsExampleProps>(props =>
             props.Page = "show");
     }
+
+    private static void OpenExpressions() => PageNavigation.Push<ExpressionsExample>();
 }
