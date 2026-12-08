@@ -18,7 +18,7 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
         public string Page { get; set; } = "show";
     }
 
-    const string Address = "http://localhost:5257/commands";
+    const string Address = ApiAddress.Origin + "/commands";
 
     // The submit entry reads this key. Its id is the same key, and Submit names it.
     static readonly JsonNode Data = JsonNode.Parse("""{ "greeting": "" }""")

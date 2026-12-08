@@ -11,7 +11,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class UrlsExample : Component
 {
-    const string Address = "http://localhost:5257/urls";
+    const string Address = ApiAddress.Origin + "/urls";
 
     // One and Two carry href. The relative literal next is resolved against Address.
     static readonly JsonNode Data = JsonNode.Parse("""

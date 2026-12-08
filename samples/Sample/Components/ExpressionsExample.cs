@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class ExpressionsExample : Component
 {
-    const string Address = "http://localhost:5257/expressions";
+    const string Address = ApiAddress.Origin + "/expressions";
 
     // title One, other Two, count 4, limit 10, ready true, left Good, right morning. note is absent.
     static readonly JsonNode Data = JsonNode.Parse("""

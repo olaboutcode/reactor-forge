@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class LayoutExample : Component
 {
-    const string Address = "http://localhost:5257/layout";
+    const string Address = ApiAddress.Origin + "/layout";
 
     static readonly JsonNode Data = JsonNode.Parse("{}")
         ?? throw new InvalidOperationException("The data document is empty.");

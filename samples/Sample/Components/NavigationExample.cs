@@ -14,7 +14,7 @@ sealed class NavigationExample : ComponentWithProps<NavigationExample.Navigation
         public string Page { get; set; } = "show";
     }
 
-    const string Address = "http://localhost:5257/navigation";
+    const string Address = ApiAddress.Origin + "/navigation";
 
     string? _title;
 

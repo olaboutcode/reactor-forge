@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class WhenExample : Component
 {
-    const string Address = "http://localhost:5257/when";
+    const string Address = ApiAddress.Origin + "/when";
 
     // kind is article. The rows are One article, Two audio, and Three other.
     static readonly JsonNode Data = JsonNode.Parse("""

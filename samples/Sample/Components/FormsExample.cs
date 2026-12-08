@@ -9,7 +9,7 @@ namespace Sample.Components;
 /// </summary>
 sealed class FormsExample : Component
 {
-    const string Address = "http://localhost:5257/forms";
+    const string Address = ApiAddress.Origin + "/forms";
 
     // name Ada, city Kigali, note Hello. Each entry id is that key.
     static readonly JsonNode Data = JsonNode.Parse("""
