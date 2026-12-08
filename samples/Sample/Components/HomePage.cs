@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, then state examples. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, then property examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -58,6 +58,11 @@ sealed class HomePage : Component
                 Row(
                     "Bool, number, and a path",
                     OpenState,
+                    ink),
+                Section("Properties"),
+                Row(
+                    "Expressions on a primitive",
+                    OpenProperties,
                     ink))
             .Spacing(0)
             .Padding(16);
@@ -153,4 +158,6 @@ sealed class HomePage : Component
     private static void OpenTemplates() => PageNavigation.Push<TemplatesExample>();
 
     private static void OpenState() => PageNavigation.Push<StateExample>();
+
+    private static void OpenProperties() => PageNavigation.Push<PropertiesExample>();
 }

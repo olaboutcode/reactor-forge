@@ -21,5 +21,6 @@ GetExpressionsEndpoint.Map(app);
 GetWhenEndpoint.Map(app);
 GetTemplatesEndpoint.Map(app);
 GetStateEndpoint.Map(app);
+GetPropertiesEndpoint.Map(app);
 
 app.Run();

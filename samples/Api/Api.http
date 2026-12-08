@@ -45,6 +45,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/properties
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 
