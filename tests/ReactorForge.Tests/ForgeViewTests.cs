@@ -254,6 +254,40 @@ public sealed class ForgeViewTests
         Assert.Equal(["http://localhost/forge"], handler.Urls);
     }
 
+    [Fact]
+    public async Task A_set_tap_keeps_the_screen_state_and_renders_again()
+    {
+        Forge.ClearComponents();
+        var handler = new CountingHandler("""
+            {
+              "version": "view-set",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "ready": "Off" },
+                  "children": [
+                    { "name": "label", "value": "state.ready" },
+                    {
+                      "name": "button",
+                      "actions": [ { "source": "tap", "set": { "ready": "On" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge").Page("home");
+        Mount(view);
+        await Done(view);
+        var first = view.Render();
+
+        Click(Nodes(first)[1]);
+
+        Assert.Equal("On", Value(Nodes(view.Render())[0]));
+        Assert.Equal(1, handler.Count);
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
@@ -274,6 +308,13 @@ public sealed class ForgeViewTests
         var node = view.Render();
         var children = Nodes(node);
         return children.Length == 0 ? node : Assert.Single(children);
+    }
+
+    private static void Click(VisualNode node)
+    {
+        var command = ((MauiReactor.IButton)node).ClickedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, EventArgs.Empty);
     }
 
     private static void Tap(VisualNode node)

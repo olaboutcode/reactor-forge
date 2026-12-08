@@ -16,5 +16,6 @@ app.UseHttpsRedirection();
 
 GetForgeEndpoint.Map(app);
 GetNavigationEndpoint.Map(app);
+GetCommandsEndpoint.Map(app);
 
 app.Run();

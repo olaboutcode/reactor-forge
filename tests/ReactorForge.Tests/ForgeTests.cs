@@ -628,6 +628,45 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Tap_set_writes_state_and_asks_the_host_to_render()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "ready": "Off" },
+                  "children": [
+                    { "name": "label", "value": "state.ready" },
+                    {
+                      "name": "button",
+                      "value": "action",
+                      "actions": [ { "source": "tap", "set": { "ready": "On" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("{}");
+        var state = ScreenState.From(document, "home");
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var laid = Nodes(stack);
+        Assert.Equal("Off", Assigned(laid[0], Microsoft.Maui.Controls.Label.TextProperty));
+        var host = new Host();
+        Mount(laid[1], host);
+
+        Click(laid[1]);
+
+        Assert.Equal("On", Text(state.Read("ready")));
+        Assert.True(host.AskedToRender());
+        var again = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        Assert.Equal("On", Assigned(Nodes(again)[0], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
     public void Render_keeps_the_row_as_the_scope()
     {
         string? title = null;

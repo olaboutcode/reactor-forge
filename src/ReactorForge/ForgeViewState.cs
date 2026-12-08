@@ -5,6 +5,7 @@ namespace ReactorForge;
 /// <summary>
 /// The phase a <see cref="ForgeView"/> is showing.
 /// The loaded structure stays here so a new data value can render again.
+/// The screen state stays here so a later render uses the same bag.
 /// </summary>
 public sealed class ForgeViewState
 {
@@ -12,6 +13,10 @@ public sealed class ForgeViewState
     public ForgePhase Phase { get; set; } = new Loading();
 
     internal string? Structure { get; set; }
+
+    internal ScreenState? Bag { get; set; }
+
+    internal string? BagPage { get; set; }
 
     internal string? Url { get; set; }
 

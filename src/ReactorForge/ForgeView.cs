@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
 
@@ -6,6 +7,7 @@ namespace ReactorForge;
 /// <summary>
 /// Loads a UI document and renders one page.
 /// The view stores the phase, so the page does not keep a document, a data node, and an error.
+/// It keeps the screen state for the current page, and a later render uses that bag.
 /// A new <c>Data</c> value renders the structure already loaded.
 /// A new <c>Url</c> cancels the previous load.
 /// A tap calls <c>OnTap</c>. The view does not load the next document and does not keep a history.
@@ -50,7 +52,10 @@ public partial class ForgeView : Component<ForgeViewState>
     /// <summary>Shows the loading, rendered, or failed view for the current phase.</summary>
     public override VisualNode Render()
     {
-        return State.Phase switch
+        var phase = State.Phase is Rendered && State.Structure is { } structure
+            ? Show(structure)
+            : State.Phase;
+        return phase switch
         {
             ReactorForge.Loading => _loading?.Invoke() ?? Notice("Loading the document."),
             ReactorForge.Rendered rendered => _rendered?.Invoke(rendered.Node) ?? rendered.Node,
@@ -83,6 +88,8 @@ public partial class ForgeView : Component<ForgeViewState>
             State.Data = _data;
             State.Page = _page;
             State.Structure = null;
+            State.Bag = null;
+            State.BagPage = null;
             Apply(state => state.Phase = new Loading());
             Start();
             return;
@@ -124,7 +131,50 @@ public partial class ForgeView : Component<ForgeViewState>
         State.Page = _page;
     }
 
-    private ForgePhase Show(string structure) => _service.Render(structure, State.Data ?? new JsonObject(), State.Page, State.Url, _onTap);
+    private ForgePhase Show(string structure)
+    {
+        try
+        {
+            var document = Forge.Parse(structure);
+            var name = Forge.PageName(document, State.Page);
+            var bag = BagFor(document, name);
+            var node = Forge.Render(
+                document,
+                name,
+                State.Data ?? new JsonObject(),
+                bag,
+                State.Url,
+                _onTap);
+            return node is null
+                ? new Failed("The page is empty.")
+                : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
+        }
+        catch (JsonException error)
+        {
+            return new Failed(error.Message);
+        }
+        catch (FormatException error)
+        {
+            return new Failed(error.Message);
+        }
+        catch (InvalidOperationException error)
+        {
+            return new Failed(error.Message);
+        }
+    }
+
+    private ScreenState BagFor(ForgeDocument document, string page)
+    {
+        if (State.Bag is { } bag && string.Equals(State.BagPage, page, StringComparison.Ordinal))
+        {
+            return bag;
+        }
+
+        var created = ScreenState.From(document, page);
+        State.Bag = created;
+        State.BagPage = page;
+        return created;
+    }
 
     private void Start()
     {
@@ -158,10 +208,7 @@ public partial class ForgeView : Component<ForgeViewState>
             }
 
             string? structure = phase is Rendered rendered ? rendered.Structure : null;
-            var stale = !ReferenceEquals(State.Data, data)
-                || !string.Equals(State.Page, page, StringComparison.Ordinal)
-                || !ReferenceEquals(_onTap, tap);
-            if (structure is not null && stale)
+            if (structure is not null)
             {
                 phase = Show(structure);
             }

@@ -20,6 +20,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/commands
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 

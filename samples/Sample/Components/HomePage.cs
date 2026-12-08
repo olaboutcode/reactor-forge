@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, then navigation examples. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, navigation examples, then command examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -12,57 +12,64 @@ sealed class HomePage : Component
         var ink = Theme.IsDarkTheme ? Colors.White : Ink;
         return ContentPage(
                 "Reactor.Forge",
-                ScrollView(
-                    VStack(
-                        Label("Reactor.Forge")
-                            .FontSize(22)
-                            .TextColor(ink),
-                        Label("Tap a row to render it.")
-                            .FontSize(16)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                8,
-                                0,
-                                0),
-                        Label("Catalog")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        VStack(Rows(ink))
-                            .Spacing(0),
-                        Label("Custom")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        Row(
-                            "badge",
-                            () => Open("badge"),
-                            ink),
-                        Label("Navigation")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        Row(
-                            "Push and sheet",
-                            OpenNavigation,
-                            ink))
-                    .Spacing(0)
-                    .Padding(16))
-                .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
+                ScrollView(List(ink))
+                    .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
             .HideNavigationBar();
+    }
+
+    private static MauiReactor.VStack List(Color ink)
+    {
+        return VStack(
+                Heading(ink),
+                Section("Catalog"),
+                VStack(Rows(ink))
+                    .Spacing(0),
+                Section("Custom"),
+                Row(
+                    "badge",
+                    () => Open("badge"),
+                    ink),
+                Section("Navigation"),
+                Row(
+                    "Push and sheet",
+                    OpenNavigation,
+                    ink),
+                Section("Commands"),
+                Row(
+                    "All commands",
+                    OpenCommands,
+                    ink))
+            .Spacing(0)
+            .Padding(16);
+    }
+
+    private static MauiReactor.VStack Heading(Color ink)
+    {
+        return VStack(
+                Label("Reactor.Forge")
+                    .FontSize(22)
+                    .TextColor(ink),
+                Label("Tap a row to render it.")
+                    .FontSize(16)
+                    .TextColor(Muted)
+                    .Margin(
+                        0,
+                        8,
+                        0,
+                        0))
+            .Spacing(0);
+    }
+
+    private static MauiReactor.Label Section(string title)
+    {
+        return Label(title)
+            .FontSize(13)
+            .TextColor(Muted)
+            .Margin(
+                0,
+                24,
+                0,
+                0);
     }
 
     private static VisualNode[] Rows(Color ink)
@@ -110,6 +117,12 @@ sealed class HomePage : Component
     private static void OpenNavigation()
     {
         PageNavigation.Push<NavigationExample, NavigationExample.NavigationExampleProps>(props =>
+            props.Page = "show");
+    }
+
+    private static void OpenCommands()
+    {
+        PageNavigation.Push<CommandsExample, CommandsExample.CommandsExampleProps>(props =>
             props.Page = "show");
     }
 }
