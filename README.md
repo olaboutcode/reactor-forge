@@ -1,10 +1,590 @@
 # Reactor.Forge
 
-Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui).
+Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui). The server sends a document. The app renders it from registered components.
 
-`ForgeDsl` builds a document. `Document` takes a version. `Define` stores a template and `Page` stores a named body. An optional title is for the host page. `Use` places a template by name. Expressions, action commands, literals, and property values are C# unions. An opcode is a record, and its name is the JSON key. A component has a name, an optional value path, child components, and the other fields in `docs/PLAN.md`. Empty fields are omitted from JSON. Each built-in primitive has a factory. `VStack` takes children. `Label` takes a value path, and a string argument is that path. `Lit` writes a `lit` object, because a string `value` is a path. `CollectionView` takes an items path and its prototypes. Property methods such as `TextColor`, `FontSize`, and `Padding` write `properties`. A string property is a literal. `Id` sets the node id. `Play` names a registered Reactor.Motion recipe and can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Motions are not played. `Forge.Parse` reads that document, and it stores the segments of a `value` or `items` path such as `author.city`. It lowers a `value` or a `when` into opcodes and folds a formula with no path to a literal. It lowers a built-in `properties` object into packed records. A literal color, size, or thickness is converted once. An expression keeps its opcodes. An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. `Forge.Render` calls the generated setter for each record the document set. A collection row reads that same list. `Forge.Component` adds a factory for a name, or replaces one. The factory receives the resolved value and the child nodes. A factory can also receive the evaluated properties. A catalog name passes an empty map and still applies its packed properties. `Forge.Render` takes a document, a page name, and the data document. It walks that page, runs `value` opcodes, and skips a node whose `when` is false, along with its children. A name in `components` expands before the registry is consulted. A registered name is not replaced by a template, so a template cannot replace a registered primitive. `items` selects an array. The children are prototypes. A picker `items` path is an array of strings, and the value selects a matching choice. The first `when` that matches builds that row, and a child with no `when` matches the rest. That row is the scope for `value`. A screen `state` object holds initial literals. A `set` action on tap writes that bag and asks the mounted component to render again. `Apply` writes the bag and renders the same document again. A path that starts with `state` reads the bag. `Parse` records the state keys each expression reads. The DSL factories do not render. `Forge.Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache. Every catalog primitive is registered, from `vStack` and `label` through `indicatorView`. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. An app registers one with `Forge.Component` when it owns that canvas, browser, or bridge. A `scrollView`, `vScrollView`, `hScrollView`, `border`, `contentView`, or `refreshView` with one child uses that child. Several children of those hosts sit in a `vStack`. The page entry is the body, and it is a view. Its `title` is available on `Rendered.Title`, and the host applies it to the page it already owns. When the page name is omitted and the document has one page, that page is used. Several pages and no name throw `InvalidOperationException`. `vStack`, `hStack`, `grid`, `absoluteLayout`, and `flexLayout` place every child. A `grid` with several children and no cell places them in two columns. When a child sets `gridColumn`, `gridRow`, `gridColumnSpan`, or `gridRowSpan`, the grid keeps every child's cell. `collectionView` and `carouselView` show each repeated prototype as an item. One child with no `when` repeats for every row. `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, and `progressBar` map the evaluated `value` onto the matching MauiReactor node. An `entry` with an `id` seeds that screen-state key from `value` when the bag does not hold it. Keystrokes write the key and do not call `Render` unless another node reads that key. A tap calls the handler passed to that render. The handler receives one intent, the current row, and the screen state. A page intent names a page in this document. `{ "action": "back" }` asks the host to go back. `{ "action": "navigate", "url": { "path": "href" } }` names another document. A string url is that address. A path is read from the tapped row. A relative url resolves against the current document first. `presentation` is the `Presentation` enum, `push` or `sheet`, when the action names one. JSON writes those names. The host chooses the transition. A missing handler throws when the tap runs. `ForgeView` reports the tap and keeps no history. A popup action is not invoked. A submit action calls the handler registered with `Forge.Submit`, passing the form name, the field snapshot, the current row, and the screen state. The snapshot is the action's `fields`, or every entry `id` on the screen. The values are the screen state for those keys. `ForgePhase` is a union of `Loading`, `Rendered`, and `Failed`. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`. `IForgeService.Render` reads a structure document and a data document. `Load` fetches the structure from a URL. The service does not keep the document, the data, or the phase. The app registers `IForgeService` with its own `HttpClient`. `ForgeView` injects that service and stores the phase, so the page does not keep a document, a data node, and an error. It keeps the screen state for the current page, and a later render uses that bag. `Url`, `Data`, and `Page` select the document. `OnTitle` receives the page title. `Loading`, `Rendered`, and `Failed` are optional views. A new `Data` value renders the structure already loaded. A new `Url` cancels the previous load.
+The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. The MAUI docs describe each control. This page describes the document, the builder, and the render.
+
+## Table of contents
+
+- [Getting started](#getting-started)
+- [Document](#document)
+- [Server DSL](#server-dsl)
+  - [Templates](#templates)
+  - [Values](#values)
+  - [Lists](#lists)
+  - [Properties](#properties)
+  - [Actions](#actions)
+  - [Screen state](#screen-state)
+  - [Motion](#motion)
+- [Rendering](#rendering)
+  - [Placement](#placement)
+  - [Control values](#control-values)
+  - [Custom components](#custom-components)
+- [ForgeService](#forgeservice)
+- [ForgeView](#forgeview)
+- [Sample](#sample)
+- [Layout](#layout)
+- [Building](#building)
+- [License](#license)
+
+## Getting started
+
+`ForgeDsl` builds a document. The app hosts a `ForgeView`, which loads that document and renders one page. The structure can change on the server. The domain text stays in a second JSON document, so the layout carries paths and the data carries the words.
+
+Serialize the document with `JsonSerializerOptions.Web` and serve that JSON. Point `ForgeView` at that address, pass the data, and handle the tap.
+
+```csharp
+// server
+using System.Text.Json;
+using ReactorForge.DSL;
+
+var document = ForgeDsl.Document("home")
+    .Page(
+        "show",
+        ForgeDsl.VStack(
+            ForgeDsl.Label("title")
+                .FontSize(22)
+                .TextColor("#1C1C1E"),
+            ForgeDsl.Button(ForgeDsl.Lit("Open"))
+                .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
+            .Spacing(12)
+            .Padding(24),
+        "Home");
+
+var json = JsonSerializer.Serialize(document, JsonSerializerOptions.Web);
+```
+
+```csharp
+// app
+using System.Text.Json.Nodes;
+using ReactorForge;
+
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "title": "One" }""")!)
+    .Page("show")
+    .OnTap(tap =>
+    {
+        if (tap is ShowPage page)
+        {
+            // The host shows page.Page.
+        }
+    });
+```
+
+`title` is a path into the data document. `Lit` writes the characters `Open`, because a string argument is a path. The page title `Home` is for the page the host already owns.
+
+## Document
+
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. One node shape keeps layout, lists, and motion on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
+
+`Document` takes the version. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
+
+```csharp
+// server
+var document = ForgeDsl.Document("home")
+    .Define("line", ForgeDsl.Label("title"))
+    .Page("show", ForgeDsl.Use("line"), "Home");
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show")
+    .OnTitle(title =>
+    {
+        // title is Home.
+    });
+```
+
+`value` and `when` are expressions. `properties` are property values. `state` values are literals. An action pairs a source with a command. Those four shapes are C# unions. An opcode is a record, and its name is the JSON key.
+
+A missing or blank version throws `FormatException`. A component whose name is missing throws `FormatException`. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+
+`Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache.
+
+When the page name is omitted and the document has one page, that page is used. Several pages and no name throw `InvalidOperationException`. A missing page throws `InvalidOperationException`. The page title is available on `Rendered.Title` when a service or a view rendered the page. `ForgeView` passes that title to `OnTitle`.
+
+## Server DSL
+
+`ForgeDsl` is the server builder. It fills the node. It does not render. The API project references `Reactor.Forge.DSL` and does not reference MAUI or MauiReactor. The same document is what `Forge.Parse` reads.
+
+Each section below is one field on that node. The first snippet builds it. The second snippet is the `ForgeView` that renders it.
+
+### Templates
+
+A template is a named node in `components`. `Use` places it. `Render` expands that name before it consults the registry. A repeated card stays in the document. A template cannot replace a registered primitive.
+
+`Define` stores the body. `Use` is a node whose name is the template. A template that expands itself throws `InvalidOperationException`.
+
+```csharp
+// server
+var document = ForgeDsl.Document("home")
+    .Define(
+        "row",
+        ForgeDsl.VStack(
+            ForgeDsl.Use("line"),
+            ForgeDsl.Label("note")))
+    .Define("line", ForgeDsl.Label("title"))
+    .Page("show", ForgeDsl.Use("row"));
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
+```
+
+A registered name is left as that primitive. `Forge.Component` adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
+
+### Values
+
+A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is an expression: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`. `when` uses the same expressions. A false `when` skips that node and its children.
+
+`Parse` lowers the expression to opcodes and folds one with no path to a literal. `Render` switches on those opcodes. There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
+
+A string argument is the path. `Lit` writes text, a number, or a bool. `Path` is the path inside an expression. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
+
+```csharp
+// server
+ForgeDsl.Label(
+    ForgeDsl.If(
+        ForgeDsl.Gt(ForgeDsl.Path("count"), ForgeDsl.Lit(0)),
+        ForgeDsl.Path("title"),
+        ForgeDsl.Lit("Empty")))
+    .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")));
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "title": "One", "count": 4, "kind": "article" }""")!)
+    .Page("show");
+```
+
+### Lists
+
+`items` selects an array. The children are prototypes. The first `when` that matches builds that row. A child with no `when` matches the rest. That row is the scope for `value` and `when`. A row that matches nothing is omitted. The document chooses the row.
+
+`CollectionView` and `CarouselView` take the items path and the prototypes. A picker uses `Items` for an array of strings. One child with no `when` repeats for every row.
+
+```csharp
+// server
+ForgeDsl.CollectionView(
+    "rows",
+    ForgeDsl.Label("title")
+        .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+    ForgeDsl.Label("title"));
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse(
+        """
+        { "rows": [
+          { "title": "One", "kind": "article" },
+          { "title": "Two", "kind": "audio" }
+        ] }
+        """)!)
+    .Page("show");
+```
+
+Inside a row, `title` is that row's title. On the page, the same path reads the page data.
+
+### Properties
+
+Every settable property of a catalog primitive travels under `properties`. The method name is the MAUI setter. The document key is that name in camelCase. The meaning of each setter is in the [.NET MAUI controls docs](https://learn.microsoft.com/dotnet/maui/user-interface/controls/).
+
+The property table is generated when Reactor.Forge is compiled. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+
+A string is a literal, including a color, an enum name, a date, and a time. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `Columns` and `Rows` are strings.
+
+`class`, `style`, `themeKey`, `autoSize`, `onColor`, and `value` are set with `Property`. `Value` is the node value, so a slider's value property is `Property("value", ForgeDsl.Lit(1))`.
+
+An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. An object property stays a JSON object. `Object` builds one. An object on a catalog primitive fails `Parse`. A rectangle, a shadow, a column-definition collection, a row-definition collection, and a safe-area edge have no catalog property.
+
+```csharp
+// server
+ForgeDsl.Label("title")
+    .FontSize(ForgeDsl.Path("size"))
+    .TextColor("#1C1C1E")
+    .Padding(24)
+    .HStart();
+
+ForgeDsl.Switch("ready")
+    .Property("onColor", "#512BD4");
+
+ForgeDsl.Component("badge")
+    .Value("item.tag")
+    .Property("caption", ForgeDsl.Lit("New"))
+    .Margin(24, 8)
+    .Property(
+        "shadow",
+        ForgeDsl.Object()
+            .Set("brush", "#000000")
+            .Set("radius", 12)
+            .Set("opacity", 0.16)
+            .Set(
+                "offset",
+                ForgeDsl.Object()
+                    .Set("x", 0)
+                    .Set("y", 6)));
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
+```
+
+`Render` writes the packed records onto the MauiReactor component. A custom component receives the evaluated map. See [Custom components](#custom-components).
+
+### Actions
+
+`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, or `Popup`. A tap is one intent: show a page, open a url, or go back. The app owns every page and the back stack. `Forge` reports the intent. The host chooses the transition.
+
+A source of `tap` is a tap. A missing source is a tap. A button uses its click. Any other view, including an image button, uses a tap. An entry completion uses `submit`. A missing tap handler throws `InvalidOperationException` when the tap runs. `ForgeView` reports the tap and keeps no history.
+
+`Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`.
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Open"))
+    .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
+```
+
+`Navigate(Expr)` names another document. A string url is that address. A path is read from the tapped row. A relative url resolves against the current document first. `http://localhost:5257/urls` and `next` resolve to `http://localhost:5257/next`. A relative url with no document address throws `FormatException`.
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Next"))
+    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"), Presentation.Sheet));
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/urls")
+    .Data(data)
+    .Page("show")
+    .OnTap(tap =>
+    {
+        if (tap is ShowPage page)
+        {
+            // page.Page, page.Row, page.State, page.Presentation.
+        }
+        else if (tap is OpenUrl open)
+        {
+            // open.Url is already resolved.
+        }
+        else if (tap is GoBack)
+        {
+            // The host pops its own stack.
+        }
+    });
+```
+
+`Back` asks the host to go back.
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Back"))
+    .On("tap", ForgeDsl.Back());
+```
+
+`Submit` calls the handler registered with `Forge.Submit`. The handler receives the form name, the field snapshot, the current row, and the screen state. The snapshot is the action's `fields`, or every entry `id` on the screen. The values are the screen state for those keys. A form name alone omits the field list. A list of names sends those keys. An empty list sends an empty snapshot. A submit with no handler throws `InvalidOperationException`.
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Save"))
+    .On("submit", ForgeDsl.Submit("profile", "name", "city"));
+```
+
+```csharp
+// app
+Forge.Submit((form, fields, row, state) =>
+{
+    var name = fields["name"];
+});
+```
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Menu"))
+    .On("tap", ForgeDsl.Popup("menu"));
+```
+
+A popup action is not invoked.
+
+### Screen state
+
+A page can hold initial literals under `state`. A path that starts with `state` reads that bag. A `set` action writes one key. An `entry` with an `id` uses that id as a key. The parsed document stays cached. The bag lives with the render, so a counter or a field can change while the structure stays put. `State` on the page root is what `ScreenState.From` copies.
+
+Put `State` on the page root. `Set` writes the bag on tap, and the mounted view renders again. `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand. An entry seeds the key from `value` when the bag does not hold it. Keystrokes write the key and render again only when another node reads that key. An editor id is the node id. Replacing `entry` with `Forge.Component` skips the seed and the keystrokes.
+
+```csharp
+// server
+ForgeDsl.ScrollView(
+    ForgeDsl.VStack(
+        ForgeDsl.Label("state.count"),
+        ForgeDsl.Entry("name")
+            .Id("name"),
+        ForgeDsl.Button(ForgeDsl.Lit("Add"))
+            .On(
+                "tap",
+                ForgeDsl.Set(
+                    "count",
+                    ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1))))))
+    .State("count", 1);
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
+```
+
+`ForgeView` keeps this bag for the current page. `IForgeService.Render` starts from the initial literals on each call.
+
+### Motion
+
+`Play` names a Reactor.Motion recipe. It can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Duration, delay, and tracks stay in the recipe. The document only names it. `Id` marks the child the recipe targets.
+
+```csharp
+// server
+ForgeDsl.Label("title")
+    .Id("title")
+    .Motion(ForgeDsl.Play("fade-in", target: "title"));
+```
+
+Motions are not played.
+
+## Rendering
+
+`Forge.Parse` reads the JSON. `Forge.Render` walks one page and returns a `VisualNode`. The registered names are `vStack`, `hStack`, `grid`, `scrollView`, `vScrollView`, `hScrollView`, `border`, `contentView`, `absoluteLayout`, `flexLayout`, `refreshView`, `collectionView`, `carouselView`, `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, `progressBar`, `boxView`, `activityIndicator`, and `indicatorView`.
+
+Parse does the conversion once and caches it on `version`. Render switches on opcodes and calls the generated setters for the properties the document set.
+
+Host a `ForgeView` at the document URL. Pass the data and the page name. `OnTap` receives the intent, and the view keeps the screen state for that page. A name in `components` expands first. A false `when` skips that node and its children.
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show")
+    .OnTap(tap =>
+    {
+        if (tap is ShowPage page)
+        {
+            // The host shows page.Page.
+        }
+        else if (tap is OpenUrl open)
+        {
+            // open.Url is already resolved.
+        }
+        else if (tap is GoBack)
+        {
+            // The host pops its own stack.
+        }
+    });
+```
+
+`graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Register one with `Forge.Component` when the app owns that canvas, browser, or bridge.
+
+### Placement
+
+A layout primitive places its children on the matching MauiReactor node. A collection shows each repeated prototype as an item. The document names the layout. A few hosts accept one child in MAUI, so several children need a stack. A grid with no cells still needs a place for each child.
+
+`vStack`, `hStack`, `grid`, `absoluteLayout`, and `flexLayout` place every child. A `scrollView`, `vScrollView`, `hScrollView`, `border`, `contentView`, or `refreshView` with one child uses that child. Several children of one of those hosts sit in a `vStack`. A refresh view hosts its child. A pull does not call an action.
+
+A `grid` with several children and no cell places them in two columns. When a child sets `gridColumn`, `gridRow`, `gridColumnSpan`, or `gridRowSpan`, the grid keeps every child's cell. `Columns` and `Rows` replace the tracks.
+
+```csharp
+// server
+ForgeDsl.Grid(
+    ForgeDsl.BoxView().Color("#512BD4").GridColumn(1).GridRow(0),
+    ForgeDsl.BoxView().Color("#DFD8F7").GridColumn(0).GridRow(0))
+    .Columns("*,*")
+    .Rows("Auto,Auto");
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
+```
+
+`collectionView` and `carouselView` show each repeated prototype as an item. Layout bounds are a rectangle, and a rectangle has no catalog property, so a child of `absoluteLayout` stays at the origin.
+
+### Control values
+
+The node `value` is written onto the matching control after the factory returns it. The document stays one shape. The path is evaluated, then the built-in maps that JSON value onto the control.
+
+`label`, `button`, `entry`, `editor`, `searchBar`, and `radioButton` use the text. `checkBox` and `switch` use a bool. `slider`, `stepper`, and `progressBar` use a number. `image` and `imageButton` use a picture: a string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source. A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
+
+A date picker reads a date from its `date` property. A time picker reads a time from its `time` property. The node `value` sets that date or time when the evaluated JSON is already a date or a time.
+
+```csharp
+// server
+ForgeDsl.DatePicker("due")
+    .Date("2026-12-07");
+
+ForgeDsl.Image("photo");
+```
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "photo": "https://example.com/one.png" }""")!)
+    .Page("show");
+```
+
+### Custom components
+
+A custom component is a name the app draws. `Forge.Component` adds a factory for that name, or replaces one. The factory receives the resolved value and the child nodes. A second overload also receives the evaluated properties. The catalog covers the primitives. A badge, a canvas, a browser, or a bridge is a custom component. A catalog name still applies its packed properties and passes an empty map. A custom component receives the map.
+
+Register the factory before render. The two-argument factory drops the properties map. A replacement for `entry` does not seed screen state or record keystrokes.
+
+```csharp
+// app
+Forge.Component(
+    "badge",
+    (JsonNode? value, IReadOnlyList<VisualNode> children, IReadOnlyDictionary<string, JsonNode?> properties) =>
+    {
+        var tag = value is JsonValue text && text.TryGetValue<string>(out var title) ? title : "";
+        var caption = properties.TryGetValue("caption", out var found)
+            && found is JsonValue cap
+            && cap.TryGetValue<string>(out var written)
+            ? written
+            : tag;
+        return new MauiReactor.Label().Text(caption);
+    });
+
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
+```
+
+The server side of that badge is the `Object` property in [Properties](#properties).
+
+## ForgeService
+
+`IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation. `Render` uses JSON the caller already has. `Load` fetches the structure from a URL.
+
+The app owns the `HttpClient`, so auth, timeout, and disposal stay in the app. The service does not keep the document, the data, or the phase. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
+
+Register one singleton with the client the app created. The service does not dispose that client.
+
+```csharp
+// app
+builder.Services.AddSingleton<IForgeService>(_ =>
+    new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
+```
+
+```csharp
+// app
+ForgePhase phase = service.Render(
+    json,
+    data,
+    page: "show",
+    documentUrl: "http://localhost:5257/home",
+    onTap: tap =>
+    {
+        if (tap is ShowPage page)
+        {
+        }
+    });
+
+if (phase is Rendered rendered)
+{
+    var body = rendered.Node;
+    var title = rendered.Title;
+}
+else if (phase is Failed failed)
+{
+    var message = failed.Message;
+}
+```
+
+```csharp
+// app
+ForgePhase loaded = await service.Load(
+    "http://localhost:5257/components/label",
+    data,
+    page: "show",
+    onTap: tap => { },
+    cancellation);
+```
+
+`Load` renders with an empty object when data is omitted. A relative url on a tap resolves against that load url. A cancelled load throws `OperationCanceledException`. `HttpRequestException` and `TaskCanceledException` become `Failed`. `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`. An empty page is `Failed` with the message `The page is empty.`
+
+The screen-state bag for a page that the user edits lives on `ForgeView`.
+
+## ForgeView
+
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a tap and keeps no history, so the host owns the back stack. A new `Data` value renders the structure already loaded. A new `Url` cancels the previous load.
+
+Set `Url`, `Data`, and `Page`. `OnTap` receives the intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/components/label")
+    .Data(data)
+    .Page("show")
+    .OnTap(tap =>
+    {
+        if (tap is ShowPage page)
+        {
+        }
+        else if (tap is OpenUrl open)
+        {
+        }
+        else if (tap is GoBack)
+        {
+        }
+    })
+    .OnTitle(title => { })
+    .Loading(() => new MauiReactor.Label().Text("Loading"))
+    .Rendered(node => node)
+    .Failed(message => new MauiReactor.Label().Text(message));
+```
+
+Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, or `OnTap` changes and a structure is already loaded.
+
+## Sample
+
+`samples/Api` is an ASP.NET Core host. It returns a document. `samples/Sample` is a MauiReactor app. A tap pushes a content page with a back bar, and that page hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. It does not set colors or sizes on the controls a document renders.
+
+The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes.
+
+`GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
+
+The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, and `/layout`. The version of each one is that name.
+
+The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, and Layout. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+
+The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup and this build does not open it.
 
 ## Layout
+
+The repository has two packable libraries, a generator, two samples, and two test projects. The DSL builds documents without MAUI. The client renders them. Sample apps do not get a test project.
 
 | Path | Role |
 |---|---|
@@ -20,17 +600,14 @@ Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui).
 
 ## Building
 
-Install the .NET 11 SDK and the MAUI workload, then test the library.
+The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` does not reference MAUI, so its tests run without the workload.
 
-```
+```bash
 dotnet workload install maui
-dotnet test ReactorForge.slnx
+dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
+dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
 dotnet run --project samples/Api
 ```
-
-The API listens on `http://localhost:5257` and `https://localhost:7293`. `GET /components/{name}` returns one document for that name. A catalog name shows that primitive. `badge` is a component the app registers, and the document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. The version is `component-{name}`. An unknown name is a 404. `GET /navigation` returns the navigation document. Its version is `navigation`. The host references `ReactorForge.DSL` and returns that document. It does not return MauiReactor nodes. The sample homepage lists every catalog primitive, then `badge` under Custom, then navigation examples, then command examples, then expression examples, then when examples, then template examples, then state examples, then property examples, then url examples, then form examples, then layout examples. `badge` and each catalog name come from `GET /components/{name}`. The navigation example is `GET /navigation`. Its pages are `show`, `pushed`, and `sheet`. A button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. The command example is `GET /commands`. Its version is `commands`. Its pages are `show`, `navigate`, `arrived`, `set`, `submit`, and `popup`. Buttons call `Navigate`, `Set`, `Submit`, `Popup`, and `Back`. The host pushes a page and reports a url. `Set` writes one screen-state key and the label reads it. `Submit` sends the entry to the host. `Popup` names a popup and this build does not open it. The expression example is `GET /expressions`. Its version is `expressions`. Its page is `show`. Each label is one opcode: `Eq`, `Ne`, `Lt`, `Gt`, `And`, `Or`, `Not`, `Add`, `Sub`, `Mul`, `Div`, `Concat`, `If`, and `Coalesce`. The sample data is `title` One, `other` Two, `count` 4, `limit` 10, `ready` true, `left` Good, and `right` morning. `note` is missing. The when example is `GET /when`. Its version is `when`. Its page is `show`. A false `when` hides that node and its children. The path `kind` is article, so a `when` that compares `kind` with article is shown, and a `when` that compares `kind` with audio is hidden. The rows are One with kind article, Two with kind audio, and Three with kind other. On a node with `items`, the first true `when` builds the row, a child with no `when` matches the rest, and a row that matches nothing is omitted. The template example is `GET /templates`. Its version is `templates`. Its page is `show`. `Define` stores `line` and `row`. `line` is a label of the path `title`. `row` is a `vStack` of `Use("line")` and a label of the path `note`. The page sets `items` to `rows` and its child is `Use("row")`. Inside a row, `title` and `note` come from that row. The rows are Alpha with note From the row template, and Beta with note Same template. `Define` also stores a template named `label`. `label` is a registered primitive, so that template is not used. The label on the page reads the path `title`, which is One. The state example is `GET /state`. Its version is `state`. Its page is `show`. `State` stores `ready` as the boolean false, `count` as the number 1, and `copied` as the text Empty. The labels read `state.ready`, `state.count`, and `state.copied`. `Set` writes `Not` of `state.ready`, `Add` of `state.count` and the literal 1, and the path `source`. The data document sets `source` to Copied. The property example is `GET /properties`. Its version is `properties`. Its page is `show`. `FontSize` reads the path `size`. The data document sets `size` to the number 28. `TextColor` reads the path `ink`. `ink` is the text #512BD4. `IsVisible` reads the path `state.shown`. `State` stores `shown` as the boolean true. `Set` writes `Not` of that path, so the first tap hides the label and the next tap shows it. The url example is `GET /urls`. Its version is `urls`. Its page is `show`. A row button calls `Navigate` with the path `href`. One's href is `https://example.com/one`. Two's href is `https://example.com/two`. A button calls `Navigate` with the literal `next`. That url is relative to `http://localhost:5257/urls`, so the host receives `http://localhost:5257/next`. A button calls `Navigate` with the literal `https://example.com/sheet` and `Presentation.Sheet`. The host reports the address and the presentation. It does not load the document. The form example is `GET /forms`. Its version is `forms`. Its page is `show`. `Submit` with only the form name `profile` omits the field list, so the snapshot is every entry id. The entries are `name`, `city`, and `note`, starting as Ada, Kigali, and Hello. A label id `mark` is not an entry and is left out. The `note` entry calls `Submit` on `submit` with the field `note`. Completing that entry sends only `note`. The layout example is `GET /layout`. Its version is `layout`. Its page is `show`. Four children set no cell, so the grid places them in two columns: column 0 row 0, column 1 row 0, column 0 row 1, and column 1 row 1. The next grid sets cells. Its first child is `gridColumn` 1 and `gridRow` 0. Its second is `gridColumn` 0 and `gridRow` 0. Its third is `gridColumn` 0, `gridRow` 1, and `gridColumnSpan` 2. That grid sets `columns` to `*,*` and `rows` to `Auto,Auto`. The row-span grid sets the first child to `gridColumn` 0, `gridRow` 0, and `gridRowSpan` 2, the second to `gridColumn` 1 and `gridRow` 0, and the third to `gridColumn` 1 and `gridRow` 1. `absoluteLayoutFlags` is the literal None on the first box and PositionProportional on the second. Layout bounds are a rectangle, and a rectangle is not a document property, so both boxes stay at the origin. The list and the back bar use a few sizes and colors. The host theme sets the page, the navigation page, and the Lexend type. It does not set colors or sizes on the controls a document renders. A tap on a component pushes a MauiReactor content page with a back bar. That page hosts `ForgeView` at `http://localhost:5257/components/{name}`. The navigation example hosts `ForgeView` at `http://localhost:5257/navigation`. The data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge. The sample list does not include `page`. The host applies the document title. Layout documents show tiles, rows, and columns.
-
-`net11.0` is the design-time target. Android, iOS, and Mac Catalyst are the app targets on this machine. Windows is included when the build runs on Windows.
 
 ## License
 
