@@ -25,13 +25,14 @@ public sealed class ForgeService : IForgeService
         JsonNode data,
         string? page = null,
         string? documentUrl = null,
-        System.Action<ForgeTap>? onTap = null)
+        System.Action<ForgeNavigation>? onNavigation = null,
+        System.Action<ForgeIntent>? onIntent = null)
     {
         ArgumentNullException.ThrowIfNull(structure);
         ArgumentNullException.ThrowIfNull(data);
         try
         {
-            return View(structure, data, page, documentUrl, onTap);
+            return View(structure, data, page, documentUrl, onNavigation, onIntent);
         }
         catch (JsonException error)
         {
@@ -52,7 +53,8 @@ public sealed class ForgeService : IForgeService
         string url,
         JsonNode? data = null,
         string? page = null,
-        System.Action<ForgeTap>? onTap = null,
+        System.Action<ForgeNavigation>? onNavigation = null,
+        System.Action<ForgeIntent>? onIntent = null,
         CancellationToken cancellation = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
@@ -75,7 +77,7 @@ public sealed class ForgeService : IForgeService
         }
 
         cancellation.ThrowIfCancellationRequested();
-        return Render(structure, data ?? new JsonObject(), page, url, onTap);
+        return Render(structure, data ?? new JsonObject(), page, url, onNavigation, onIntent);
     }
 
     private static ForgePhase View(
@@ -83,11 +85,12 @@ public sealed class ForgeService : IForgeService
         JsonNode data,
         string? page,
         string? documentUrl,
-        System.Action<ForgeTap>? onTap)
+        System.Action<ForgeNavigation>? onNavigation,
+        System.Action<ForgeIntent>? onIntent)
     {
         var document = Forge.Parse(structure);
         var name = Forge.PageName(document, page);
-        var node = Forge.Render(document, name, data, documentUrl: documentUrl, onTap: onTap);
+        var node = Forge.Render(document, name, data, documentUrl: documentUrl, onNavigation: onNavigation, onIntent: onIntent);
         return node is null
             ? new Failed("The page is empty.")
             : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };

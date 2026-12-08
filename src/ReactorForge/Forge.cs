@@ -11,9 +11,9 @@ namespace ReactorForge;
 /// <c>Component</c> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
 /// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
 /// A keystroke renders again only when another node reads that key.
-/// A tap calls the handler passed to <c>Render</c> with one intent: open a url, show a page, or go back.
-/// A missing handler throws when the tap runs.
-/// A popup action is not invoked.
+/// A navigation calls the handler passed to <c>Render</c> to open a url, show a page, or go back.
+/// A missing navigation handler throws when that action runs.
+/// A popup action calls the intent handler and the view does not open the popup.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
 /// <see cref="Parse"/> returns the cached document when <c>version</c> is unchanged. Screen state is not part of that cache.
 /// </summary>
@@ -372,9 +372,10 @@ public static class Forge
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
-    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A <see cref="Presentation"/> of push or sheet is passed through. Forge does not choose the transition.
+    /// A navigation calls <paramref name="onNavigation"/> to open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A <see cref="Presentation"/> of push or sheet is passed through. Forge does not choose the transition.
     /// A <c>set</c> action on tap writes the screen state and asks the mounted component to render again.
-    /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
+    /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>.
+    /// A popup action calls <paramref name="onIntent"/> with <see cref="ShowPopup"/>. The view does not open the popup. A missing handler throws <see cref="InvalidOperationException"/>.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
     public static VisualNode? Render(
@@ -383,7 +384,8 @@ public static class Forge
         JsonNode data,
         ScreenState? state = null,
         string? documentUrl = null,
-        System.Action<ForgeTap>? onTap = null)
+        System.Action<ForgeNavigation>? onNavigation = null,
+        System.Action<ForgeIntent>? onIntent = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(data);
@@ -396,7 +398,7 @@ public static class Forge
         var bag = state ?? ScreenState.From(document, name);
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
-        var link = new Navigation.Link(documentUrl, onTap);
+        var link = new Navigation.Link(documentUrl, onNavigation, onIntent);
         return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link);
     }
 

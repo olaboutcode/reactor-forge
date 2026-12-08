@@ -4,13 +4,16 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>
-/// Turns a tap into one intent for the host: open a url, show a screen, or go back.
-/// A popup action is not invoked.
+/// Turns a tap into one host ask: open a url, show a page, go back, or name a popup.
+/// A popup is reported and is not opened.
 /// </summary>
 internal static class Navigation
 {
-    /// <summary>The document address and the handler that belongs to the render that built the tree.</summary>
-    internal readonly record struct Link(string? DocumentUrl, Action<ForgeTap>? OnTap);
+    /// <summary>The document address and the handlers that belong to the render that built the tree.</summary>
+    internal readonly record struct Link(
+        string? DocumentUrl,
+        Action<ForgeNavigation>? OnNavigation,
+        Action<ForgeIntent>? OnIntent);
 
     internal static void Listen(
         VisualNode visual,
@@ -19,7 +22,7 @@ internal static class Navigation
         ScreenState state,
         Link link)
     {
-        if (visual is not MauiReactor.IView view || !HasTap(actions))
+        if (visual is not MauiReactor.IView view || !HasHost(actions))
         {
             return;
         }
@@ -34,11 +37,11 @@ internal static class Navigation
         view.OnTapped(() => Run(actions, scope, state, link));
     }
 
-    private static bool HasTap(IReadOnlyList<DSL.Action> actions)
+    private static bool HasHost(IReadOnlyList<DSL.Action> actions)
     {
         for (var index = 0; index < actions.Count; index++)
         {
-            if (IsTap(actions[index]))
+            if (IsNavigation(actions[index]) || IsPopup(actions[index]))
             {
                 return true;
             }
@@ -47,9 +50,16 @@ internal static class Navigation
         return false;
     }
 
-    private static bool IsTap(DSL.Action action)
+    private static bool IsNavigation(DSL.Action action)
     {
         return action.Command is Navigate or Back
+            && (string.IsNullOrEmpty(action.Source)
+                || string.Equals(action.Source, "tap", StringComparison.Ordinal));
+    }
+
+    private static bool IsPopup(DSL.Action action)
+    {
+        return action.Command is Popup
             && (string.IsNullOrEmpty(action.Source)
                 || string.Equals(action.Source, "tap", StringComparison.Ordinal));
     }
@@ -63,18 +73,16 @@ internal static class Navigation
         for (var index = 0; index < actions.Count; index++)
         {
             var action = actions[index];
-            if (!IsTap(action))
-            {
-                continue;
-            }
-
             switch (action.Command)
             {
-                case Navigate command:
+                case Navigate command when IsNavigation(action):
                     Dispatch(command, item, state, link);
                     break;
-                case Back:
+                case Back when IsNavigation(action):
                     Report(new GoBack(item, state), link);
+                    break;
+                case Popup command when IsPopup(action):
+                    Report(new ShowPopup(command.Name, item, state), link);
                     break;
                 default:
                     break;
@@ -106,10 +114,16 @@ internal static class Navigation
         Report(new OpenUrl(resolved, item, state, command.Presentation), link);
     }
 
-    private static void Report(ForgeTap tap, Link link)
+    private static void Report(ForgeNavigation navigation, Link link)
     {
-        var handler = link.OnTap ?? throw new InvalidOperationException("No navigator is registered.");
-        handler(tap);
+        var handler = link.OnNavigation ?? throw new InvalidOperationException("No navigator is registered.");
+        handler(navigation);
+    }
+
+    private static void Report(ForgeIntent intent, Link link)
+    {
+        var handler = link.OnIntent ?? throw new InvalidOperationException("No intent handler is registered.");
+        handler(intent);
     }
 
     private static string Address(Navigate command, JsonNode item, ScreenState state)

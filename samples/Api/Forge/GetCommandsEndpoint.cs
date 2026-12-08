@@ -107,7 +107,7 @@ public static class GetCommandsEndpoint
     private static ComponentNode PopupPage()
     {
         return Stack(
-            Note("Popup names confirm. This build does not open it."),
+            Note("Popup names confirm. The host is told, and this build does not open it."),
             Button("Open confirm").On("tap", ForgeDsl.Popup("confirm")),
             Button("Back").On("tap", ForgeDsl.Back()));
     }

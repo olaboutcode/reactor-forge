@@ -63,9 +63,9 @@ new ForgeView()
     .Url("http://localhost:5257/home")
     .Data(JsonNode.Parse("""{ "title": "One" }""")!)
     .Page("show")
-    .OnTap(tap =>
+    .OnNavigation(navigation =>
     {
-        if (tap is ShowPage page)
+        if (navigation is ShowPage page)
         {
             // The host shows page.Page.
         }
@@ -250,9 +250,9 @@ new ForgeView()
 
 ### Actions
 
-`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, or `Popup`. A tap is one intent: show a page, open a url, or go back. The app owns every page and the back stack. `Forge` reports the intent. The host chooses the transition.
+`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, or `Popup`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
 
-A source of `tap` is a tap. A missing source is a tap. A button uses its click. Any other view, including an image button, uses a tap. An entry completion uses `submit`. A missing tap handler throws `InvalidOperationException` when the tap runs. `ForgeView` reports the tap and keeps no history.
+A source of `tap` is a tap. A missing source is a tap. A button uses its click. Any other view, including an image button, uses a tap. An entry completion uses `submit`. A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. `ForgeView` reports that navigation and keeps no history.
 
 `Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`.
 
@@ -276,17 +276,17 @@ new ForgeView()
     .Url("http://localhost:5257/urls")
     .Data(data)
     .Page("show")
-    .OnTap(tap =>
+    .OnNavigation(navigation =>
     {
-        if (tap is ShowPage page)
+        if (navigation is ShowPage page)
         {
             // page.Page, page.Row, page.State, page.Presentation.
         }
-        else if (tap is OpenUrl open)
+        else if (navigation is OpenUrl open)
         {
             // open.Url is already resolved.
         }
-        else if (tap is GoBack)
+        else if (navigation is GoBack)
         {
             // The host pops its own stack.
         }
@@ -323,7 +323,22 @@ ForgeDsl.Button(ForgeDsl.Lit("Menu"))
     .On("tap", ForgeDsl.Popup("menu"));
 ```
 
-A popup action is not invoked.
+A popup action calls `OnIntent` with `ShowPopup`. The view does not open the popup. A missing handler throws `InvalidOperationException` when that action runs. `set` still writes the screen state. `submit` still calls `Forge.Submit`.
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show")
+    .OnIntent(intent =>
+    {
+        if (intent is ShowPopup popup)
+        {
+            // popup.Name, popup.Row, popup.State.
+        }
+    });
+```
 
 ### Screen state
 
@@ -376,7 +391,7 @@ Motions are not played.
 
 Parse does the conversion once and caches it on `version`. Render switches on opcodes and calls the generated setters for the properties the document set.
 
-Host a `ForgeView` at the document URL. Pass the data and the page name. `OnTap` receives the intent, and the view keeps the screen state for that page. A name in `components` expands first. A false `when` skips that node and its children.
+Host a `ForgeView` at the document URL. Pass the data and the page name. `OnNavigation` receives a request to show a page, open a url, or go back, and the view keeps the screen state for that page. A name in `components` expands first. A false `when` skips that node and its children.
 
 ```csharp
 // app
@@ -384,17 +399,17 @@ new ForgeView()
     .Url("http://localhost:5257/home")
     .Data(data)
     .Page("show")
-    .OnTap(tap =>
+    .OnNavigation(navigation =>
     {
-        if (tap is ShowPage page)
+        if (navigation is ShowPage page)
         {
             // The host shows page.Page.
         }
-        else if (tap is OpenUrl open)
+        else if (navigation is OpenUrl open)
         {
             // open.Url is already resolved.
         }
-        else if (tap is GoBack)
+        else if (navigation is GoBack)
         {
             // The host pops its own stack.
         }
@@ -504,9 +519,9 @@ ForgePhase phase = service.Render(
     data,
     page: "show",
     documentUrl: "http://localhost:5257/home",
-    onTap: tap =>
+    onNavigation: navigation =>
     {
-        if (tap is ShowPage page)
+        if (navigation is ShowPage page)
         {
         }
     });
@@ -528,7 +543,7 @@ ForgePhase loaded = await service.Load(
     "http://localhost:5257/components/label",
     data,
     page: "show",
-    onTap: tap => { },
+    onNavigation: navigation => { },
     cancellation);
 ```
 
@@ -538,9 +553,9 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a tap and keeps no history, so the host owns the back stack. A new `Data` value renders the structure already loaded. A new `Url` cancels the previous load.
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack. A new `Data` value renders the structure already loaded. A new `Url` cancels the previous load.
 
-Set `Url`, `Data`, and `Page`. `OnTap` receives the intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+Set `Url`, `Data`, and `Page`. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
 
 ```csharp
 // app
@@ -548,15 +563,15 @@ new ForgeView()
     .Url("http://localhost:5257/components/label")
     .Data(data)
     .Page("show")
-    .OnTap(tap =>
+    .OnNavigation(navigation =>
     {
-        if (tap is ShowPage page)
+        if (navigation is ShowPage page)
         {
         }
-        else if (tap is OpenUrl open)
+        else if (navigation is OpenUrl open)
         {
         }
-        else if (tap is GoBack)
+        else if (navigation is GoBack)
         {
         }
     })
@@ -566,7 +581,7 @@ new ForgeView()
     .Failed(message => new MauiReactor.Label().Text(message));
 ```
 
-Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, or `OnTap` changes and a structure is already loaded.
+Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded.
 
 ## Sample
 
@@ -580,7 +595,7 @@ The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`,
 
 The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, and Layout. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
-The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup and this build does not open it.
+The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 
 ## Layout
 

@@ -36,22 +36,22 @@ sealed class NavigationExample : ComponentWithProps<NavigationExample.Navigation
         return new ForgeView()
             .Url(Address)
             .Page(Props.Page)
-            .OnTap(Follow)
+            .OnNavigation(Follow)
             .OnTitle(Accept)
             .Loading(() => Waiting("Loading the document."))
             .Rendered(node => node)
             .Failed(message => Waiting(message));
     }
 
-    private void Follow(ForgeTap tap)
+    private void Follow(ForgeNavigation navigation)
     {
-        if (tap is ShowPage shown)
+        if (navigation is ShowPage shown)
         {
             Present(shown.Page, shown.Presentation);
             return;
         }
 
-        if (tap is GoBack)
+        if (navigation is GoBack)
         {
             PageNavigation.Pop();
         }

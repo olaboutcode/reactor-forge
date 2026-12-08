@@ -35,7 +35,7 @@ A complex component is a named template of smaller nodes in the document's `comp
 
 Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property on a catalog primitive fails at `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A tap is one intent, and `ForgeView` reports it. A motion is an instruction on the node. This build does not play it.
+The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup calls `OnIntent`, and the view does not open the popup. A motion is an instruction on the node. This build does not play it.
 
 ## Names
 
