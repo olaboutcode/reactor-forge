@@ -127,6 +127,17 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Named_color_serializes_as_its_name()
+    {
+        var label = ForgeDsl.Label("title").TextColor(Colors.White);
+        var json = JsonSerializer.Serialize(label, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"textColor\":\"White\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Properties?["textColor"] is Literal color && color is Text { Value: "White" });
+    }
+
+    [Fact]
     public void Object_property_round_trips_as_json()
     {
         var badge = ForgeDsl.Component("badge").Property(

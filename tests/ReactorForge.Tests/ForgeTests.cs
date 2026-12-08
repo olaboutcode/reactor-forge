@@ -1876,11 +1876,11 @@ public sealed class ForgeTests
               }
             }
             """);
-        Presentation? presentation = null;
+        ReactorForge.Presentation? presentation = null;
 
         Tap(Forge.Render(document, "home", Data("{}"), onNavigation: tap => presentation = PageOf(tap).Presentation)!);
 
-        Assert.Equal(Presentation.Sheet, presentation);
+        Assert.Equal(ReactorForge.Presentation.Sheet, presentation);
     }
 
     [Fact]
@@ -1898,7 +1898,7 @@ public sealed class ForgeTests
               }
             }
             """);
-        Presentation? presentation = null;
+        ReactorForge.Presentation? presentation = null;
 
         Tap(Forge.Render(
             document,
@@ -1907,7 +1907,7 @@ public sealed class ForgeTests
             documentUrl: "http://localhost/forge",
             onNavigation: tap => presentation = AddressOf(tap).Presentation)!);
 
-        Assert.Equal(Presentation.Push, presentation);
+        Assert.Equal(ReactorForge.Presentation.Push, presentation);
     }
 
     [Fact]
