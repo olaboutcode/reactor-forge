@@ -1,61 +1,122 @@
 namespace Sample.Components;
 
-/// <summary>A scrollable list of every catalog primitive. A tap opens that component.</summary>
+/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, then layout examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
-
-    static readonly Color Paper = Color.FromArgb("#F7F5F2");
-
-    static readonly Color Night = Color.FromArgb("#111110");
 
     static readonly Color Muted = Color.FromArgb("#8E8E93");
 
     public override VisualNode Render()
     {
-        var ink = Theme.IsDarkTheme ? Paper : Ink;
+        var ink = Theme.IsDarkTheme ? Colors.White : Ink;
         return ContentPage(
                 "Reactor.Forge",
-                ScrollView(
-                    VStack(
-                        Label("Reactor.Forge")
-                            .FontSize(22)
-                            .TextColor(ink),
-                        Label("Tap a row to render it.")
-                            .FontSize(16)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                8,
-                                0,
-                                0),
-                        Label("Custom")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        Row(
-                            "badge",
-                            () => Open("badge"),
-                            ink),
-                        Label("Catalog")
-                            .FontSize(13)
-                            .TextColor(Muted)
-                            .Margin(
-                                0,
-                                24,
-                                0,
-                                0),
-                        VStack(Rows(ink))
-                            .Spacing(0))
-                    .Spacing(0)
-                    .Padding(16))
-                .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
-            .BackgroundColor(Theme.IsDarkTheme ? Night : Paper)
+                ScrollView(List(ink))
+                    .VerticalScrollBarVisibility(ScrollBarVisibility.Never))
             .HideNavigationBar();
+    }
+
+    private static MauiReactor.VStack List(Color ink)
+    {
+        return VStack(
+                Heading(ink),
+                Section("Catalog"),
+                VStack(Rows(ink))
+                    .Spacing(0),
+                Section("Custom"),
+                Row(
+                    "badge",
+                    () => Open("badge"),
+                    ink),
+                Examples(ink))
+            .Spacing(0)
+            .Padding(16);
+    }
+
+    private static MauiReactor.VStack Examples(Color ink)
+    {
+        return VStack(
+                Section("Navigation"),
+                Row(
+                    "Push and sheet",
+                    OpenNavigation,
+                    ink),
+                Section("Commands"),
+                Row(
+                    "All commands",
+                    OpenCommands,
+                    ink),
+                Section("Expressions"),
+                Row(
+                    "All opcodes",
+                    OpenExpressions,
+                    ink),
+                Section("When"),
+                Row(
+                    "Show and skip",
+                    OpenWhen,
+                    ink),
+                Section("Templates"),
+                Row(
+                    "Define and Use",
+                    OpenTemplates,
+                    ink),
+                Section("State"),
+                Row(
+                    "Bool, number, and a path",
+                    OpenState,
+                    ink),
+                Section("Properties"),
+                Row(
+                    "Expressions on a primitive",
+                    OpenProperties,
+                    ink),
+                Section("Urls"),
+                Row(
+                    "Row, relative, and sheet",
+                    OpenUrls,
+                    ink),
+                Section("Forms"),
+                Row(
+                    "Every field, and completed",
+                    OpenForms,
+                    ink),
+                Section("Layout"),
+                Row(
+                    "Column, span, and flags",
+                    OpenLayout,
+                    ink))
+            .Spacing(0);
+    }
+
+    private static MauiReactor.VStack Heading(Color ink)
+    {
+        return VStack(
+                Label("Reactor.Forge")
+                    .FontSize(22)
+                    .TextColor(ink),
+                Label("Tap a row to render it.")
+                    .FontSize(16)
+                    .TextColor(Muted)
+                    .Margin(
+                        0,
+                        8,
+                        0,
+                        0))
+            .Spacing(0);
+    }
+
+    private static MauiReactor.Label Section(string title)
+    {
+        return Label(title)
+            .FontSize(13)
+            .TextColor(Muted)
+            .Margin(
+                0,
+                24,
+                0,
+                0);
     }
 
     private static VisualNode[] Rows(Color ink)
@@ -98,5 +159,33 @@ sealed class HomePage : Component
             .InputTransparent(inputTransparent: true);
 
     private static void Open(string name) =>
-        PageNavigation.Push<ComponentPage, ComponentPageProps>(props => props.Name = name);
+        PageNavigation.Push<ComponentPage, ComponentPage.ComponentPageProps>(props => props.Name = name);
+
+    private static void OpenNavigation()
+    {
+        PageNavigation.Push<NavigationExample, NavigationExample.NavigationExampleProps>(props =>
+            props.Page = "show");
+    }
+
+    private static void OpenCommands()
+    {
+        PageNavigation.Push<CommandsExample, CommandsExample.CommandsExampleProps>(props =>
+            props.Page = "show");
+    }
+
+    private static void OpenExpressions() => PageNavigation.Push<ExpressionsExample>();
+
+    private static void OpenWhen() => PageNavigation.Push<WhenExample>();
+
+    private static void OpenTemplates() => PageNavigation.Push<TemplatesExample>();
+
+    private static void OpenState() => PageNavigation.Push<StateExample>();
+
+    private static void OpenProperties() => PageNavigation.Push<PropertiesExample>();
+
+    private static void OpenUrls() => PageNavigation.Push<UrlsExample>();
+
+    private static void OpenForms() => PageNavigation.Push<FormsExample>();
+
+    private static void OpenLayout() => PageNavigation.Push<LayoutExample>();
 }

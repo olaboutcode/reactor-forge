@@ -148,6 +148,40 @@ public sealed class PrimitiveTests
     }
 
     [Fact]
+    public void Render_fills_a_picker_from_a_string_array()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "picker-items",
+              "pages": {
+                "home": {
+                  "name": "picker",
+                  "items": "choices",
+                  "value": { "lit": "Two" }
+                }
+              }
+            }
+            """);
+
+        var picker = Assert.IsType<MauiReactor.Picker>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "choices": ["One", "Two", "Three"] }""")));
+        var source = ((MauiReactor.IPicker)picker).ItemsSource;
+        Assert.NotNull(source);
+        var choices = new List<string>();
+        foreach (var item in source)
+        {
+            choices.Add(Assert.IsType<string>(item));
+        }
+
+        Assert.Equal(["One", "Two", "Three"], choices);
+        Assert.Equal(1, Assigned(picker, Microsoft.Maui.Controls.Picker.SelectedIndexProperty));
+        Assert.Equal("Two", Assigned(picker, Microsoft.Maui.Controls.Picker.TitleProperty));
+    }
+
+    [Fact]
     public void Render_loads_an_image_address_from_the_server()
     {
         Forge.ClearComponents();
@@ -206,6 +240,126 @@ public sealed class PrimitiveTests
         Assert.Equal(0, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
         Assert.Equal(1, Assigned(children[3], Microsoft.Maui.Controls.Grid.RowProperty));
         Assert.Equal(1, Assigned(children[3], Microsoft.Maui.Controls.Grid.ColumnProperty));
+    }
+
+    [Fact]
+    public void Render_keeps_a_grid_cell_the_document_set()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-cells",
+              "pages": {
+                "home": {
+                  "name": "grid",
+                  "properties": { "columns": "*,*", "rows": "Auto,Auto" },
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "lit": "Right" },
+                      "properties": { "gridColumn": 1, "gridRow": 0 }
+                    },
+                    {
+                      "name": "label",
+                      "value": { "lit": "Left" },
+                      "properties": { "gridColumn": 0, "gridRow": 0 }
+                    },
+                    {
+                      "name": "label",
+                      "value": { "lit": "Span" },
+                      "properties": { "gridColumn": 0, "gridRow": 1, "gridColumnSpan": 2 }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(grid);
+        Assert.Equal(1, Assigned(children[0], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(children[0], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(children[1], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(children[1], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(2, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnSpanProperty));
+    }
+
+    [Fact]
+    public void Render_keeps_a_grid_row_span()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-row-span",
+              "pages": {
+                "home": {
+                  "name": "grid",
+                  "properties": { "columns": "*,*", "rows": "Auto,Auto" },
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "lit": "Tall" },
+                      "properties": { "gridColumn": 0, "gridRow": 0, "gridRowSpan": 2 }
+                    },
+                    {
+                      "name": "label",
+                      "value": { "lit": "Top" },
+                      "properties": { "gridColumn": 1, "gridRow": 0 }
+                    },
+                    {
+                      "name": "label",
+                      "value": { "lit": "Bottom" },
+                      "properties": { "gridColumn": 1, "gridRow": 1 }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(grid);
+        Assert.Equal(0, Assigned(children[0], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(children[0], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(2, Assigned(children[0], Microsoft.Maui.Controls.Grid.RowSpanProperty));
+        Assert.Equal(1, Assigned(children[1], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.RowProperty));
+    }
+
+    [Fact]
+    public void Render_sets_absolute_layout_flags()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "absolute-flags",
+              "pages": {
+                "home": {
+                  "name": "absoluteLayout",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "lit": "None" },
+                      "properties": { "absoluteLayoutFlags": "None" }
+                    },
+                    {
+                      "name": "label",
+                      "value": { "lit": "PositionProportional" },
+                      "properties": { "absoluteLayoutFlags": "PositionProportional" }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var layout = Assert.IsType<MauiReactor.AbsoluteLayout>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(layout);
+        Assert.Equal(Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None, Assigned(children[0], Microsoft.Maui.Controls.AbsoluteLayout.LayoutFlagsProperty));
+        Assert.Equal(Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional, Assigned(children[1], Microsoft.Maui.Controls.AbsoluteLayout.LayoutFlagsProperty));
     }
 
     [Theory]

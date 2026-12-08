@@ -15,5 +15,15 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 GetForgeEndpoint.Map(app);
+GetNavigationEndpoint.Map(app);
+GetCommandsEndpoint.Map(app);
+GetExpressionsEndpoint.Map(app);
+GetWhenEndpoint.Map(app);
+GetTemplatesEndpoint.Map(app);
+GetStateEndpoint.Map(app);
+GetPropertiesEndpoint.Map(app);
+GetUrlsEndpoint.Map(app);
+GetFormsEndpoint.Map(app);
+GetLayoutEndpoint.Map(app);
 
 app.Run();

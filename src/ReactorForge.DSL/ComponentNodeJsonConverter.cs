@@ -306,7 +306,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         Command? command = null;
         Expr? url = null;
         var navigateUrl = false;
-        string? presentation = null;
+        Presentation? presentation = null;
         IReadOnlyList<string>? fields = null;
         var sawFields = false;
         foreach (var property in element.EnumerateObject())
@@ -336,7 +336,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     url = ExprJson.Read(property.Value);
                     break;
                 case "presentation":
-                    presentation = Presentation(RequiredString(property.Value));
+                    presentation = ReadPresentation(RequiredString(property.Value));
                     break;
                 case "action":
                     ReadActionName(property.Value, ref command, ref navigateUrl);
@@ -395,20 +395,37 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         writer.WriteEndObject();
     }
 
-    private static void WritePresentation(Utf8JsonWriter writer, string? presentation)
+    private static void WritePresentation(Utf8JsonWriter writer, Presentation? presentation)
     {
-        if (presentation is not null)
+        if (presentation is not { } value)
         {
-            writer.WriteString("presentation", presentation);
+            return;
         }
+
+        writer.WriteString("presentation", Name(value));
     }
 
-    private static string Presentation(string value) =>
-        value is "push" or "sheet"
-            ? value
-            : throw new JsonException("presentation is push or sheet.");
+    private static Presentation ReadPresentation(string value)
+    {
+        return value switch
+        {
+            "push" => Presentation.Push,
+            "sheet" => Presentation.Sheet,
+            _ => throw new JsonException("presentation is push or sheet."),
+        };
+    }
 
-    private static Command? WithPresentation(Command? command, string? presentation)
+    private static string Name(Presentation presentation)
+    {
+        return presentation switch
+        {
+            Presentation.Push => "push",
+            Presentation.Sheet => "sheet",
+            _ => throw new JsonException("presentation is push or sheet."),
+        };
+    }
+
+    private static Command? WithPresentation(Command? command, Presentation? presentation)
     {
         return presentation is null
             ? command
@@ -461,7 +478,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
 
         string? page = null;
-        string? presentation = null;
+        Presentation? presentation = null;
         foreach (var property in element.EnumerateObject())
         {
             switch (property.Name)
@@ -470,7 +487,7 @@ public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     page = RequiredString(property.Value);
                     break;
                 case "presentation":
-                    presentation = Presentation(RequiredString(property.Value));
+                    presentation = ReadPresentation(RequiredString(property.Value));
                     break;
                 default:
                     throw new JsonException($"Unknown navigate field '{property.Name}'.");

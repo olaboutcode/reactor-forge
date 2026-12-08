@@ -31,8 +31,8 @@ sealed partial class NavigationBar : Component
 
         return grid
             .BackgroundColor(Colors.Transparent)
-            .ColumnSpacing(Spacing.Medium)
-            .Padding(new Thickness(Spacing.Medium, Spacing.Small));
+            .ColumnSpacing(16)
+            .Padding(new Thickness(16, 8));
     }
 
     private static MauiReactor.ContentView? WrapView(VisualNode? view) =>
@@ -43,7 +43,8 @@ sealed partial class NavigationBar : Component
         return new NavigationBar()
             .TitleView(
                 Label(title)
-                    .FontSize(FontSizing.Title));
+                    .FontSize(18)
+                    .TextColor(Theme.IsDarkTheme ? Colors.White : Colors.Black));
     }
 
     public static NavigationBar BackNavigation(string title)
@@ -51,14 +52,39 @@ sealed partial class NavigationBar : Component
         return new NavigationBar()
             .TitleView(
                 Label(title)
-                    .FontSize(FontSizing.Title))
-            .LeftView(
-                CustomButton
-                    .BackNavButton()
-                    .OnTapped(() =>
-                    {
-                        PageNavigation.Pop();
-                        return Task.CompletedTask;
-                    }));
+                    .FontSize(18)
+                    .TextColor(Theme.IsDarkTheme ? Colors.White : Colors.Black))
+            .LeftView(new NavigationButton());
+    }
+
+    sealed class NavigationButtonState
+    {
+        public bool IsPressed { get; set; }
+    }
+
+    sealed class NavigationButton : Component<NavigationButtonState>
+    {
+        public override VisualNode Render()
+        {
+            return Border(
+                    Image(PhosphorIcons.ArrowLeft)
+                        .HeightRequest(24)
+                        .WidthRequest(24)
+                        .Aspect(Aspect.AspectFit)
+                        .Center())
+                .Stroke(Colors.LightGray.WithAlpha(.5f))
+                .BackgroundColor(Colors.WhiteSmoke)
+                .StrokeCornerRadius(22)
+                .HeightRequest(ApplicationTheme.TouchTarget.Min)
+                .WidthRequest(ApplicationTheme.TouchTarget.Min)
+                .OnPointerPressed((_, _) => SetState(state => state.IsPressed = true))
+                .OnPointerReleased((_, _) => SetState(state => state.IsPressed = false))
+                .Scale(State.IsPressed ? 0.98 : 1.0)
+                .OnTapped(() =>
+                {
+                    PageNavigation.Pop();
+                    return Task.CompletedTask;
+                });
+        }
     }
 }

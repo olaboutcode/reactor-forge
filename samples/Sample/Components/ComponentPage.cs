@@ -7,16 +7,23 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for one primitive.
 /// The host page owns the frame. A document page supplies the title.
 /// </summary>
-sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
+sealed class ComponentPage : ComponentWithProps<ComponentPage.ComponentPageProps>
 {
+    internal sealed class ComponentPageProps
+    {
+        public string Name { get; set; } = "";
+    }
+
     const string DataJson = """
         {
           "item": { "tag": "New", "caption": "Hello" },
+          "choices": [ "One", "Two", "Three", "Four" ],
           "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" }, { "title": "Four" } ]
         }
         """;
 
-    static readonly JsonNode Data = JsonNode.Parse(DataJson) ?? throw new InvalidOperationException("The data document is empty.");
+    static readonly JsonNode Data = JsonNode.Parse(DataJson)
+        ?? throw new InvalidOperationException("The data document is empty.");
 
     string? _title;
 
@@ -58,5 +65,11 @@ sealed class ComponentPage : ComponentWithProps<ComponentPageProps>
         Invalidate();
     }
 
-    private static MauiReactor.Label Waiting(string message) => Label(message).Margin(Spacing.Large);
+    private static MauiReactor.Label Waiting(string message)
+    {
+        return Label(message)
+            .TextColor(Theme.IsDarkTheme ? Colors.White : Colors.Black)
+            .FontSize(14)
+            .Margin(24);
+    }
 }

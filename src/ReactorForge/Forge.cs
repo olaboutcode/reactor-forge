@@ -368,10 +368,12 @@ public static class Forge
     /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
     /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
+    /// A picker <c>items</c> path is an array of strings. The value selects a matching choice and is also the title.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
-    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A presentation of <c>push</c> or <c>sheet</c> is passed through. Forge does not choose the transition.
+    /// A tap calls <paramref name="onTap"/> with one intent: open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A <see cref="Presentation"/> of push or sheet is passed through. Forge does not choose the transition.
+    /// A <c>set</c> action on tap writes the screen state and asks the mounted component to render again.
     /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>. A popup action is not invoked.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
@@ -482,6 +484,7 @@ public static class Forge
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
         var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
+        visual = PickerChoices(node, visual, value, scope, state);
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
             visual = visual.Apply(packed, scope, state);
@@ -493,6 +496,7 @@ public static class Forge
         }
 
         Navigation.Listen(visual, node.Actions, scope, state, link);
+        StateActions.Listen(visual, node.Actions, scope, state);
         Forms.Listen(visual, node.Actions, scope, state, inputs);
         return visual;
     }
@@ -519,6 +523,7 @@ public static class Forge
             if (visual is not null)
             {
                 Navigation.Listen(visual, use.Actions, scope, state, link);
+                StateActions.Listen(visual, use.Actions, scope, state);
                 Forms.Listen(visual, use.Actions, scope, state, inputs);
             }
 
@@ -528,6 +533,56 @@ public static class Forge
         {
             expanding.Remove(use.Name);
         }
+    }
+
+    private static VisualNode PickerChoices(
+        ComponentNode node,
+        VisualNode visual,
+        JsonNode? value,
+        JsonNode scope,
+        ScreenState state)
+    {
+        if (!string.Equals(node.Name, "picker", StringComparison.Ordinal)
+            || node.Items is not ReactorForge.DSL.Path items
+            || visual is not MauiReactor.Picker picker)
+        {
+            return visual;
+        }
+
+        if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
+        {
+            throw new FormatException($"'{items.Key}' is not an array.");
+        }
+
+        var choices = new List<object>(array.Count);
+        for (var index = 0; index < array.Count; index++)
+        {
+            if (array[index] is not JsonValue item
+                || !item.TryGetValue(out string? text)
+                || text is null)
+            {
+                throw new FormatException($"'{items.Key}' must be an array of strings.");
+            }
+
+            choices.Add(text);
+        }
+
+        if (choices.Count == 0)
+        {
+            return picker;
+        }
+
+        picker = picker.ItemsSource(choices);
+        var selected = Contents.Text(value);
+        for (var index = 0; index < choices.Count; index++)
+        {
+            if (string.Equals(choices[index] as string, selected, StringComparison.Ordinal))
+            {
+                return picker.SelectedIndex(index);
+            }
+        }
+
+        return picker;
     }
 
     private static bool Skipped(ComponentNode node, JsonNode scope, ScreenState state) =>

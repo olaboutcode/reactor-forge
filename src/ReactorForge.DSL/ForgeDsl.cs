@@ -112,20 +112,15 @@ public static partial class ForgeDsl
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
-    /// <summary>Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
-    public static Command Navigate(string page, string? presentation = null)
+    /// <summary>Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.</summary>
+    public static Command Navigate(string page, Presentation? presentation = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(page);
-        return new Navigate(page, Presentation: Shown(presentation));
+        return new Navigate(page, Presentation: presentation);
     }
 
-    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <c>push</c> or <c>sheet</c>.</summary>
-    public static Command Navigate(Expr url, string? presentation = null) => new Navigate(Url: url, Presentation: Shown(presentation));
-
-    private static string? Shown(string? presentation) =>
-        presentation is null or "push" or "sheet"
-            ? presentation
-            : throw new ArgumentException("Presentation is push or sheet.", nameof(presentation));
+    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.</summary>
+    public static Command Navigate(Expr url, Presentation? presentation = null) => new Navigate(Url: url, Presentation: presentation);
 
     public static Command Popup(string name)
     {
@@ -140,6 +135,14 @@ public static partial class ForgeDsl
         return new Store([new Assignment(key, value)]);
     }
 
+    /// <summary>Submits <paramref name="form"/>. The field list is omitted, so the snapshot is every entry id.</summary>
+    public static Command Submit(string form)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(form);
+        return new Submit(form, null);
+    }
+
+    /// <summary>Submits <paramref name="form"/> with <paramref name="fields"/>. An empty list sends an empty snapshot.</summary>
     public static Command Submit(string form, params string[] fields)
     {
         ArgumentException.ThrowIfNullOrEmpty(form);
@@ -148,6 +151,14 @@ public static partial class ForgeDsl
     }
 
     public static Command Back() => new Back();
+
+    /// <summary>Sets the items path. A picker reads an array of strings.</summary>
+    public static ComponentNode Items(this ComponentNode component, string path)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return component with { Items = new Path(path) };
+    }
 
     public static ComponentNode Value(this ComponentNode component, string path)
     {

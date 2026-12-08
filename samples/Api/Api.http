@@ -15,6 +15,56 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/navigation
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/commands
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/expressions
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/when
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/templates
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/state
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/properties
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/urls
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/forms
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/layout
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 
