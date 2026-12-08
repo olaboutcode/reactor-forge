@@ -44,8 +44,14 @@ internal static class Layouts
             return Component.Grid(children);
         }
 
-        // Several children fill two columns. A single child keeps the cell the document set.
         const int columns = 2;
+        if (CellIsSet(children))
+        {
+            // A set cell is kept. columns or rows on the grid replace these tracks.
+            return Component.Grid(Track(Math.Max(children.Count, 2), "Auto"), Track(columns, "*"), children);
+        }
+
+        // Several children with no cell fill two columns. A single child keeps the cell the document set.
         var rows = (children.Count + columns - 1) / columns;
         for (var index = 0; index < children.Count; index++)
         {
@@ -54,6 +60,23 @@ internal static class Layouts
         }
 
         return Component.Grid(Track(rows, "Auto"), Track(columns, "*"), children);
+    }
+
+    private static bool CellIsSet(IReadOnlyList<VisualNode> children)
+    {
+        for (var index = 0; index < children.Count; index++)
+        {
+            var child = children[index];
+            if (child.HasPropertySet(Microsoft.Maui.Controls.Grid.ColumnProperty)
+                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.RowProperty)
+                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.ColumnSpanProperty)
+                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.RowSpanProperty))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string Track(int count, string size)

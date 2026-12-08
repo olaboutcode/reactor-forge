@@ -60,6 +60,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/layout
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 
