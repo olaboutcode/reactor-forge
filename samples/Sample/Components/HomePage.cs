@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, then when examples. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, then template examples. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -48,6 +48,11 @@ sealed class HomePage : Component
                 Row(
                     "Show and skip",
                     OpenWhen,
+                    ink),
+                Section("Templates"),
+                Row(
+                    "Define and Use",
+                    OpenTemplates,
                     ink))
             .Spacing(0)
             .Padding(16);
@@ -139,4 +144,6 @@ sealed class HomePage : Component
     private static void OpenExpressions() => PageNavigation.Push<ExpressionsExample>();
 
     private static void OpenWhen() => PageNavigation.Push<WhenExample>();
+
+    private static void OpenTemplates() => PageNavigation.Push<TemplatesExample>();
 }

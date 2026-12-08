@@ -19,5 +19,6 @@ GetNavigationEndpoint.Map(app);
 GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);
 GetWhenEndpoint.Map(app);
+GetTemplatesEndpoint.Map(app);
 
 app.Run();
