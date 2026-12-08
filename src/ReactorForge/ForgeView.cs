@@ -8,7 +8,13 @@ namespace ReactorForge;
 /// Loads a UI document and renders one page.
 /// The view stores the phase, so the page does not keep a document, a data node, and an error.
 /// It keeps the screen state for the current page, and a later render uses that bag.
-/// A new <c>Data</c> value renders the structure already loaded.
+/// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
+/// A <c>Data</c> callback stays on <see cref="Loading"/> until it completes, then renders with that node.
+/// A new callback, and a new <c>Url</c>, cancel the one still running.
+/// A cancelled callback does not become <see cref="Failed"/>.
+/// Any other exception from the callback becomes <see cref="Failed"/>.
+/// A callback that returns null renders against an empty object.
+/// The view awaits the callback and passes that node to <c>Load</c>.
 /// A new <c>Url</c> cancels the previous load.
 /// A navigation calls <c>OnNavigation</c>. A popup calls <c>OnIntent</c>, and the view does not open it.
 /// The view does not load the next document and does not keep a history.
@@ -23,6 +29,10 @@ public partial class ForgeView : Component<ForgeViewState>
 
     [Prop]
     JsonNode? _data;
+
+    Func<CancellationToken, Task<JsonNode?>>? _dataLoad;
+
+    JsonNode? _loadMarker;
 
     [Prop]
     string? _page;
@@ -45,9 +55,30 @@ public partial class ForgeView : Component<ForgeViewState>
     [Prop]
     Func<string, VisualNode>? _failed;
 
+    /// <summary>
+    /// Loads the data document when the view is shown.
+    /// The view stays on <see cref="Loading"/> until the callback completes, then renders with that node.
+    /// A new callback cancels the one still running.
+    /// A cancelled callback does not become <see cref="Failed"/>.
+    /// Any other exception becomes <see cref="Failed"/>.
+    /// A null node renders against an empty object.
+    /// A later <c>Data</c> node replaces this callback.
+    /// </summary>
+    /// <param name="data">Returns the data document.</param>
+    public ForgeView Data(Func<CancellationToken, Task<JsonNode?>> data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        _loadMarker = new JsonObject();
+        _data = _loadMarker;
+        _dataLoad = data;
+        return this;
+    }
+
     string? _propUrl;
 
     JsonNode? _propData;
+
+    Func<CancellationToken, Task<JsonNode?>>? _propLoad;
 
     string? _propPage;
 
@@ -74,14 +105,19 @@ public partial class ForgeView : Component<ForgeViewState>
     protected override void OnMounted()
     {
         Accept();
-        Start();
+        Start(refresh: false);
     }
 
-    /// <summary>Renders again when data, the page, or a host handler changes, and loads again when the URL changes.</summary>
+    /// <summary>
+    /// Renders again when data, the page, or a host handler changes, and loads again when the URL changes.
+    /// A new data callback loads that node. A loaded page keeps its screen state.
+    /// </summary>
     protected override void OnPropsChanged()
     {
+        var callback = DataCallback();
         var urlChanged = !string.Equals(_propUrl, _url, StringComparison.Ordinal);
-        var dataChanged = !ReferenceEquals(_propData, _data);
+        var callbackChanged = !ReferenceEquals(_propLoad, callback);
+        var dataChanged = callback is null && !ReferenceEquals(_propData, _data);
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
         var navigationChanged = !ReferenceEquals(_propNavigation, _onNavigation);
         var intentChanged = !ReferenceEquals(_propIntent, _onIntent);
@@ -90,16 +126,28 @@ public partial class ForgeView : Component<ForgeViewState>
         _propPage = _page;
         _propNavigation = _onNavigation;
         _propIntent = _onIntent;
+        _propLoad = callback;
         if (urlChanged)
         {
             State.Url = _url;
-            State.Data = _data;
+            State.Data = callback is null ? _data : null;
             State.Page = _page;
             State.Structure = null;
             State.Bag = null;
             State.BagPage = null;
             Apply(state => state.Phase = new Loading());
-            Start();
+            Start(refresh: false);
+            return;
+        }
+
+        if (pageChanged)
+        {
+            State.Page = _page;
+        }
+
+        if (callbackChanged)
+        {
+            Follow(callback);
             return;
         }
 
@@ -108,16 +156,33 @@ public partial class ForgeView : Component<ForgeViewState>
             State.Data = _data;
         }
 
-        if (pageChanged)
+        if (Busy() || State.Structure is not { } structure)
         {
-            State.Page = _page;
+            return;
         }
 
-        if (State.Structure is { } structure && (dataChanged || pageChanged || navigationChanged || intentChanged))
+        if (dataChanged || pageChanged || navigationChanged || intentChanged)
         {
             var phase = Show(structure);
             Commit(phase, state => state.Phase = phase);
         }
+    }
+
+    /// <summary>Copies the previous props onto the view that is taking over.</summary>
+    protected override void OnMigrating(VisualNode newNode)
+    {
+        base.OnMigrating(newNode);
+        if (newNode is not ForgeView next)
+        {
+            return;
+        }
+
+        next._propUrl = _propUrl;
+        next._propData = _propData;
+        next._propPage = _propPage;
+        next._propNavigation = _propNavigation;
+        next._propIntent = _propIntent;
+        next._propLoad = _propLoad;
     }
 
     /// <summary>Cancels a load that is still running.</summary>
@@ -130,14 +195,39 @@ public partial class ForgeView : Component<ForgeViewState>
 
     private void Accept()
     {
+        var callback = DataCallback();
         _propUrl = _url;
         _propData = _data;
         _propPage = _page;
         _propNavigation = _onNavigation;
         _propIntent = _onIntent;
+        _propLoad = callback;
         State.Url = _url;
-        State.Data = _data;
+        State.Data = callback is null ? _data : null;
         State.Page = _page;
+    }
+
+    private void Follow(Func<CancellationToken, Task<JsonNode?>>? callback)
+    {
+        if (callback is null)
+        {
+            State.Data = _data;
+            if (State.Structure is { } loaded)
+            {
+                Stop();
+                var phase = Show(loaded);
+                Commit(phase, state => state.Phase = phase);
+                return;
+            }
+
+            Apply(state => state.Phase = new Loading());
+            Start(refresh: false);
+            return;
+        }
+
+        State.Data = null;
+        Apply(state => state.Phase = new Loading());
+        Start(refresh: State.Structure is not null);
     }
 
     private ForgePhase Show(string structure)
@@ -186,7 +276,7 @@ public partial class ForgeView : Component<ForgeViewState>
         return created;
     }
 
-    private void Start()
+    private void Start(bool refresh)
     {
         var previous = State.Load;
         var url = State.Url;
@@ -201,59 +291,132 @@ public partial class ForgeView : Component<ForgeViewState>
         var source = new CancellationTokenSource();
         State.Load = source;
         previous?.Cancel();
-        State.Work = Load(url, source);
+        State.Work = refresh ? Refresh(source) : Load(url, source);
+    }
+
+    private void Stop()
+    {
+        var previous = State.Load;
+        State.Load = null;
+        previous?.Cancel();
     }
 
     private async Task Load(string url, CancellationTokenSource source)
     {
         try
         {
-            var data = State.Data;
-            var page = State.Page;
-            var navigation = _onNavigation;
-            var intent = _onIntent;
-            var phase = await _service.Load(url, data, page, navigation, intent, source.Token).ConfigureAwait(false);
-            if (source.IsCancellationRequested || !ReferenceEquals(State.Load, source))
+            var data = await ReadData(source).ConfigureAwait(false);
+            if (data is null || !Current(source))
             {
                 return;
             }
 
-            string? structure = phase is Rendered rendered ? rendered.Structure : null;
-            if (structure is not null)
-            {
-                phase = Show(structure);
-            }
-
-            Commit(phase, state =>
-            {
-                if (structure is not null)
-                {
-                    state.Structure = structure;
-                }
-
-                state.Phase = phase;
-            });
-        }
-        catch (OperationCanceledException) when (source.IsCancellationRequested || !ReferenceEquals(State.Load, source))
-        {
-        }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            if (source.IsCancellationRequested || !ReferenceEquals(State.Load, source))
+            var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, source.Token).ConfigureAwait(false);
+            if (!Current(source))
             {
                 return;
             }
 
-            Apply(state => state.Phase = new Failed(error.Message));
+            Publish(source, phase);
+        }
+        catch (Exception error)
+        {
+            Fail(source, error);
         }
         finally
         {
-            if (!ReferenceEquals(State.Load, source))
-            {
-                source.Dispose();
-            }
+            Release(source);
         }
     }
+
+    private async Task Refresh(CancellationTokenSource source)
+    {
+        try
+        {
+            var data = await ReadData(source).ConfigureAwait(false);
+            if (data is null || State.Structure is not { } structure || !Current(source))
+            {
+                return;
+            }
+
+            var phase = Show(structure);
+            Commit(phase, state => state.Phase = phase);
+        }
+        catch (Exception error)
+        {
+            Fail(source, error);
+        }
+        finally
+        {
+            Release(source);
+        }
+    }
+
+    private async Task<JsonNode?> ReadData(CancellationTokenSource source)
+    {
+        if (DataCallback() is not { } load)
+        {
+            return State.Data ?? new JsonObject();
+        }
+
+        var node = await load(source.Token).ConfigureAwait(false);
+        if (!Current(source))
+        {
+            return null;
+        }
+
+        node ??= new JsonObject();
+        State.Data = node;
+        return node;
+    }
+
+    private void Publish(CancellationTokenSource source, ForgePhase phase)
+    {
+        if (!Current(source))
+        {
+            return;
+        }
+
+        string? structure = phase is Rendered rendered ? rendered.Structure : null;
+        if (structure is not null)
+        {
+            phase = Show(structure);
+        }
+
+        Commit(phase, state =>
+        {
+            if (structure is not null)
+            {
+                state.Structure = structure;
+            }
+
+            state.Phase = phase;
+        });
+    }
+
+    private void Fail(CancellationTokenSource source, Exception error)
+    {
+        if (!Current(source))
+        {
+            return;
+        }
+
+        Apply(state => state.Phase = new Failed(error.Message));
+    }
+
+    private void Release(CancellationTokenSource source)
+    {
+        if (!ReferenceEquals(State.Load, source))
+        {
+            source.Dispose();
+        }
+    }
+
+    private bool Current(CancellationTokenSource source) => !source.IsCancellationRequested && ReferenceEquals(State.Load, source);
+
+    private bool Busy() => State.Work is { IsCompleted: false };
+
+    private Func<CancellationToken, Task<JsonNode?>>? DataCallback() => _dataLoad is not null && ReferenceEquals(_data, _loadMarker) ? _dataLoad : null;
 
     private void Commit(ForgePhase phase, Action<ForgeViewState> write)
     {

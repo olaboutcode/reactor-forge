@@ -5,9 +5,8 @@ namespace ReactorForge;
 /// <summary>
 /// Fetches a UI document and renders one page.
 /// It does not keep the document, the data, or the phase.
-/// <see cref="Render"/> uses structure JSON the caller already has.
-/// <see cref="Load"/> fetches that structure from a URL.
-/// The data JSON comes from the caller.
+/// Render uses structure JSON the caller already has, or awaits a callback that returns the data.
+/// Load fetches that structure from a URL and takes the node the caller already has.
 /// A render returns <see cref="Rendered"/> or <see cref="Failed"/>.
 /// <see cref="Loading"/> is only a caller's starting phase.
 /// The app registers this service with its own <see cref="HttpClient"/>.
@@ -30,6 +29,26 @@ public interface IForgeService
         string? documentUrl = null,
         System.Action<ForgeNavigation>? onNavigation = null,
         System.Action<ForgeIntent>? onIntent = null);
+
+    /// <summary>
+    /// Awaits <paramref name="data"/>, then renders <paramref name="structure"/> against that node.
+    /// A null node renders against an empty object.
+    /// A cancelled <paramref name="cancellation"/> throws <see cref="OperationCanceledException"/>.
+    /// Any other exception from the callback becomes <see cref="Failed"/>.
+    /// <paramref name="page"/> selects a page.
+    /// When it is omitted and the document has one page, that page is used.
+    /// A navigation calls <paramref name="onNavigation"/>. A url is resolved against <paramref name="documentUrl"/> first.
+    /// A popup calls <paramref name="onIntent"/>. The view does not open the popup.
+    /// A missing handler throws <see cref="InvalidOperationException"/> when that action runs.
+    /// </summary>
+    Task<ForgePhase> Render(
+        string structure,
+        Func<CancellationToken, Task<JsonNode?>> data,
+        string? page = null,
+        string? documentUrl = null,
+        System.Action<ForgeNavigation>? onNavigation = null,
+        System.Action<ForgeIntent>? onIntent = null,
+        CancellationToken cancellation = default);
 #pragma warning restore CA1716
 
     /// <summary>
