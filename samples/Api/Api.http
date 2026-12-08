@@ -40,6 +40,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/state
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 

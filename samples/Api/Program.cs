@@ -20,5 +20,6 @@ GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);
 GetWhenEndpoint.Map(app);
 GetTemplatesEndpoint.Map(app);
+GetStateEndpoint.Map(app);
 
 app.Run();
