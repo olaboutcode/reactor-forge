@@ -19,7 +19,7 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
 - [Rendering](#rendering)
   - [Placement](#placement)
   - [Control values](#control-values)
-  - [Components you register](#components-you-register)
+  - [Custom components](#custom-components)
 - [ForgeService](#forgeservice)
 - [ForgeView](#forgeview)
 - [Sample](#sample)
@@ -29,11 +29,12 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
 
 ## Getting started
 
-`ForgeDsl` builds a document. The app calls `Forge.Parse`, then `Forge.Render`, and receives a MauiReactor node. The structure can change on the server. The domain text stays in a second JSON document, so the layout carries paths and the data carries the words.
+`ForgeDsl` builds a document. The app hosts a `ForgeView`, which loads that document and renders one page. The structure can change on the server. The domain text stays in a second JSON document, so the layout carries paths and the data carries the words.
 
-Serialize the document with `JsonSerializerOptions.Web`. Parse that JSON, then render one page against the data. A tap arrives as one intent.
+Serialize the document with `JsonSerializerOptions.Web` and serve that JSON. Point `ForgeView` at that address, pass the data, and handle the tap.
 
 ```csharp
+// server
 using System.Text.Json;
 using ReactorForge.DSL;
 
@@ -54,16 +55,15 @@ var json = JsonSerializer.Serialize(document, JsonSerializerOptions.Web);
 ```
 
 ```csharp
+// app
 using System.Text.Json.Nodes;
 using ReactorForge;
 
-var parsed = Forge.Parse(json);
-var data = JsonNode.Parse("""{ "title": "One" }""")!;
-var node = Forge.Render(
-    parsed,
-    "show",
-    data,
-    onTap: tap =>
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "title": "One" }""")!)
+    .Page("show")
+    .OnTap(tap =>
     {
         if (tap is ShowPage page)
         {
@@ -81,15 +81,22 @@ A document has a `version`, a `components` map, and a `pages` map. Each page has
 `Document` takes the version. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
 
 ```csharp
+// server
 var document = ForgeDsl.Document("home")
     .Define("line", ForgeDsl.Label("title"))
     .Page("show", ForgeDsl.Use("line"), "Home");
 ```
 
 ```csharp
-var parsed = Forge.Parse(json);
-var node = Forge.Render(parsed, "show", data);
-var title = parsed.Pages["show"].Title;
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show")
+    .OnTitle(title =>
+    {
+        // title is Home.
+    });
 ```
 
 `value` and `when` are expressions. `properties` are property values. `state` values are literals. An action pairs a source with a command. Those four shapes are C# unions. An opcode is a record, and its name is the JSON key.
@@ -98,13 +105,13 @@ A missing or blank version throws `FormatException`. A component whose name is m
 
 `Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache.
 
-When the page name is omitted and the document has one page, that page is used. Several pages and no name throw `InvalidOperationException`. A missing page throws `InvalidOperationException`. The page title is available on `Rendered.Title` when a service or a view rendered the page.
+When the page name is omitted and the document has one page, that page is used. Several pages and no name throw `InvalidOperationException`. A missing page throws `InvalidOperationException`. The page title is available on `Rendered.Title` when a service or a view rendered the page. `ForgeView` passes that title to `OnTitle`.
 
 ## Server DSL
 
 `ForgeDsl` is the server builder. It fills the node. It does not render. The API project references `Reactor.Forge.DSL` and does not reference MAUI or MauiReactor. The same document is what `Forge.Parse` reads.
 
-Each section below is one field on that node. The first snippet builds it. The second snippet is the `Forge` call that consumes it.
+Each section below is one field on that node. The first snippet builds it. The second snippet is the `ForgeView` that renders it.
 
 ### Templates
 
@@ -113,6 +120,7 @@ A template is a named node in `components`. `Use` places it. `Render` expands th
 `Define` stores the body. `Use` is a node whose name is the template. A template that expands itself throws `InvalidOperationException`.
 
 ```csharp
+// server
 var document = ForgeDsl.Document("home")
     .Define(
         "row",
@@ -124,10 +132,14 @@ var document = ForgeDsl.Document("home")
 ```
 
 ```csharp
-var node = Forge.Render(Forge.Parse(json), "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
 ```
 
-A registered name is left as that primitive. `Forge.Component` adds a name or replaces one, including a built-in. See [Components you register](#components-you-register).
+A registered name is left as that primitive. `Forge.Component` adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
 
 ### Values
 
@@ -138,6 +150,7 @@ A string `value` is a key path. `author.city` is the segment `author`, then `cit
 A string argument is the path. `Lit` writes text, a number, or a bool. `Path` is the path inside an expression. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
 
 ```csharp
+// server
 ForgeDsl.Label(
     ForgeDsl.If(
         ForgeDsl.Gt(ForgeDsl.Path("count"), ForgeDsl.Lit(0)),
@@ -147,8 +160,11 @@ ForgeDsl.Label(
 ```
 
 ```csharp
-var data = JsonNode.Parse("""{ "title": "One", "count": 4, "kind": "article" }""")!;
-var node = Forge.Render(document, "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "title": "One", "count": 4, "kind": "article" }""")!)
+    .Page("show");
 ```
 
 ### Lists
@@ -158,6 +174,7 @@ var node = Forge.Render(document, "show", data);
 `CollectionView` and `CarouselView` take the items path and the prototypes. A picker uses `Items` for an array of strings. One child with no `when` repeats for every row.
 
 ```csharp
+// server
 ForgeDsl.CollectionView(
     "rows",
     ForgeDsl.Label("title")
@@ -166,14 +183,17 @@ ForgeDsl.CollectionView(
 ```
 
 ```csharp
-var data = JsonNode.Parse(
-    """
-    { "rows": [
-      { "title": "One", "kind": "article" },
-      { "title": "Two", "kind": "audio" }
-    ] }
-    """)!;
-var node = Forge.Render(document, "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse(
+        """
+        { "rows": [
+          { "title": "One", "kind": "article" },
+          { "title": "Two", "kind": "audio" }
+        ] }
+        """)!)
+    .Page("show");
 ```
 
 Inside a row, `title` is that row's title. On the page, the same path reads the page data.
@@ -191,6 +211,7 @@ A string is a literal, including a color, an enum name, a date, and a time. Pass
 An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. An object property stays a JSON object. `Object` builds one. An object on a catalog primitive fails `Parse`. A rectangle, a shadow, a column-definition collection, a row-definition collection, and a safe-area edge have no catalog property.
 
 ```csharp
+// server
 ForgeDsl.Label("title")
     .FontSize(ForgeDsl.Path("size"))
     .TextColor("#1C1C1E")
@@ -218,10 +239,14 @@ ForgeDsl.Component("badge")
 ```
 
 ```csharp
-var node = Forge.Render(document, "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
 ```
 
-`Render` writes the packed records onto the MauiReactor component. A custom name receives the evaluated map. See [Components you register](#components-you-register).
+`Render` writes the packed records onto the MauiReactor component. A custom component receives the evaluated map. See [Custom components](#custom-components).
 
 ### Actions
 
@@ -232,6 +257,7 @@ A source of `tap` is a tap. A missing source is a tap. A button uses its click. 
 `Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`.
 
 ```csharp
+// server
 ForgeDsl.Button(ForgeDsl.Lit("Open"))
     .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
 ```
@@ -239,17 +265,18 @@ ForgeDsl.Button(ForgeDsl.Lit("Open"))
 `Navigate(Expr)` names another document. A string url is that address. A path is read from the tapped row. A relative url resolves against the current document first. `http://localhost:5257/urls` and `next` resolve to `http://localhost:5257/next`. A relative url with no document address throws `FormatException`.
 
 ```csharp
+// server
 ForgeDsl.Button(ForgeDsl.Lit("Next"))
     .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"), Presentation.Sheet));
 ```
 
 ```csharp
-Forge.Render(
-    document,
-    "show",
-    data,
-    documentUrl: "http://localhost:5257/urls",
-    onTap: tap =>
+// app
+new ForgeView()
+    .Url("http://localhost:5257/urls")
+    .Data(data)
+    .Page("show")
+    .OnTap(tap =>
     {
         if (tap is ShowPage page)
         {
@@ -269,6 +296,7 @@ Forge.Render(
 `Back` asks the host to go back.
 
 ```csharp
+// server
 ForgeDsl.Button(ForgeDsl.Lit("Back"))
     .On("tap", ForgeDsl.Back());
 ```
@@ -276,11 +304,13 @@ ForgeDsl.Button(ForgeDsl.Lit("Back"))
 `Submit` calls the handler registered with `Forge.Submit`. The handler receives the form name, the field snapshot, the current row, and the screen state. The snapshot is the action's `fields`, or every entry `id` on the screen. The values are the screen state for those keys. A form name alone omits the field list. A list of names sends those keys. An empty list sends an empty snapshot. A submit with no handler throws `InvalidOperationException`.
 
 ```csharp
+// server
 ForgeDsl.Button(ForgeDsl.Lit("Save"))
     .On("submit", ForgeDsl.Submit("profile", "name", "city"));
 ```
 
 ```csharp
+// app
 Forge.Submit((form, fields, row, state) =>
 {
     var name = fields["name"];
@@ -288,6 +318,7 @@ Forge.Submit((form, fields, row, state) =>
 ```
 
 ```csharp
+// server
 ForgeDsl.Button(ForgeDsl.Lit("Menu"))
     .On("tap", ForgeDsl.Popup("menu"));
 ```
@@ -301,6 +332,7 @@ A page can hold initial literals under `state`. A path that starts with `state` 
 Put `State` on the page root. `Set` writes the bag on tap, and the mounted view renders again. `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand. An entry seeds the key from `value` when the bag does not hold it. Keystrokes write the key and render again only when another node reads that key. An editor id is the node id. Replacing `entry` with `Forge.Component` skips the seed and the keystrokes.
 
 ```csharp
+// server
 ForgeDsl.ScrollView(
     ForgeDsl.VStack(
         ForgeDsl.Label("state.count"),
@@ -316,8 +348,11 @@ ForgeDsl.ScrollView(
 ```
 
 ```csharp
-var state = ScreenState.From(document, "show");
-var node = Forge.Render(document, "show", data, state);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
 ```
 
 `ForgeView` keeps this bag for the current page. `IForgeService.Render` starts from the initial literals on each call.
@@ -327,6 +362,7 @@ var node = Forge.Render(document, "show", data, state);
 `Play` names a Reactor.Motion recipe. It can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Duration, delay, and tracks stay in the recipe. The document only names it. `Id` marks the child the recipe targets.
 
 ```csharp
+// server
 ForgeDsl.Label("title")
     .Id("title")
     .Motion(ForgeDsl.Play("fade-in", target: "title"));
@@ -340,26 +376,27 @@ Motions are not played.
 
 Parse does the conversion once and caches it on `version`. Render switches on opcodes and calls the generated setters for the properties the document set.
 
-Pass the parsed document, the page name, and the data. Pass the screen state, the document url, and the tap handler when the page uses them. A name in `components` expands first. A false `when` skips that node and its children.
+Host a `ForgeView` at the document URL. Pass the data and the page name. `OnTap` receives the intent, and the view keeps the screen state for that page. A name in `components` expands first. A false `when` skips that node and its children.
 
 ```csharp
-var document = Forge.Parse(json);
-var node = Forge.Render(
-    document,
-    "show",
-    data,
-    state,
-    documentUrl: "http://localhost:5257/home",
-    onTap: tap =>
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show")
+    .OnTap(tap =>
     {
         if (tap is ShowPage page)
         {
+            // The host shows page.Page.
         }
         else if (tap is OpenUrl open)
         {
+            // open.Url is already resolved.
         }
         else if (tap is GoBack)
         {
+            // The host pops its own stack.
         }
     });
 ```
@@ -375,6 +412,7 @@ A layout primitive places its children on the matching MauiReactor node. A colle
 A `grid` with several children and no cell places them in two columns. When a child sets `gridColumn`, `gridRow`, `gridColumnSpan`, or `gridRowSpan`, the grid keeps every child's cell. `Columns` and `Rows` replace the tracks.
 
 ```csharp
+// server
 ForgeDsl.Grid(
     ForgeDsl.BoxView().Color("#512BD4").GridColumn(1).GridRow(0),
     ForgeDsl.BoxView().Color("#DFD8F7").GridColumn(0).GridRow(0))
@@ -383,7 +421,11 @@ ForgeDsl.Grid(
 ```
 
 ```csharp
-var node = Forge.Render(document, "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
 ```
 
 `collectionView` and `carouselView` show each repeated prototype as an item. Layout bounds are a rectangle, and a rectangle has no catalog property, so a child of `absoluteLayout` stays at the origin.
@@ -397,6 +439,7 @@ The node `value` is written onto the matching control after the factory returns 
 A date picker reads a date from its `date` property. A time picker reads a time from its `time` property. The node `value` sets that date or time when the evaluated JSON is already a date or a time.
 
 ```csharp
+// server
 ForgeDsl.DatePicker("due")
     .Date("2026-12-07");
 
@@ -404,17 +447,21 @@ ForgeDsl.Image("photo");
 ```
 
 ```csharp
-var data = JsonNode.Parse("""{ "photo": "https://example.com/one.png" }""")!;
-var node = Forge.Render(document, "show", data);
+// app
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(JsonNode.Parse("""{ "photo": "https://example.com/one.png" }""")!)
+    .Page("show");
 ```
 
-### Components you register
+### Custom components
 
-`Forge.Component` adds a factory for a name, or replaces one. The factory receives the resolved value and the child nodes. A second overload also receives the evaluated properties. The catalog covers the primitives. A badge, a canvas, a browser, or a bridge belongs to the app. A catalog name still applies its packed properties and passes an empty map. A name that is not a catalog primitive receives the map.
+A custom component is a name the app draws. `Forge.Component` adds a factory for that name, or replaces one. The factory receives the resolved value and the child nodes. A second overload also receives the evaluated properties. The catalog covers the primitives. A badge, a canvas, a browser, or a bridge is a custom component. A catalog name still applies its packed properties and passes an empty map. A custom component receives the map.
 
 Register the factory before render. The two-argument factory drops the properties map. A replacement for `entry` does not seed screen state or record keystrokes.
 
 ```csharp
+// app
 Forge.Component(
     "badge",
     (JsonNode? value, IReadOnlyList<VisualNode> children, IReadOnlyDictionary<string, JsonNode?> properties) =>
@@ -428,7 +475,10 @@ Forge.Component(
         return new MauiReactor.Label().Text(caption);
     });
 
-var node = Forge.Render(document, "show", data);
+new ForgeView()
+    .Url("http://localhost:5257/home")
+    .Data(data)
+    .Page("show");
 ```
 
 The server side of that badge is the `Object` property in [Properties](#properties).
@@ -442,11 +492,13 @@ The app owns the `HttpClient`, so auth, timeout, and disposal stay in the app. T
 Register one singleton with the client the app created. The service does not dispose that client.
 
 ```csharp
+// app
 builder.Services.AddSingleton<IForgeService>(_ =>
     new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
 ```
 
 ```csharp
+// app
 ForgePhase phase = service.Render(
     json,
     data,
@@ -471,6 +523,7 @@ else if (phase is Failed failed)
 ```
 
 ```csharp
+// app
 ForgePhase loaded = await service.Load(
     "http://localhost:5257/components/label",
     data,
@@ -490,6 +543,7 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 Set `Url`, `Data`, and `Page`. `OnTap` receives the intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
 
 ```csharp
+// app
 new ForgeView()
     .Url("http://localhost:5257/components/label")
     .Data(data)
