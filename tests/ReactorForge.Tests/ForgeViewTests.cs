@@ -71,6 +71,227 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
+    public async Task A_data_callback_stays_loading_until_it_completes()
+    {
+        var handler = new CountingHandler(Page("64-wait", "title"));
+        using var services = Services(handler);
+        var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(token => gate.Task.WaitAsync(token))
+            .Page("home");
+        Mount(view);
+
+        Assert.True(view.State.Phase is Loading);
+        Assert.Equal("Loading the document.", Text(view.Render()));
+        Assert.Equal(0, handler.Count);
+
+        gate.SetResult(Data("""{"title":"One"}"""));
+        await Done(view);
+
+        Assert.Equal("One", Text(view.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_new_callback_cancels_the_one_still_running()
+    {
+        var handler = new CountingHandler(Page("64-replace", "title"));
+        using var services = Services(handler);
+        var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(token => gate.Task.WaitAsync(token))
+            .Page("home");
+        Mount(view);
+        var first = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
+        view.Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
+        Changed(view);
+        await Done(view);
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        gate.SetResult(Data("""{"title":"One"}"""));
+
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_new_url_cancels_the_data_callback()
+    {
+        var handler = new CountingHandler(Page("64-url", "title"));
+        using var services = Services(handler);
+        var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var view = new ForgeView()
+            .Url("http://localhost/a")
+            .Data(token =>
+            {
+                calls++;
+                return calls == 1
+                    ? gate.Task.WaitAsync(token)
+                    : Task.FromResult<JsonNode?>(Data("""{"title":"Two"}"""));
+            })
+            .Page("home");
+        Mount(view);
+        var first = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
+        view.Url("http://localhost/b");
+        Changed(view);
+        await Done(view);
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(2, calls);
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_callback_exception_fails_the_view()
+    {
+        var handler = new CountingHandler(Page("64-fail", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(_ => Task.FromException<JsonNode?>(new InvalidOperationException("missing row")));
+        Mount(view);
+        await Done(view);
+
+        Assert.Equal("missing row", FailedMessage(view));
+        Assert.Equal(0, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_callback_that_returns_null_renders_an_empty_object()
+    {
+        var handler = new CountingHandler(Page("64-null", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(_ => Task.FromResult<JsonNode?>(null));
+        Mount(view);
+        await Done(view);
+
+        Assert.Equal("", Text(view.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_new_callback_keeps_the_screen_state()
+    {
+        Forge.ClearComponents();
+        var handler = new CountingHandler("""
+            {
+              "version": "64-keep",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "ready": "Off" },
+                  "children": [
+                    { "name": "label", "value": "state.ready" },
+                    { "name": "label", "value": "title" },
+                    {
+                      "name": "button",
+                      "actions": [ { "source": "tap", "set": { "ready": "On" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"One"}""")))
+            .Page("home");
+        Mount(view);
+        await Done(view);
+        Click(Nodes(view.Render())[2]);
+        view.Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
+        Changed(view);
+        await Done(view);
+        var nodes = Nodes(view.Render());
+
+        Assert.Equal("On", Value(nodes[0]));
+        Assert.Equal("Two", Value(nodes[1]));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_data_node_replaces_a_callback_that_is_still_running()
+    {
+        var handler = new CountingHandler(Page("64-node", "title"));
+        using var services = Services(handler);
+        var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(async token =>
+            {
+                var node = await gate.Task.WaitAsync(token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                return node;
+            });
+        Mount(view);
+        view.Data(Data("""{"title":"Two"}"""));
+        Changed(view);
+        gate.SetResult(Data("""{"title":"One"}"""));
+        await Done(view);
+
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_data_node_wins_when_it_follows_a_callback()
+    {
+        var handler = new CountingHandler(Page("64-chain", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"One"}""")))
+            .Data(Data("""{"title":"Two"}"""));
+        Mount(view);
+        await Done(view);
+
+        Assert.Equal("Two", Text(view.Render()));
+    }
+
+    [Fact]
+    public async Task A_data_callback_wins_when_it_follows_a_node()
+    {
+        var handler = new CountingHandler(Page("64-chain-callback", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One"}"""))
+            .Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
+        Mount(view);
+        await Done(view);
+
+        Assert.Equal("Two", Text(view.Render()));
+    }
+
+    [Fact]
+    public async Task Unmount_cancels_the_data_callback()
+    {
+        var handler = new CountingHandler(Page("64-unmount", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(async token =>
+            {
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+                return Data("""{"title":"One"}""");
+            });
+        Mount(view);
+        Unmount(view);
+        await Done(view);
+
+        Assert.True(view.State.Phase is Loading);
+        Assert.Equal(0, handler.Count);
+    }
+
+    [Fact]
     public async Task A_new_screen_renders_the_loaded_structure_again()
     {
         var handler = new CountingHandler(NamedScreens);

@@ -49,6 +49,34 @@ public sealed class ForgeService : IForgeService
     }
 
     /// <inheritdoc />
+    public async Task<ForgePhase> Render(
+        string structure,
+        Func<CancellationToken, Task<JsonNode?>> data,
+        string? page = null,
+        string? documentUrl = null,
+        System.Action<ForgeNavigation>? onNavigation = null,
+        System.Action<ForgeIntent>? onIntent = null,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(structure);
+        ArgumentNullException.ThrowIfNull(data);
+        try
+        {
+            var node = await data(cancellation).ConfigureAwait(false);
+            cancellation.ThrowIfCancellationRequested();
+            return Render(structure, node ?? new JsonObject(), page, documentUrl, onNavigation, onIntent);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            return new Failed(error.Message);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<ForgePhase> Load(
         string url,
         JsonNode? data = null,

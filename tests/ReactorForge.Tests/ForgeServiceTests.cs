@@ -108,7 +108,76 @@ public sealed class ForgeServiceTests
     [Fact]
     public void Render_rejects_missing_data()
     {
-        var error = Assert.Throws<ArgumentNullException>(() => Service().Render(OneScreen, null!));
+        var error = Assert.Throws<ArgumentNullException>(() => Service().Render(OneScreen, (JsonNode)null!));
+
+        Assert.Equal("data", error.ParamName);
+    }
+
+    [Fact]
+    public async Task Render_awaits_the_data_callback()
+    {
+        var phase = await Service().Render(
+            OneScreen,
+            async cancellation =>
+            {
+                await Task.Yield();
+                cancellation.ThrowIfCancellationRequested();
+                return Data("""{"title":"One"}""");
+            });
+
+        Assert.Equal("One", Label(phase));
+    }
+
+    [Fact]
+    public async Task Render_uses_an_empty_object_when_the_callback_returns_null()
+    {
+        var phase = await Service().Render(OneScreen, _ => Task.FromResult<JsonNode?>(null));
+
+        Assert.Equal("", Label(phase));
+    }
+
+    [Fact]
+    public async Task Render_returns_failed_when_the_callback_throws()
+    {
+        var phase = await Service().Render(
+            OneScreen,
+            _ => Task.FromException<JsonNode?>(new InvalidOperationException("missing row")));
+
+        Assert.Equal("missing row", FailedOf(phase).Message);
+    }
+
+    [Fact]
+    public async Task Render_returns_failed_when_the_callback_cancels_itself()
+    {
+        var phase = await Service().Render(
+            OneScreen,
+            _ => Task.FromException<JsonNode?>(new OperationCanceledException("stopped")));
+
+        Assert.Equal("stopped", FailedOf(phase).Message);
+    }
+
+    [Fact]
+    public async Task Render_throws_when_the_caller_cancels_the_callback()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var pending = Service().Render(
+            OneScreen,
+            async token =>
+            {
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+                return Data("""{"title":"One"}""");
+            },
+            cancellation: cancellation.Token);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+    }
+
+    [Fact]
+    public async Task Render_rejects_a_missing_callback()
+    {
+        var error = await Assert.ThrowsAsync<ArgumentNullException>(
+            () => Service().Render(OneScreen, (Func<CancellationToken, Task<JsonNode?>>)null!));
 
         Assert.Equal("data", error.ParamName);
     }

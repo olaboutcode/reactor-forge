@@ -500,7 +500,7 @@ The server side of that badge is the `Object` property in [Properties](#properti
 
 ## ForgeService
 
-`IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation. `Render` uses JSON the caller already has. `Load` fetches the structure from a URL.
+`IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation. `Render` uses JSON the caller already has. It also accepts a callback that returns the data document, and that call returns a `Task`. The service awaits the callback, then renders against the node. A callback that returns null renders against an empty object. A cancelled call throws `OperationCanceledException`. Any other exception from the callback becomes `Failed`. `Load` fetches the structure from a URL and still takes the node the caller already has.
 
 The app owns the `HttpClient`, so auth, timeout, and disposal stay in the app. The service does not keep the document, the data, or the phase. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
 
@@ -539,6 +539,15 @@ else if (phase is Failed failed)
 
 ```csharp
 // app
+ForgePhase fetched = await service.Render(
+    json,
+    token => LoadData(token),
+    page: "show",
+    cancellation: stopping);
+```
+
+```csharp
+// app
 ForgePhase loaded = await service.Load(
     "http://localhost:5257/components/label",
     data,
@@ -553,7 +562,9 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack. A new `Data` value renders the structure already loaded. A new `Url` cancels the previous load.
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack.
+
+A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document. The view stays on `Loading` until the callback completes, then renders with that node. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object. The view awaits the callback and passes that node to `Load`. A new `Url` cancels the previous load.
 
 Set `Url`, `Data`, and `Page`. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
 
@@ -581,7 +592,19 @@ new ForgeView()
     .Failed(message => new MauiReactor.Label().Text(message));
 ```
 
-Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded.
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/async")
+    .Data(async cancellation =>
+    {
+        var body = await client.GetStringAsync("http://localhost:5257/async/data", cancellation);
+        return JsonNode.Parse(body);
+    })
+    .Page("show");
+```
+
+Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new data callback for that page renders again and keeps the screen state.
 
 ## Sample
 
@@ -591,9 +614,9 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 
 `GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
-The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, and `/layout`. The version of each one is that name.
+The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, and `/async`. The version of each one is that name. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
 
-The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, and Layout. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
 The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 

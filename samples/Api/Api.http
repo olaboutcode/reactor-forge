@@ -65,6 +65,16 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/async
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/async/data
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 
