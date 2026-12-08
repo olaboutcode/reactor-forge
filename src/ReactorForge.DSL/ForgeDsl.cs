@@ -135,6 +135,14 @@ public static partial class ForgeDsl
         return new Store([new Assignment(key, value)]);
     }
 
+    /// <summary>Submits <paramref name="form"/>. The field list is omitted, so the snapshot is every entry id.</summary>
+    public static Command Submit(string form)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(form);
+        return new Submit(form, null);
+    }
+
+    /// <summary>Submits <paramref name="form"/> with <paramref name="fields"/>. An empty list sends an empty snapshot.</summary>
     public static Command Submit(string form, params string[] fields)
     {
         ArgumentException.ThrowIfNullOrEmpty(form);

@@ -23,5 +23,6 @@ GetTemplatesEndpoint.Map(app);
 GetStateEndpoint.Map(app);
 GetPropertiesEndpoint.Map(app);
 GetUrlsEndpoint.Map(app);
+GetFormsEndpoint.Map(app);
 
 app.Run();

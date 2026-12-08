@@ -302,6 +302,44 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Submit_without_fields_omits_the_list()
+    {
+        var node = new ComponentNode
+        {
+            Name = "button",
+            Actions = [new Action("submit", ForgeDsl.Submit("profile"))],
+        };
+
+        var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"form\":\"profile\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"fields\"", json, StringComparison.Ordinal);
+        Assert.True(restored?.Actions[0].Command is Submit { Form: "profile", Fields: null });
+    }
+
+    [Fact]
+    public void Submit_with_names_keeps_the_list()
+    {
+        var named = new ComponentNode
+        {
+            Name = "button",
+            Actions = [new Action("submit", ForgeDsl.Submit("profile", "name"))],
+        };
+        var empty = new ComponentNode
+        {
+            Name = "button",
+            Actions = [new Action("submit", ForgeDsl.Submit("profile", []))],
+        };
+
+        var namedJson = JsonSerializer.Serialize(named, JsonSerializerOptions.Web);
+        var emptyJson = JsonSerializer.Serialize(empty, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"fields\":[\"name\"]", namedJson, StringComparison.Ordinal);
+        Assert.Contains("\"fields\":[]", emptyJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Navigate_page_round_trips()
     {
         var node = new ComponentNode
