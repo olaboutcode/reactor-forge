@@ -35,7 +35,6 @@ internal static class Emitter
 
         TableSwitch(builder, model);
         Enums(builder, model);
-        Named(builder, "ParseNamedColor", "global::Microsoft.Maui.Graphics.Color", "color", model.Colors);
         Named(builder, "ParseLayout", model.LayoutType, "layout option", model.Layouts);
         Named(builder, "ParseKeyboard", model.KeyboardType, "keyboard", model.Keyboards);
         builder.AppendLine("}");

@@ -207,19 +207,9 @@ public sealed class Style
 
     internal static Color ParseColor(string text)
     {
-        if (text.StartsWith('#'))
-        {
-            try
-            {
-                return Color.FromArgb(text);
-            }
-            catch (ArgumentException error)
-            {
-                throw new FormatException($"'{text}' is not a color.", error);
-            }
-        }
-
-        return PropertyTables.ParseNamedColor(text);
+        return Color.TryParse(text, out var color)
+            ? color
+            : throw new FormatException($"'{text}' is not a color.");
     }
 
     private static void PackValue(

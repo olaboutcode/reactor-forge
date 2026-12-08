@@ -204,7 +204,7 @@ Every settable property of a catalog primitive travels under `properties`. The m
 
 The property table is generated when Reactor.Forge is compiled. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-A string is a literal, including a color, an enum name, a date, and a time. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `Columns` and `Rows` are strings.
+A string is a literal, including a color, an enum name, a date, and a time. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `Columns` and `Rows` are strings.
 
 `class`, `style`, `themeKey`, `autoSize`, `onColor`, and `value` are set with `Property`. `Value` is the node value, so a slider's value property is `Property("value", ForgeDsl.Lit(1))`.
 
@@ -214,7 +214,7 @@ An unknown property on a catalog primitive fails `Parse`. A name that is not a c
 // server
 ForgeDsl.Label("title")
     .FontSize(ForgeDsl.Path("size"))
-    .TextColor("#1C1C1E")
+    .TextColor(Colors.White)
     .Padding(24)
     .HStart();
 
@@ -254,7 +254,7 @@ new ForgeView()
 
 A source of `tap` is a tap. A missing source is a tap. A button uses its click. Any other view, including an image button, uses a tap. An entry completion uses `submit`. A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. `ForgeView` reports that navigation and keeps no history.
 
-`Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`.
+`Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`. The server type is `ReactorForge.DSL.Presentation`. The host receives `ReactorForge.Presentation`.
 
 ```csharp
 // server

@@ -105,13 +105,24 @@ internal static class Navigation
             return;
         }
 
-        Report(new ShowPage(command.Page!, item, state, command.Presentation), link);
+        Report(new ShowPage(command.Page!, item, state, Host(command.Presentation)), link);
     }
 
     private static void Follow(Navigate command, JsonNode item, ScreenState state, Link link)
     {
         var resolved = Resolve(Address(command, item, state), link.DocumentUrl);
-        Report(new OpenUrl(resolved, item, state, command.Presentation), link);
+        Report(new OpenUrl(resolved, item, state, Host(command.Presentation)), link);
+    }
+
+    private static Presentation? Host(DSL.Presentation? presentation)
+    {
+        return presentation switch
+        {
+            null => null,
+            DSL.Presentation.Push => Presentation.Push,
+            DSL.Presentation.Sheet => Presentation.Sheet,
+            _ => throw new InvalidOperationException($"'{presentation}' is not a presentation."),
+        };
     }
 
     private static void Report(ForgeNavigation navigation, Link link)

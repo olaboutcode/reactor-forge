@@ -23,6 +23,8 @@ C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay do
 
 The client project references `ReactorForge.DSL` so `Forge.Parse` can return `ForgeDocument`. The design separates the packages once they share a document shape. Leave the reference until the issue that performs that split.
 
+The sample does not use a DSL type. A value the app reads, such as `Presentation`, is a type in `ReactorForge`. The server keeps its own copy in `ReactorForge.DSL`.
+
 ## Design constraints
 
 Keep these while implementing `docs/PLAN.md`.
