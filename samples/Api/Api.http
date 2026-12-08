@@ -30,6 +30,11 @@ Accept: application/json
 
 ###
 
+GET {{Api_HostAddress}}/when
+Accept: application/json
+
+###
+
 GET {{Api_HostAddress}}/components/page
 Accept: application/json
 

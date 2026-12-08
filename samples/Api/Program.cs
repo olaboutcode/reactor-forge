@@ -18,5 +18,6 @@ GetForgeEndpoint.Map(app);
 GetNavigationEndpoint.Map(app);
 GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);
+GetWhenEndpoint.Map(app);
 
 app.Run();
