@@ -279,6 +279,8 @@ A string is that address. A path is read from the tapped row. A relative url res
 
 ## Motion
 
+This target belongs to `Reactor.Forge.Motion` and `Reactor.Forge.Motion.DSL`. `Reactor.Forge` and `Reactor.Forge.DSL` do not carry it.
+
 A motion is an instruction on the node, not a value on a label. `name` is the recipe the app registered with Reactor.Motion. That recipe keeps the tracks and the timing: `FadeIn`, `WithDuration`, `WithDelay`, `WithEasing`, and `Motion.Stagger`.
 
 The document names the recipe. `target` is the child `id` it plays on. When `target` is omitted, the recipe plays on the node that carries the motion. `after` is another motion's name on that node. `stagger` is the step, in milliseconds, between repeated rows. `Motion.Then` sequences beats inside one recipe, and `Motion.Stagger` offsets that recipe's own targets. Drag, pinch, and scrub stay in the app.
@@ -322,7 +324,7 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The landed code has one node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page. A popup action calls `OnIntent`, and the view does not open the popup. `Play` records a motion, and motions are not played. The sample homepage lists the catalog, then `badge`, then examples for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and async data. The host theme sets the page, the navigation page, and the Lexend type. The behavior is in `README.md`. The numbered item still open is [#13](https://github.com/olaboutcode/reactor-forge/issues/13), motion playback.
+The landed code has one node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page. A popup action calls `OnIntent`, and the view does not open the popup. The core libraries have no motion API. The sample homepage lists the catalog, then `badge`, then examples for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and async data. The host theme sets the page, the navigation page, and the Lexend type. The behavior is in `README.md`. The numbered item still open is [#13](https://github.com/olaboutcode/reactor-forge/issues/13), motion playback.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 
@@ -343,6 +345,6 @@ Do these in this order. Each one is shippable on its own, and each one leaves th
 15. **[#11](https://github.com/olaboutcode/reactor-forge/issues/11) CollectionView.** Register `collectionView` so the prototype list renders through the built-in.
 16. **[#12](https://github.com/olaboutcode/reactor-forge/issues/12) Navigation.** Screen actions call `Forge.Navigate` with the screen name, the current row, and the screen state. `action: back` is the other path. `Forge.Popup` receives the popup name, the row, and the state. The sample shell performs the navigation. The app opens the popup.
 17. **[#19](https://github.com/olaboutcode/reactor-forge/issues/19) Form submit.** `Forge.Submit` receives the form name, the field snapshot, the row, and the state. The snapshot is the action's `fields`, or every input `id` on the screen.
-18. **[#13](https://github.com/olaboutcode/reactor-forge/issues/13) Motion.** `Forge.Motion` registers a Reactor.Motion recipe. `Render` plays each motion on the child `id` after the children exist. `after` and `stagger` are part of this issue.
+18. **[#13](https://github.com/olaboutcode/reactor-forge/issues/13) Motion.** The core libraries have no motion API. `Reactor.Forge.Motion.DSL` owns the instruction and the `motions` array. `Reactor.Forge.Motion` references the `Reactor.Motion` package and plays each motion on the child `id` after the children exist. `after` and `stagger` are part of playback. A drag or a scrub stays in the app.
 19. **[#14](https://github.com/olaboutcode/reactor-forge/issues/14) Version cache.** `Forge.Parse` returns the cached document when `version` is unchanged. The cache holds opcodes and packed properties. Screen state is not part of the cache.
 20. **[#15](https://github.com/olaboutcode/reactor-forge/issues/15) Sample screen.** Point `samples/Api` and `samples/Sample` at the home collection and the player screen from this document.

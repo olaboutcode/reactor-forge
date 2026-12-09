@@ -25,7 +25,6 @@ public sealed class ComponentDslTests
         Assert.Null(restored.Properties);
         Assert.Null(restored.State);
         Assert.Empty(restored.Actions);
-        Assert.Empty(restored.Motions);
         Assert.Contains("""{"eq":[{"path":"kind"},"article"]}""", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"id\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"actions\"", json, StringComparison.Ordinal);
@@ -71,42 +70,22 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
-    public void Id_and_play_fill_the_node()
+    public void Id_sets_the_child()
     {
         var card = ForgeDsl.VStack(
-                ForgeDsl.Label("title").Id("title"),
-                ForgeDsl.Label("author.city"))
-            .Motion(ForgeDsl.Play("fade-in", target: "title"))
-            .Motion(ForgeDsl.Play("slide-in", target: "card", after: "fade-in", stagger: 60));
+            ForgeDsl.Label("title").Id("title"),
+            ForgeDsl.Label("author.city"));
 
         Assert.Equal("title", card.Children[0].Id);
         Assert.Null(card.Children[1].Id);
-        Assert.Equal("fade-in", card.Motions[0].Name);
-        Assert.Equal("title", card.Motions[0].Target);
-        Assert.Null(card.Motions[0].After);
-        Assert.Null(card.Motions[0].Stagger);
-        Assert.Equal("slide-in", card.Motions[1].Name);
-        Assert.Equal("card", card.Motions[1].Target);
-        Assert.Equal("fade-in", card.Motions[1].After);
-        Assert.Equal(60, card.Motions[1].Stagger);
 
         var json = JsonSerializer.Serialize(card, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
         Assert.NotNull(restored);
         Assert.Equal("title", restored.Children[0].Id);
-        Assert.Equal(2, restored.Motions.Count);
-        Assert.Equal("fade-in", restored.Motions[1].After);
-        Assert.Equal(60, restored.Motions[1].Stagger);
         Assert.Contains("\"id\":\"title\"", json, StringComparison.Ordinal);
-        Assert.Contains(
-            """{"name":"fade-in","target":"title"}""",
-            json,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            """{"name":"slide-in","target":"card","after":"fade-in","stagger":60}""",
-            json,
-            StringComparison.Ordinal);
+        Assert.DoesNotContain("\"motions\"", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -182,7 +161,6 @@ public sealed class ComponentDslTests
         Assert.Null(restored.State);
         Assert.Empty(restored.Children);
         Assert.Empty(restored.Actions);
-        Assert.Empty(restored.Motions);
     }
 
     [Fact]
@@ -195,7 +173,7 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
-    public void Actions_motions_and_state_round_trip()
+    public void Actions_and_state_round_trip()
     {
         const string json = """
             {
@@ -203,7 +181,7 @@ public sealed class ComponentDslTests
               "id": "home",
               "items": "prayers",
               "actions": [ { "source": "tap", "popup": "confirm" } ],
-              "motions": [ { "name": "fade-in", "target": "title" } ],
+              "motions": [ { "name": "fade-in", "target": "title", "duration": 280 } ],
               "state": { "count": 0 }
             }
             """;
@@ -216,36 +194,13 @@ public sealed class ComponentDslTests
         var action = Assert.Single(restored.Actions);
         Assert.Equal("tap", action.Source);
         Assert.True(action.Command is Popup { Name: "confirm" });
-        var motion = Assert.Single(restored.Motions);
-        Assert.Equal("fade-in", motion.Name);
-        Assert.Equal("title", motion.Target);
-        Assert.Null(motion.After);
-        Assert.Null(motion.Stagger);
         Assert.True(restored.State?["count"] is Number { Value: 0d });
 
         var written = JsonSerializer.Serialize(restored, JsonSerializerOptions.Web);
         var again = JsonSerializer.Deserialize<ComponentNode>(written, JsonSerializerOptions.Web);
+        Assert.DoesNotContain("\"motions\"", written, StringComparison.Ordinal);
         Assert.True(again?.Actions[0].Command is Popup { Name: "confirm" });
         Assert.True(again?.State?["count"] is Number { Value: 0d });
-    }
-
-    [Fact]
-    public void Motion_rejects_recipe_timing()
-    {
-        var duration = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
-            """{ "name": "label", "motions": [ { "name": "fade-in", "duration": 280 } ] }""",
-            JsonSerializerOptions.Web));
-        Assert.Contains("duration", duration.Message, StringComparison.Ordinal);
-
-        var delay = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
-            """{ "name": "label", "motions": [ { "name": "fade-in", "delay": 80 } ] }""",
-            JsonSerializerOptions.Web));
-        Assert.Contains("delay", delay.Message, StringComparison.Ordinal);
-
-        var trigger = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
-            """{ "name": "label", "motions": [ { "name": "fade-in", "trigger": "appear" } ] }""",
-            JsonSerializerOptions.Web));
-        Assert.Contains("trigger", trigger.Message, StringComparison.Ordinal);
     }
 
     [Fact]

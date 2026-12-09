@@ -33,8 +33,6 @@ public sealed record class ComponentNode
 
     public IReadOnlyList<Action> Actions { get; init; } = [];
 
-    public IReadOnlyList<Motion> Motions { get; init; } = [];
-
     public IReadOnlyDictionary<string, PropertyValue>? Properties { get; init; }
 
     public IReadOnlyDictionary<string, Literal>? State { get; init; }

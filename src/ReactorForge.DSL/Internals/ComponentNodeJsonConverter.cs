@@ -32,7 +32,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteWhen(writer, value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
-        WriteMotions(writer, value.Motions);
         WriteProperties(writer, value.Properties);
         WriteState(writer, value.State);
         writer.WriteEndObject();
@@ -189,36 +188,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
 
         writer.WriteEndArray();
-    }
-
-    private static void WriteMotions(Utf8JsonWriter writer, IReadOnlyList<Motion> motions)
-    {
-        if (motions.Count is 0)
-        {
-            return;
-        }
-
-        writer.WritePropertyName("motions");
-        writer.WriteStartArray();
-        foreach (var motion in motions)
-        {
-            writer.WriteStartObject();
-            writer.WriteString("name", motion.Name);
-            WriteString(writer, "target", motion.Target);
-            WriteString(writer, "after", motion.After);
-            WriteInt(writer, "stagger", motion.Stagger);
-            writer.WriteEndObject();
-        }
-
-        writer.WriteEndArray();
-    }
-
-    private static void WriteInt(Utf8JsonWriter writer, string name, int? value)
-    {
-        if (value is int number)
-        {
-            writer.WriteNumber(name, number);
-        }
     }
 
     private static void WriteProperties(Utf8JsonWriter writer, IReadOnlyDictionary<string, PropertyValue>? properties)
@@ -533,50 +502,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return fields;
     }
 
-    private static Motion ReadMotion(JsonElement element)
-    {
-        if (element.ValueKind is not JsonValueKind.Object)
-        {
-            throw new JsonException("A motion must be a JSON object.");
-        }
-
-        string? name = null;
-        string? target = null;
-        string? after = null;
-        int? stagger = null;
-        foreach (var property in element.EnumerateObject())
-        {
-            switch (property.Name)
-            {
-                case "name":
-                    name = RequiredString(property.Value);
-                    break;
-                case "target":
-                    target = RequiredString(property.Value);
-                    break;
-                case "after":
-                    after = RequiredString(property.Value);
-                    break;
-                case "stagger":
-                    stagger = ReadInt(property.Value);
-                    break;
-                default:
-                    throw new JsonException($"Unknown motion field '{property.Name}'.");
-            }
-        }
-
-        return name is null
-            ? throw new JsonException("A motion needs a name.")
-            : new Motion(name, target, after, stagger);
-    }
-
-    private static int ReadInt(JsonElement element)
-    {
-        return element.ValueKind is JsonValueKind.Number && element.TryGetInt32(out var value)
-            ? value
-            : throw new JsonException("Expected an integer.");
-    }
-
     private static Dictionary<string, PropertyValue>? ReadProperties(JsonElement element)
     {
         if (element.ValueKind is not JsonValueKind.Object)
@@ -706,22 +631,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return actions;
     }
 
-    private static List<Motion> ReadMotions(JsonElement element)
-    {
-        if (element.ValueKind is not JsonValueKind.Array)
-        {
-            throw new JsonException("motions must be a JSON array.");
-        }
-
-        var motions = new List<Motion>();
-        foreach (var item in element.EnumerateArray())
-        {
-            motions.Add(ReadMotion(item));
-        }
-
-        return motions;
-    }
-
     private sealed class Draft
     {
         public string? Name { get; set; }
@@ -739,8 +648,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         public IReadOnlyList<ComponentNode> Children { get; set; } = [];
 
         public IReadOnlyList<Action> Actions { get; set; } = [];
-
-        public IReadOnlyList<Motion> Motions { get; set; } = [];
 
         public IReadOnlyDictionary<string, PropertyValue>? Properties { get; set; }
 
@@ -774,9 +681,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "actions":
                     Actions = ReadActions(property.Value);
                     break;
-                case "motions":
-                    Motions = ReadMotions(property.Value);
-                    break;
                 case "properties":
                     Properties = ReadProperties(property.Value);
                     break;
@@ -798,7 +702,6 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 When = When,
                 Children = Children,
                 Actions = Actions,
-                Motions = Motions,
                 Properties = Properties,
                 State = State,
             };

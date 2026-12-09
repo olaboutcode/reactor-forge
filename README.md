@@ -15,7 +15,6 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
   - [Properties](#properties)
   - [Actions](#actions)
   - [Screen state](#screen-state)
-  - [Motion](#motion)
 - [Rendering](#rendering)
   - [Placement](#placement)
   - [Control values](#control-values)
@@ -76,7 +75,7 @@ new ForgeView()
 
 ## Document
 
-A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. One node shape keeps layout, lists, and motion on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
 
 `Document` takes the version. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
 
@@ -371,19 +370,6 @@ new ForgeView()
 ```
 
 `ForgeView` keeps this bag for the current page. `IForgeService.Render` starts from the initial literals on each call.
-
-### Motion
-
-`Play` names a Reactor.Motion recipe. It can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Duration, delay, and tracks stay in the recipe. The document only names it. `Id` marks the child the recipe targets.
-
-```csharp
-// server
-ForgeDsl.Label("title")
-    .Id("title")
-    .Motion(ForgeDsl.Play("fade-in", target: "title"));
-```
-
-Motions are not played.
 
 ## Rendering
 

@@ -33,13 +33,13 @@ Keep these while implementing `docs/PLAN.md`.
 
 The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`. `Parse` lowers it to opcodes and folds one with no path. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
 
-One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout, lists, and motion are fields on that node.
+One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout and lists are fields on that node. Motion is not a field on it.
 
 A complex component is a named template of smaller nodes in the document's `components` map. `prayer-card` is that template. `Render` expands a template before it consults the registry. A template cannot replace a registered primitive. `Forge.Component` adds a name or replaces one, including a built-in.
 
 Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property on a catalog primitive fails at `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup calls `OnIntent`, and the view does not open the popup. A motion is an instruction on the node. This build does not play it.
+The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup calls `OnIntent`, and the view does not open the popup. Motion is not part of `Reactor.Forge` or `Reactor.Forge.DSL`.
 
 ## Names
 
