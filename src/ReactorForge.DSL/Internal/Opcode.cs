@@ -1,7 +1,7 @@
 namespace ReactorForge.DSL;
 
 /// <summary>One formula opcode. <see cref="Name"/> is the JSON key.</summary>
-public sealed record class Opcode(string Name)
+internal sealed record class Opcode(string Name)
 {
     public static Opcode Path { get; } = new("path");
 

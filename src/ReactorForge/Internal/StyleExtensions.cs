@@ -4,7 +4,7 @@ using MauiReactor;
 namespace ReactorForge;
 
 /// <summary>Writes packed property records onto a MauiReactor component.</summary>
-public static class StyleExtensions
+internal static class StyleExtensions
 {
     /// <summary>
     /// Writes the properties <paramref name="style"/> holds.

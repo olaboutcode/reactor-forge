@@ -25,6 +25,8 @@ The client project references `ReactorForge.DSL` so `Forge.Parse` can return `Fo
 
 The sample does not use a DSL type. A value the app reads, such as `Presentation`, is a type in `ReactorForge`. The server keeps its own copy in `ReactorForge.DSL`.
 
+A type that is not the public API is `internal`. Its file is in `Internal`. The namespace stays `ReactorForge` or `ReactorForge.DSL`.
+
 ## Design constraints
 
 Keep these while implementing `docs/PLAN.md`.
