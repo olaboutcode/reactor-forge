@@ -4,10 +4,14 @@ using System.Text.Json.Nodes;
 
 namespace ReactorForge;
 
-/// <summary>What an intent asks the host to do. An intent does not move the stack.</summary>
+/// <summary>
+/// What an intent asks the host to do. An intent does not move the stack.
+/// </summary>
 public readonly union ForgeIntent(ShowPopup);
 
-/// <summary>Names a popup. The view does not open it.</summary>
+/// <summary>
+/// Names a popup. The view does not open it.
+/// </summary>
 /// <param name="Name">The popup name from the document.</param>
 /// <param name="Row">The row that was tapped, or the screen data when the action is not in a list.</param>
 /// <param name="State">The screen state at the action.</param>

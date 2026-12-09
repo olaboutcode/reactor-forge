@@ -2,7 +2,9 @@ using System.Reflection;
 
 namespace ReactorForge.Generators;
 
-/// <summary>Reads MauiReactor extension methods into one table per built-in primitive.</summary>
+/// <summary>
+/// Reads MauiReactor extension methods into one table per built-in primitive.
+/// </summary>
 internal static class Catalog
 {
     private static readonly (string Name, string Face)[] Primitives =

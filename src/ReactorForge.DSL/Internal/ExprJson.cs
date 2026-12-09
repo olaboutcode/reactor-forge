@@ -2,7 +2,9 @@ using System.Text.Json;
 
 namespace ReactorForge.DSL;
 
-/// <summary>Reads and writes the document form of an expression. A formula is not run.</summary>
+/// <summary>
+/// Reads and writes the document form of an expression. A formula is not run.
+/// </summary>
 internal static class ExprJson
 {
     public static Expr ReadValue(JsonElement element)

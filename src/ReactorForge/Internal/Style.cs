@@ -11,7 +11,9 @@ namespace ReactorForge;
 /// </summary>
 internal sealed class Style
 {
-    /// <summary>A node that sets no properties.</summary>
+    /// <summary>
+    /// A node that sets no properties.
+    /// </summary>
     public static Style Empty { get; } = new(
         0,
         "",
@@ -78,7 +80,9 @@ internal sealed class Style
         Formulas = formulas;
     }
 
-    /// <summary>True when the document set no properties on this node.</summary>
+    /// <summary>
+    /// True when the document set no properties on this node.
+    /// </summary>
     public bool IsEmpty => Slots.Length == 0;
 
     internal ushort PrimitiveId { get; }
@@ -121,7 +125,9 @@ internal sealed class Style
 
     internal Formula[] Formulas { get; }
 
-    /// <summary>The packed records for <paramref name="node"/>, or <see cref="Empty"/> when it sets none.</summary>
+    /// <summary>
+    /// The packed records for <paramref name="node"/>, or <see cref="Empty"/> when it sets none.
+    /// </summary>
     public static Style For(ComponentNode node)
     {
         ArgumentNullException.ThrowIfNull(node);

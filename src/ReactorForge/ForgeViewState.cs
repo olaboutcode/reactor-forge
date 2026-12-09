@@ -9,7 +9,9 @@ namespace ReactorForge;
 /// </summary>
 public sealed class ForgeViewState
 {
-    /// <summary>The current phase. A new view starts at <see cref="Loading"/>.</summary>
+    /// <summary>
+    /// The current phase. A new view starts at <see cref="Loading"/>.
+    /// </summary>
     public ForgePhase Phase { get; set; } = new Loading();
 
     internal string? Structure { get; set; }

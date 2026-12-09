@@ -1,6 +1,8 @@
 namespace ReactorForge;
 
-/// <summary>The typed buffer a packed property reads.</summary>
+/// <summary>
+/// The typed buffer a packed property reads.
+/// </summary>
 internal enum ValueKind
 {
     Color,

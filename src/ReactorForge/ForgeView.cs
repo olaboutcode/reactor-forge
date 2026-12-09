@@ -86,7 +86,9 @@ public partial class ForgeView : Component<ForgeViewState>
 
     System.Action<ForgeIntent>? _propIntent;
 
-    /// <summary>Shows the loading, rendered, or failed view for the current phase.</summary>
+    /// <summary>
+    /// Shows the loading, rendered, or failed view for the current phase.
+    /// </summary>
     public override VisualNode Render()
     {
         var phase = State.Phase is Rendered && State.Structure is { } structure
@@ -101,7 +103,9 @@ public partial class ForgeView : Component<ForgeViewState>
         };
     }
 
-    /// <summary>Loads <c>Url</c> the first time the view is shown.</summary>
+    /// <summary>
+    /// Loads <c>Url</c> the first time the view is shown.
+    /// </summary>
     protected override void OnMounted()
     {
         Accept();
@@ -168,7 +172,9 @@ public partial class ForgeView : Component<ForgeViewState>
         }
     }
 
-    /// <summary>Copies the previous props onto the view that is taking over.</summary>
+    /// <summary>
+    /// Copies the previous props onto the view that is taking over.
+    /// </summary>
     protected override void OnMigrating(VisualNode newNode)
     {
         base.OnMigrating(newNode);
@@ -185,7 +191,9 @@ public partial class ForgeView : Component<ForgeViewState>
         next._propLoad = _propLoad;
     }
 
-    /// <summary>Cancels a load that is still running.</summary>
+    /// <summary>
+    /// Cancels a load that is still running.
+    /// </summary>
     protected override void OnWillUnmount()
     {
         var source = State.Load;

@@ -2,7 +2,9 @@ using System.Text;
 
 namespace ReactorForge.Generators;
 
-/// <summary>Writes the property id tables and the direct setter switches.</summary>
+/// <summary>
+/// Writes the property id tables and the direct setter switches.
+/// </summary>
 internal static class Emitter
 {
     internal static string Write(Catalog.Model model)

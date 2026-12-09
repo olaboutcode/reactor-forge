@@ -1,6 +1,8 @@
 namespace ReactorForge.Generators;
 
-/// <summary>Writes the client property tables from the MauiReactor assembly the client is compiling against.</summary>
+/// <summary>
+/// Writes the client property tables from the MauiReactor assembly the client is compiling against.
+/// </summary>
 internal static class Generator
 {
     public static int Main(string[] args)

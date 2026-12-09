@@ -2,11 +2,17 @@
 
 namespace ReactorForge.DSL;
 
-/// <summary>A property is a literal, a formula, a thickness, or an object.</summary>
+/// <summary>
+/// A property is a literal, a formula, a thickness, or an object.
+/// </summary>
 public readonly union PropertyValue(Literal, Expr, Thickness, Fields);
 
-/// <summary>Padding or margin, in the order left, top, right, bottom.</summary>
+/// <summary>
+/// Padding or margin, in the order left, top, right, bottom.
+/// </summary>
 public sealed record class Thickness(double Left, double Top, double Right, double Bottom);
 
-/// <summary>An object property. Each field is itself a property value.</summary>
+/// <summary>
+/// An object property. Each field is itself a property value.
+/// </summary>
 public sealed record class Fields(IReadOnlyDictionary<string, PropertyValue> Values);

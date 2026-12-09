@@ -12,7 +12,9 @@ public sealed class ForgeService : IForgeService
 {
     private readonly HttpClient _client;
 
-    /// <summary>Uses <paramref name="client"/> for <see cref="Load"/>. The caller owns that client.</summary>
+    /// <summary>
+    /// Uses <paramref name="client"/> for <see cref="Load"/>. The caller owns that client.
+    /// </summary>
     public ForgeService(HttpClient client)
     {
         ArgumentNullException.ThrowIfNull(client);

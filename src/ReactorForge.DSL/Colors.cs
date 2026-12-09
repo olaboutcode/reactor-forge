@@ -1,6 +1,8 @@
 namespace ReactorForge.DSL;
 
-/// <summary>Named colors the client resolves. Each value is that color's name.</summary>
+/// <summary>
+/// Named colors the client resolves. Each value is that color's name.
+/// </summary>
 public static class Colors
 {
     public const string AliceBlue = "AliceBlue";

@@ -2,7 +2,9 @@
 
 namespace ReactorForge.DSL;
 
-/// <summary>What an action does.</summary>
+/// <summary>
+/// What an action does.
+/// </summary>
 public readonly union Command(Navigate, Popup, Store, Submit, Back);
 
 /// <summary>
@@ -11,14 +13,20 @@ public readonly union Command(Navigate, Popup, Store, Submit, Back);
 /// </summary>
 public sealed record class Navigate(string? Page = null, Expr? Url = null, Presentation? Presentation = null)
 {
-    /// <summary><see cref="Url"/> lowered to postfix opcodes.</summary>
+    /// <summary>
+    /// <see cref="Url"/> lowered to postfix opcodes.
+    /// </summary>
     internal Formula? Formula { get; init; }
 }
 
-/// <summary>Opens a popup.</summary>
+/// <summary>
+/// Opens a popup.
+/// </summary>
 public sealed record class Popup(string Name);
 
-/// <summary>One key written into the screen state.</summary>
+/// <summary>
+/// One key written into the screen state.
+/// </summary>
 public sealed record class Assignment(string Key, Expr Value)
 {
     /// <summary>
@@ -27,11 +35,17 @@ public sealed record class Assignment(string Key, Expr Value)
     internal Formula? Formula { get; init; }
 }
 
-/// <summary>Writes literals into the screen state.</summary>
+/// <summary>
+/// Writes literals into the screen state.
+/// </summary>
 public sealed record class Store(IReadOnlyList<Assignment> Assignments);
 
-/// <summary>Submits a form.</summary>
+/// <summary>
+/// Submits a form.
+/// </summary>
 public sealed record class Submit(string Form, IReadOnlyList<string>? Fields);
 
-/// <summary>Goes back. The document does not name a screen.</summary>
+/// <summary>
+/// Goes back. The document does not name a screen.
+/// </summary>
 public sealed record class Back;

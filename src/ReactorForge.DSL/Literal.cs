@@ -2,14 +2,22 @@
 
 namespace ReactorForge.DSL;
 
-/// <summary>A JSON literal. A path and an opcode are not literals.</summary>
+/// <summary>
+/// A JSON literal. A path and an opcode are not literals.
+/// </summary>
 public readonly union Literal(Text, Number, Flag);
 
-/// <summary>A string literal.</summary>
+/// <summary>
+/// A string literal.
+/// </summary>
 public sealed record class Text(string Value);
 
-/// <summary>A numeric literal.</summary>
+/// <summary>
+/// A numeric literal.
+/// </summary>
 public sealed record class Number(double Value);
 
-/// <summary>A boolean literal.</summary>
+/// <summary>
+/// A boolean literal.
+/// </summary>
 public sealed record class Flag(bool Value);

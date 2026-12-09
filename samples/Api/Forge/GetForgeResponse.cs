@@ -2,7 +2,9 @@ using ReactorForge.DSL;
 
 namespace Api.Forge;
 
-/// <summary>A Reactor.Forge document returned for one catalog primitive.</summary>
+/// <summary>
+/// A Reactor.Forge document returned for one catalog primitive.
+/// </summary>
 public sealed record class GetForgeResponse(
     string Version,
     IReadOnlyDictionary<string, ComponentNode> Components,

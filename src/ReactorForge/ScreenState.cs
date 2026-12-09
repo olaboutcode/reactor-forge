@@ -9,7 +9,9 @@ public sealed class ScreenState
 {
     readonly Dictionary<string, JsonNode?> bag = [with(StringComparer.Ordinal)];
 
-    /// <summary>Copies the initial literals from <paramref name="page"/>.</summary>
+    /// <summary>
+    /// Copies the initial literals from <paramref name="page"/>.
+    /// </summary>
     public static ScreenState From(ForgeDocument document, string page)
     {
         ArgumentNullException.ThrowIfNull(document);

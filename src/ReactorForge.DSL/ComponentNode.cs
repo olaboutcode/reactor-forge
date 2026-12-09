@@ -2,30 +2,44 @@ using System.Text.Json.Serialization;
 
 namespace ReactorForge.DSL;
 
-/// <summary>One node in a Reactor.Forge document. Empty fields are omitted from JSON.</summary>
+/// <summary>
+/// One node in a Reactor.Forge document. Empty fields are omitted from JSON.
+/// </summary>
 [JsonConverter(typeof(ComponentNodeJsonConverter))]
 public sealed record class ComponentNode
 {
     public required string Name { get; init; }
 
-    /// <summary>The title of a page. The host applies it to the page it already owns.</summary>
+    /// <summary>
+    /// The title of a page. The host applies it to the page it already owns.
+    /// </summary>
     public string? Title { get; init; }
 
     public string? Id { get; init; }
 
-    /// <summary>A path, or an expression. Stored and not evaluated.</summary>
+    /// <summary>
+    /// A path, or an expression. Stored and not evaluated.
+    /// </summary>
     public Expr? Value { get; init; }
 
-    /// <summary>A key path. Its segments are stored on <see cref="Path.Segments"/>.</summary>
+    /// <summary>
+    /// A key path. Its segments are stored on <see cref="Path.Segments"/>.
+    /// </summary>
     public Path? Items { get; init; }
 
-    /// <summary>An expression. Stored and not evaluated.</summary>
+    /// <summary>
+    /// An expression. Stored and not evaluated.
+    /// </summary>
     public Expr? When { get; init; }
 
-    /// <summary><see cref="Value"/> lowered to postfix opcodes. Absent when there is no value.</summary>
+    /// <summary>
+    /// <see cref="Value"/> lowered to postfix opcodes. Absent when there is no value.
+    /// </summary>
     internal Formula? ValueFormula { get; init; }
 
-    /// <summary><see cref="When"/> lowered to postfix opcodes. It is not run.</summary>
+    /// <summary>
+    /// <see cref="When"/> lowered to postfix opcodes. It is not run.
+    /// </summary>
     internal Formula? WhenFormula { get; init; }
 
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
@@ -38,7 +52,9 @@ public sealed record class ComponentNode
 
     public IReadOnlyDictionary<string, Literal>? State { get; init; }
 
-    /// <summary>Packed property records. <c>Forge.Parse</c> fills this. JSON does not carry it.</summary>
+    /// <summary>
+    /// Packed property records. <c>Forge.Parse</c> fills this. JSON does not carry it.
+    /// </summary>
     [JsonIgnore]
     internal object? Packed { get; init; }
 

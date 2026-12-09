@@ -2,7 +2,9 @@ using ReactorForge.DSL;
 
 namespace Api.Forge;
 
-/// <summary>Returns the navigation document. Its pages are opened with push and sheet.</summary>
+/// <summary>
+/// Returns the navigation document. Its pages are opened with push and sheet.
+/// </summary>
 public static class GetNavigationEndpoint
 {
     private const string Muted = "#8E8E93";

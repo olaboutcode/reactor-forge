@@ -7,7 +7,9 @@ namespace Sample.Components;
 /// </summary>
 static class PageNavigation
 {
-    /// <summary>The navigation stack for the sample. Set when the host page is created.</summary>
+    /// <summary>
+    /// The navigation stack for the sample. Set when the host page is created.
+    /// </summary>
     internal static class SampleNavigation
     {
         public static INavigation? Current { get; set; }

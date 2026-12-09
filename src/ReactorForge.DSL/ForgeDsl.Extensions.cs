@@ -1,6 +1,8 @@
 namespace ReactorForge.DSL;
 
-/// <summary>Primitive factories. A string argument is a key path.</summary>
+/// <summary>
+/// Primitive factories. A string argument is a key path.
+/// </summary>
 public static partial class ForgeDsl
 {
     public static ComponentNode VStack(params ComponentNode[] children) => Layout("vStack", children);

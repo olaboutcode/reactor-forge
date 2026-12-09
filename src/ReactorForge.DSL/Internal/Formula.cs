@@ -11,10 +11,14 @@ internal sealed record class Formula(
     ImmutableArray<Literal> Literals,
     ImmutableArray<ImmutableArray<string>> Paths)
 {
-    /// <summary>State keys this formula reads. A path <c>state.expanded</c> records <c>expanded</c>.</summary>
+    /// <summary>
+    /// State keys this formula reads. A path <c>state.expanded</c> records <c>expanded</c>.
+    /// </summary>
     public ImmutableArray<string> StateReads { get; } = Keys(Paths);
 
-    /// <summary>Lowers an expression. A formula with no path becomes one literal.</summary>
+    /// <summary>
+    /// Lowers an expression. A formula with no path becomes one literal.
+    /// </summary>
     public static Formula Lower(Expr expr)
     {
         var compiled = Compile(expr);

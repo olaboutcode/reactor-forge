@@ -79,6 +79,8 @@ Android minimum is API 24. The Android workload build expects SDK API 37. Mac Ca
 
 File-scoped namespaces. A method, constructor, or local function is expression-bodied only when the body fits on one line. A body that wraps uses braces. Lambdas may stay expression-bodied.
 
+A `<summary>` tag is on its own line. The text is the line between the tags.
+
 String dictionaries take an explicit comparer. Use `StringComparer.Ordinal`.
 
 Meziantou.Analyzer is on. A type lives in a namespace, and the file name matches the type name. The cases of a union share that union's file.

@@ -2,7 +2,9 @@ using ReactorForge.DSL;
 
 namespace Api.Forge;
 
-/// <summary>Returns one document for a catalog primitive or the badge.</summary>
+/// <summary>
+/// Returns one document for a catalog primitive or the badge.
+/// </summary>
 public static class GetForgeEndpoint
 {
     private static readonly HashSet<string> Names = new(

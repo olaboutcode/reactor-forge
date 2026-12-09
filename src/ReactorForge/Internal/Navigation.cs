@@ -9,7 +9,9 @@ namespace ReactorForge;
 /// </summary>
 internal static class Navigation
 {
-    /// <summary>The document address and the handlers that belong to the render that built the tree.</summary>
+    /// <summary>
+    /// The document address and the handlers that belong to the render that built the tree.
+    /// </summary>
     internal readonly record struct Link(
         string? DocumentUrl,
         Action<ForgeNavigation>? OnNavigation,

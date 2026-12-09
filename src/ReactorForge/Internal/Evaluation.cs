@@ -4,7 +4,9 @@ using System.Text.Json.Nodes;
 
 namespace ReactorForge;
 
-/// <summary>Runs a postfix formula against a row. A path that starts with <c>state</c> reads the screen bag.</summary>
+/// <summary>
+/// Runs a postfix formula against a row. A path that starts with <c>state</c> reads the screen bag.
+/// </summary>
 internal static class Evaluation
 {
     public static JsonNode? Run(Formula formula, JsonNode? scope, ScreenState? state = null)

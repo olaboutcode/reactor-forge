@@ -1,6 +1,8 @@
 namespace ReactorForge.DSL;
 
-/// <summary>Builds a component tree for a Reactor.Forge host.</summary>
+/// <summary>
+/// Builds a component tree for a Reactor.Forge host.
+/// </summary>
 public static partial class ForgeDsl
 {
     public static ComponentNode Component(string name)
@@ -112,14 +114,18 @@ public static partial class ForgeDsl
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
-    /// <summary>Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.</summary>
+    /// <summary>
+    /// Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.
+    /// </summary>
     public static Command Navigate(string page, Presentation? presentation = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(page);
         return new Navigate(page, Presentation: presentation);
     }
 
-    /// <summary>Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.</summary>
+    /// <summary>
+    /// Loads the document at <paramref name="url"/>. A string is that address. A path is read from the tapped row. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.
+    /// </summary>
     public static Command Navigate(Expr url, Presentation? presentation = null) => new Navigate(Url: url, Presentation: presentation);
 
     public static Command Popup(string name)
@@ -128,21 +134,27 @@ public static partial class ForgeDsl
         return new Popup(name);
     }
 
-    /// <summary>Writes one screen state key when the action runs. It does not render.</summary>
+    /// <summary>
+    /// Writes one screen state key when the action runs. It does not render.
+    /// </summary>
     public static Command Set(string key, Expr value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         return new Store([new Assignment(key, value)]);
     }
 
-    /// <summary>Submits <paramref name="form"/>. The field list is omitted, so the snapshot is every entry id.</summary>
+    /// <summary>
+    /// Submits <paramref name="form"/>. The field list is omitted, so the snapshot is every entry id.
+    /// </summary>
     public static Command Submit(string form)
     {
         ArgumentException.ThrowIfNullOrEmpty(form);
         return new Submit(form, null);
     }
 
-    /// <summary>Submits <paramref name="form"/> with <paramref name="fields"/>. An empty list sends an empty snapshot.</summary>
+    /// <summary>
+    /// Submits <paramref name="form"/> with <paramref name="fields"/>. An empty list sends an empty snapshot.
+    /// </summary>
     public static Command Submit(string form, params string[] fields)
     {
         ArgumentException.ThrowIfNullOrEmpty(form);
@@ -152,7 +164,9 @@ public static partial class ForgeDsl
 
     public static Command Back() => new Back();
 
-    /// <summary>Sets the items path. A picker reads an array of strings.</summary>
+    /// <summary>
+    /// Sets the items path. A picker reads an array of strings.
+    /// </summary>
     public static ComponentNode Items(this ComponentNode component, string path)
     {
         ArgumentNullException.ThrowIfNull(component);
@@ -195,14 +209,18 @@ public static partial class ForgeDsl
 
     public static ComponentNode Property(this ComponentNode component, string name, Expr expression) => SetProperty(component, name, expression);
 
-    /// <summary>Sets an object property. The factory reads the object.</summary>
+    /// <summary>
+    /// Sets an object property. The factory reads the object.
+    /// </summary>
     public static ComponentNode Property(this ComponentNode component, string name, FieldMap fields)
     {
         ArgumentNullException.ThrowIfNull(fields);
         return SetProperty(component, name, fields.ToFields());
     }
 
-    /// <summary>Starts an object property.</summary>
+    /// <summary>
+    /// Starts an object property.
+    /// </summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Naming",
         "CA1720:Identifier contains type name",
@@ -245,18 +263,24 @@ public static partial class ForgeDsl
             : component with { Motions = [.. component.Motions, .. motions] };
     }
 
-    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    /// <summary>
+    /// Sets an initial screen state literal. It does not render.
+    /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, string value)
     {
         ArgumentNullException.ThrowIfNull(value);
         return State(component, key, new Literal(new Text(value)));
     }
 
-    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    /// <summary>
+    /// Sets an initial screen state literal. It does not render.
+    /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, bool value) =>
         State(component, key, new Literal(new Flag(value)));
 
-    /// <summary>Sets an initial screen state literal. It does not render.</summary>
+    /// <summary>
+    /// Sets an initial screen state literal. It does not render.
+    /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, double value) =>
         State(component, key, new Literal(new Number(value)));
 

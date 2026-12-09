@@ -60,7 +60,9 @@ public static class Forge
         return lowered;
     }
 
-    /// <summary>Drops cached documents. Screen state is not stored there.</summary>
+    /// <summary>
+    /// Drops cached documents. Screen state is not stored there.
+    /// </summary>
     internal static void ClearDocuments() => Documents.Clear();
 
     private static string VersionOf(string payload)
@@ -243,7 +245,9 @@ public static class Forge
         Registry[name] = factory;
     }
 
-    /// <summary>Drops factories added with <c>Component</c> and the submit handler.</summary>
+    /// <summary>
+    /// Drops factories added with <c>Component</c> and the submit handler.
+    /// </summary>
     internal static void ClearComponents()
     {
         Registry.Clear();

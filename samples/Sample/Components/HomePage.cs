@@ -1,6 +1,8 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, then the async data example. A tap opens that row.</summary>
+/// <summary>
+/// The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, then the async data example. A tap opens that row.
+/// </summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");

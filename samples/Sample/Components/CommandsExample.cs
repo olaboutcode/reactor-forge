@@ -43,7 +43,9 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
 
     protected override void OnWillUnmount() => ClearSubmit();
 
-    /// <summary><c>Navigate(page)</c> pushes that page. Sheet presents a modal.</summary>
+    /// <summary>
+    /// <c>Navigate(page)</c> pushes that page. Sheet presents a modal.
+    /// </summary>
     private static void OpenPage(ShowPage command)
     {
         if (command.Presentation is Presentation.Sheet)
@@ -55,13 +57,19 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
         PageNavigation.Push<CommandsExample, CommandsExampleProps>(props => props.Page = command.Page);
     }
 
-    /// <summary><c>Navigate(url)</c> reports the address. The host does not load it.</summary>
+    /// <summary>
+    /// <c>Navigate(url)</c> reports the address. The host does not load it.
+    /// </summary>
     private void OpenAddress(OpenUrl command) => Show("Opened " + command.Url);
 
-    /// <summary><c>Back</c> pops the page, or the modal when one is open.</summary>
+    /// <summary>
+    /// <c>Back</c> pops the page, or the modal when one is open.
+    /// </summary>
     private static void Back() => PageNavigation.Pop();
 
-    /// <summary><c>Submit</c> receives the form name, the named fields, the row, and the screen state.</summary>
+    /// <summary>
+    /// <c>Submit</c> receives the form name, the named fields, the row, and the screen state.
+    /// </summary>
     private void Submitted(
         string form,
         IReadOnlyDictionary<string, JsonNode?> fields,
@@ -74,7 +82,9 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
         Show(string.IsNullOrEmpty(text) ? $"Form {form} submitted." : $"Submitted {text}.");
     }
 
-    /// <summary><c>Navigate</c> and <c>Back</c> arrive here. <c>Set</c> writes screen state during render.</summary>
+    /// <summary>
+    /// <c>Navigate</c> and <c>Back</c> arrive here. <c>Set</c> writes screen state during render.
+    /// </summary>
     private void OnCommand(ForgeNavigation navigation)
     {
         switch (navigation)
@@ -91,7 +101,9 @@ sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampl
         }
     }
 
-    /// <summary><c>Popup</c> reports the name. The view does not open it.</summary>
+    /// <summary>
+    /// <c>Popup</c> reports the name. The view does not open it.
+    /// </summary>
     private void OnPopup(ForgeIntent intent)
     {
         if (intent is ShowPopup popup)
