@@ -1,0 +1,48 @@
+<!-- CI sets TargetFrameworks to one MAUI platform. That global property must not replace this net11.0 target.
+     VS Code sets EnableHotReload on every project. The generated tap type is public, so it stays out of this library.
+     Reactor.Motion 0.1.0-alpha.1 ships net10.0 assets. This library stays on net11.0 and consumes that asset. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework;TargetFrameworks;EnableHotReload">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks></TargetFrameworks>
+    <EnableHotReload>false</EnableHotReload>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <RootNamespace>ReactorForge.Motion</RootNamespace>
+    <AssemblyName>Reactor.Forge.Motion</AssemblyName>
+    <PackageId>Reactor.Forge.Motion</PackageId>
+    <Description>Plays Reactor.Motion recipes carried on a Reactor.Forge document.</Description>
+    <IsPackable>true</IsPackable>
+    <Version>0.1.0-alpha.1</Version>
+    <Authors>olaboutcode</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/olaboutcode/reactor-forge</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/olaboutcode/reactor-forge</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>maui;mauireactor;sdui;server-driven-ui;motion</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Reactor.Maui" />
+    <PackageReference Include="Reactor.Motion" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ReactorForge\ReactorForge.csproj" />
+    <ProjectReference Include="..\ReactorForge.Motion.DSL\ReactorForge.Motion.DSL.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ReactorForge.Motion.Tests" />
+  </ItemGroup>
+
+</Project>

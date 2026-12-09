@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, then the async data example. A tap opens that row.</summary>
+/// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, motion examples, then the async data example. A tap opens that row.</summary>
 sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
@@ -37,6 +37,14 @@ sealed class HomePage : Component
     private static MauiReactor.VStack Examples(Color ink)
     {
         return VStack(
+                Documents(ink),
+                Screens(ink))
+            .Spacing(0);
+    }
+
+    private static MauiReactor.VStack Documents(Color ink)
+    {
+        return VStack(
                 Section("Navigation"),
                 Row(
                     "Push and sheet",
@@ -71,7 +79,13 @@ sealed class HomePage : Component
                 Row(
                     "Expressions on a primitive",
                     OpenProperties,
-                    ink),
+                    ink))
+            .Spacing(0);
+    }
+
+    private static MauiReactor.VStack Screens(Color ink)
+    {
+        return VStack(
                 Section("Urls"),
                 Row(
                     "Row, relative, and sheet",
@@ -86,6 +100,11 @@ sealed class HomePage : Component
                 Row(
                     "Column, span, and flags",
                     OpenLayout,
+                    ink),
+                Section("Motion"),
+                Row(
+                    "Recipes play forward",
+                    OpenMotion,
                     ink),
                 Section("Async"),
                 Row(
@@ -193,6 +212,8 @@ sealed class HomePage : Component
     private static void OpenForms() => PageNavigation.Push<FormsExample>();
 
     private static void OpenLayout() => PageNavigation.Push<LayoutExample>();
+
+    private static void OpenMotion() => PageNavigation.Push<MotionExample>();
 
     private static void OpenAsync() => PageNavigation.Push<AsyncExample>();
 }

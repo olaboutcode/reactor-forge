@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui). The server sends a document. The app renders it from registered components.
 
-The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. The MAUI docs describe each control. This page describes the document, the builder, and the render.
+The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. Motion is a separate pair: `Reactor.Forge.Motion.DSL` records a Reactor.Motion recipe, and `Reactor.Forge.Motion` plays it. The MAUI docs describe each control. This page describes the document, the builder, and the render.
 
 ## Table of contents
 
@@ -19,6 +19,7 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
   - [Placement](#placement)
   - [Control values](#control-values)
   - [Custom components](#custom-components)
+- [Motion](#motion)
 - [ForgeService](#forgeservice)
 - [ForgeView](#forgeview)
 - [Sample](#sample)
@@ -484,6 +485,47 @@ new ForgeView()
 
 The server side of that badge is the `Object` property in [Properties](#properties).
 
+## Motion
+
+Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. `Forge.Parse` leaves a `motions` array unread until the app has called `ForgeMotion.Enable`. `ForgeMotion.Parse` does that read itself. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and calls `Forward` when the node appears. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `Enable` runs before that view loads.
+
+A motion is one recipe. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
+
+`steps` keeps call order. Each step has one key, and that key is the Reactor.Motion method: `fadeIn`, `fadeOut`, `slideIn`, `slideOut`, `scaleIn`, `scaleOut`, `opacity`, `translate`, `translateX`, `translateY`, `anchorX`, `anchorY`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `perspective`, `withDuration`, `withDelay`, `withEasing`, `withRate`, `withReduceMotion`, `repeat`, `yoyo`, `stagger`, `then`, `add`, `and`, `withSpring`, `settle`, `withPose`, `fromPlace`, `withColorSpace`, `path`, `backgroundColor`, `width`, `height`, `widthToContent`, `heightToContent`, `cornerRadius`, and `keyframes`. A numeric track is a number, `{ "from", "to" }`, or an array of `{ "at", "value", "easing" }` stops. `withEasing` is a built-in name (`linear`, `sinIn`, `sinOut`, `sinInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `bounceIn`, `bounceOut`, `springIn`, `springOut`) or `{ "cubicBezier": [x1, y1, x2, y2] }`. `stagger` is `Motion.Stagger`: step, origin (`start`, `center`, `end`), and an optional grid. `spring` is `default`, `snappy`, `gentle`, or `{ "stiffness", "damping", "mass" }`. `path` is an SVG `d` string. `then` and `add` place beats. A beat `target` is a view name or a bind index, and `id` names the beat. `Then(motion, "box")` sets the beat id. The view name is `target`. An unknown key fails in `Reactor.Forge.Motion.DSL`. A missing child id fails the render.
+
+`Transform`, `OnBeat`, and the other recipe callbacks are not document calls. `Property` needs a bindable property, so it is not a call either. Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app. `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
+
+Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. `ForgeMotionDsl.Write` emits the `motions` array. The core serializer leaves it out.
+
+```csharp
+// server
+using ReactorForge.DSL;
+using ReactorForge.Motion.DSL;
+
+var card = ForgeDsl.VStack(
+        ForgeDsl.Label("title").Id("title"),
+        ForgeDsl.Label("note").Id("note"))
+    .Motion(
+        ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title"),
+        ForgeMotionDsl.Timeline(duration: 280, easing: "cubicOut", delay: 300)
+            .Add(ForgeMotionDsl.Define(motion => motion.FadeIn().SlideIn(SlideFrom.Left, 48)), id: "intro")
+            .Then(ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(200)), "pulse")
+            .Target("note"));
+
+var json = ForgeMotionDsl.Write(ForgeDsl.Document("home").Page("show", card));
+```
+
+```csharp
+// app
+using System.Text.Json.Nodes;
+using ReactorForge;
+using ReactorForge.Motion;
+
+ForgeMotion.Enable();
+var document = Forge.Parse(json);
+var visual = Forge.Render(document, "show", JsonNode.Parse("""{ "title": "One", "note": "Two" }""")!);
+```
+
 ## ForgeService
 
 `IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation. `Render` uses JSON the caller already has. It also accepts a callback that returns the data document, and that call returns a `Task`. The service awaits the callback, then renders against the node. A callback that returns null renders against an empty object. A cancelled call throws `OperationCanceledException`. Any other exception from the callback becomes `Failed`. `Load` fetches the structure from a URL and still takes the node the caller already has.
@@ -600,36 +642,42 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 
 `GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
-The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, and `/async`. The version of each one is that name. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
+The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, `/motion`, and `/async`. The version of each one is that name. `GET /motion` is written with `ForgeMotionDsl.Write`, so the `motions` array is in the payload. The sample calls `ForgeMotion.Enable` before the first parse, and each recipe plays forward when its view appears. Play runs that recipe from the start. Reset returns it to the start pose. A light grey line separates the recipes. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
 
-The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
 The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 
 ## Layout
 
-The repository has two packable libraries, a generator, two samples, and two test projects. The DSL builds documents without MAUI. The client renders them. Sample apps do not get a test project.
+The repository has four packable libraries, a generator, two samples, and four test projects. The DSL builds documents without MAUI. The client renders them. The motion packages are optional. Sample apps do not get a test project.
 
 | Path | Role |
 |---|---|
 | `src/ReactorForge.DSL` | Packable server DSL. Assembly `Reactor.Forge.DSL`. |
 | `src/ReactorForge` | Packable MAUI client. Assembly `Reactor.Forge`. |
+| `src/ReactorForge.Motion.DSL` | Packable motion DSL. Assembly `Reactor.Forge.Motion.DSL`. |
+| `src/ReactorForge.Motion` | Packable motion client. Assembly `Reactor.Forge.Motion`. References the `Reactor.Motion` package. |
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
 | `samples/Sample` | MauiReactor sample app. |
 | `samples/Api` | ASP.NET Core host. Uses the DSL. Not a package. |
 | `tests/ReactorForge.DSL.Tests` | xUnit tests for the DSL. `net11.0`. |
+| `tests/ReactorForge.Motion.DSL.Tests` | xUnit tests for the motion DSL. `net11.0`. |
 | `tests/ReactorForge.Tests` | xUnit tests for the MAUI client. `net11.0`. |
+| `tests/ReactorForge.Motion.Tests` | xUnit tests for the motion client. `net11.0`. |
 | `ReactorForge.slnx` | Solution. |
 | `Directory.Packages.props` | Central package versions. |
 
 ## Building
 
-The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` does not reference MAUI, so its tests run without the workload.
+The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` and `Reactor.Forge.Motion.DSL` do not reference MAUI, so their tests run without the workload. `Reactor.Forge.Motion` references the `Reactor.Motion` package.
 
 ```bash
 dotnet workload install maui
 dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
+dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
 dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
+dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release -f net11.0 --nologo
 dotnet run --project samples/Api
 ```
 

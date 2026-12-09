@@ -1,6 +1,7 @@
 using MauiReactor.HotReload;
 using Microsoft.Extensions.Logging;
 using ReactorForge;
+using ReactorForge.Motion;
 using Sample.Components;
 
 namespace Sample;
@@ -9,6 +10,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        ForgeMotion.Enable();
         Badge.Register();
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiReactorApp<App>(app =>

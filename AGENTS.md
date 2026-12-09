@@ -7,12 +7,16 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 ## Layout
 
 - `src/ReactorForge.DSL` is the packable server DSL. Namespace `ReactorForge.DSL`. Assembly and package id `Reactor.Forge.DSL`. It does not reference MAUI or MauiReactor. `InternalsVisibleTo` includes `Reactor.Forge` and `ReactorForge.Tests`.
-- `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. `InternalsVisibleTo` is `ReactorForge.Tests`.
+- `src/ReactorForge.Motion.DSL` is the packable motion DSL. Namespace `ReactorForge.Motion.DSL`. Assembly and package id `Reactor.Forge.Motion.DSL`. It references `Reactor.Forge.DSL` only. It owns the motion instruction and the `motions` array. It does not reference MAUI, MauiReactor, or Reactor.Motion. `InternalsVisibleTo` includes `Reactor.Forge.Motion` and `ReactorForge.Motion.DSL.Tests`.
+- `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. `InternalsVisibleTo` includes `ReactorForge.Tests` and `Reactor.Forge.Motion`.
+- `src/ReactorForge.Motion` is the packable motion client. Namespace `ReactorForge.Motion`. Assembly and package id `Reactor.Forge.Motion`. It targets `net11.0`. It references `Reactor.Forge`, `Reactor.Forge.Motion.DSL`, and the `Reactor.Motion` NuGet package. `InternalsVisibleTo` is `ReactorForge.Motion.Tests`.
 - `src/ReactorForge.Generators` emits property ids and setters when the client compiles. It is not a package and it is not in the solution.
-- `samples/Api` is the local ASP.NET host. It references the DSL. It is not a package and it has no test project.
-- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It is not a warning gate.
+- `samples/Api` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
+- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ForgeMotion.Enable` before the first parse. It is not a warning gate.
 - `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
+- `tests/ReactorForge.Motion.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.
+- `tests/ReactorForge.Motion.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `Directory.Packages.props` holds package versions. `global.json` pins the SDK to `11.0.100` with `rollForward` `latestFeature`.
 
 C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay dotted. Each library has its own test project. Sample apps do not get one.
@@ -39,7 +43,7 @@ A complex component is a named template of smaller nodes in the document's `comp
 
 Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property on a catalog primitive fails at `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup calls `OnIntent`, and the view does not open the popup. Motion is not part of `Reactor.Forge` or `Reactor.Forge.DSL`.
+The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup calls `OnIntent`, and the view does not open the popup. Motion is not part of `Reactor.Forge` or `Reactor.Forge.DSL`. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls, including `Timeline`, and reads and writes the `motions` array. An unknown call fails there. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline` after the children exist. `BindMotion` plays forward when the node appears. `Transform`, `OnBeat`, and the other callbacks are not document calls. Drag, pinch, press, and scrub stay in the app.
 
 ## Names
 
@@ -57,16 +61,18 @@ Warnings fail the packable libraries and both test projects. `Directory.Build.ta
 
 VS Code passes `EnableHotReload` to every project. Both libraries treat that property as local and leave it off. The generated tap initializer is a public type, and compiling it into a library and a project that references that library fails the build. The sample app keeps hot reload.
 
-DSL tests do not need the MAUI workload. This is the `dsl` CI job.
+DSL tests do not need the MAUI workload. This is the `dsl` CI job. It runs both DSL test projects.
 
 ```bash
 dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
+dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
 ```
 
-Client tests need the MAUI workload. Build and test `net11.0`. This is the `test` CI job. A device build is separate.
+Client tests need the MAUI workload. Build and test `net11.0`. This is the `test` CI job. It runs both MAUI test projects. A device build is separate.
 
 ```bash
 dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
+dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release -f net11.0 --nologo
 ```
 
 `dotnet test ReactorForge.slnx` also builds the MAUI app targets. Use the project commands above unless the change touches the sample or the solution.

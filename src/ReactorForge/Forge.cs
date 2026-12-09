@@ -58,6 +58,11 @@ public static class Forge
             throw new FormatException("A Reactor.Forge document needs a page.");
         }
         var lowered = Lower(document);
+        if (MotionHook.Attach is { } attach)
+        {
+            lowered = attach(lowered, payload);
+        }
+
         Documents[version] = lowered;
         return lowered;
     }
@@ -401,7 +406,7 @@ public static class Forge
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
         var link = new Navigation.Link(documentUrl, onNavigation, onIntent);
-        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link);
+        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link, null, 0);
     }
 
     /// <summary>
@@ -456,6 +461,16 @@ public static class Forge
         throw new InvalidOperationException("The document has no page.");
     }
 
+    private static object? Below(object? own, object? pending) =>
+        MotionHook.Chain is { } chain ? chain(own, pending) : pending;
+
+    private static VisualNode ApplyMotion(string? id, VisualNode visual, object? own, object? pending)
+    {
+        return MotionHook.Bind is not { } bind || (own is null && pending is null)
+            ? visual
+            : bind(visual, id, own, pending);
+    }
+
     private static VisualNode? Render(
         ComponentNode node,
         ComponentNode screen,
@@ -464,13 +479,15 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         return Skipped(node, scope, state) ? null
             : Factory(node, scope, state) is { } factory
-                ? Visual(node, screen, scope, templates, expanding, state, inputs, link, factory)
+                ? Visual(node, screen, scope, templates, expanding, state, inputs, link, pending, row, factory)
                 : templates.TryGetValue(node.Name, out var template)
-                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link)
+                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link, pending, row)
                     : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -483,11 +500,14 @@ public static class Forge
         ScreenState state,
         List<string> inputs,
         Navigation.Link link,
+        object? pending,
+        int row,
         Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
+        var own = MotionHook.Push?.Invoke(node, row);
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
-        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
+        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row));
         visual = PickerChoices(node, visual, value, scope, state);
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
@@ -502,7 +522,7 @@ public static class Forge
         Navigation.Listen(visual, node.Actions, scope, state, link);
         StateActions.Listen(visual, node.Actions, scope, state);
         Forms.Listen(visual, node.Actions, scope, state, inputs);
-        return visual;
+        return ApplyMotion(node.Id, visual, own, pending);
     }
 
     private static VisualNode? Expand(
@@ -514,7 +534,9 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         if (!expanding.Add(use.Name))
         {
@@ -523,15 +545,17 @@ public static class Forge
 
         try
         {
-            var visual = Render(template, screen, scope, templates, expanding, state, inputs, link);
-            if (visual is not null)
+            var own = MotionHook.Push?.Invoke(use, row);
+            var visual = Render(template, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row);
+            if (visual is null)
             {
-                Navigation.Listen(visual, use.Actions, scope, state, link);
-                StateActions.Listen(visual, use.Actions, scope, state);
-                Forms.Listen(visual, use.Actions, scope, state, inputs);
+                return null;
             }
 
-            return visual;
+            Navigation.Listen(visual, use.Actions, scope, state, link);
+            StateActions.Listen(visual, use.Actions, scope, state);
+            Forms.Listen(visual, use.Actions, scope, state, inputs);
+            return ApplyMotion(use.Id, visual, own, pending);
         }
         finally
         {
@@ -600,13 +624,15 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link)
-                : Once(node, screen, scope, templates, expanding, state, inputs, link);
+                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link, pending)
+                : Once(node, screen, scope, templates, expanding, state, inputs, link, pending, row);
     }
 
     private static List<VisualNode> Rows(
@@ -618,7 +644,8 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending)
     {
         if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
         {
@@ -626,12 +653,14 @@ public static class Forge
         }
 
         var rendered = new List<VisualNode>(array.Count);
+        var row = 0;
         foreach (var element in array)
         {
-            if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
-                && Render(prototype, screen, row, templates, expanding, state, inputs, link) is { } child)
+            if (element is JsonNode item && Match(prototypes, item, state) is { } prototype
+                && Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, row) is { } child)
             {
                 rendered.Add(child);
+                row++;
             }
         }
 
@@ -660,12 +689,14 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs, link) is { } child)
+            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs, link, pending, row) is { } child)
             {
                 rendered.Add(child);
             }

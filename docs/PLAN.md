@@ -62,7 +62,14 @@ A complex component is a named template of smaller ones. `prayer-card` is not a 
         { "source": "tap", "navigate": { "screen": "player" } }
       ],
       "motions": [
-        { "name": "fade-in", "target": "title" }
+        {
+          "target": "title",
+          "steps": [
+            { "fadeIn": true },
+            { "withDuration": 280 },
+            { "withDelay": 80 }
+          ]
+        }
       ],
       "children": [
         { "name": "label", "id": "title", "value": "title", "properties": { "fontSize": 22, "textColor": "#FFFFFF" } },
@@ -145,7 +152,7 @@ Every node in a template or a screen has the same shape. A field the node does n
 | `when` | An expression. A false result skips the node and its children. |
 | `children` | Nested nodes. For a collection, the children are prototypes. |
 | `actions` | What the node can do: open a screen, open a popup, set state, or submit a form. |
-| `motions` | Named Reactor.Motion recipes. Tracks and timing stay in the recipe. |
+| `motions` | Reactor.Motion recipes. Each entry is a `target`, an optional `timeline`, and an ordered `steps` list of calls. |
 | `properties` | Every settable property of that primitive. Omitted keys keep the control default. |
 | `state` | Initial screen state. Literals only. Read later as `state.<key>`. |
 
@@ -167,7 +174,7 @@ They sit under `properties`, so a control property cannot collide with `name`, `
 
 A literal is presentation and belongs in the structure. `"Morning Prayer"` stays in the data document. A property that follows the row or the screen state is an expression, the same language as `value`.
 
-The generator runs when Reactor.Forge is compiled. It is not part of a payload change. A shipped app already contains every setter the generator saw, which is what lets the server change a color, a size, a radius, or the tree without a new build. A later app build is only for a primitive or a property that did not exist in that binary, or for behavior that stays in code: the shell, a motion recipe that was never registered, audio, auth.
+The generator runs when Reactor.Forge is compiled. It is not part of a payload change. A shipped app already contains every setter the generator saw, which is what lets the server change a color, a size, a radius, the tree, or a motion recipe the document can describe, without a new build. A later app build is only for a primitive or a property that did not exist in that binary, or for behavior that stays in code: the shell, drag, pinch, scrub, audio, auth.
 
 `Parse` pays the conversion cost. That generator emits, for each primitive, a property id, a converter, and a direct applier. `textColor` becomes a `Color`. `fontSize` becomes a `double`. A thickness or a corner radius becomes that struct. An enum name becomes the enum. A `path` stores key segments instead of a converted value. Each property the document actually sets is one record: the id, and either the converted value or the path. Unset properties are absent. The converted values live in typed buffers, so a `Color` is not boxed. The version cache stores those records. The color string is parsed once.
 
@@ -281,21 +288,24 @@ A string is that address. A path is read from the tapped row. A relative url res
 
 This target belongs to `Reactor.Forge.Motion` and `Reactor.Forge.Motion.DSL`. `Reactor.Forge` and `Reactor.Forge.DSL` do not carry it.
 
-A motion is an instruction on the node, not a value on a label. `name` is the recipe the app registered with Reactor.Motion. That recipe keeps the tracks and the timing: `FadeIn`, `WithDuration`, `WithDelay`, `WithEasing`, and `Motion.Stagger`.
+A motion is a Reactor.Motion recipe on the node. The document stores the calls. A `timeline` is replayed with `Motion.Timeline`. The other recipes are replayed with `Motion.Define`. The client binds the result with `BindMotion` and calls `Forward` when the node appears. The page still only receives the `VisualNode` from `Forge.Render`.
 
-The document names the recipe. `target` is the child `id` it plays on. When `target` is omitted, the recipe plays on the node that carries the motion. `after` is another motion's name on that node. `stagger` is the step, in milliseconds, between repeated rows. `Motion.Then` sequences beats inside one recipe, and `Motion.Stagger` offsets that recipe's own targets. Drag, pinch, and scrub stay in the app.
+`target` is the child `id` passed to bind as the view name. When it is omitted, the recipe binds to the node that carries the motion. `steps` keeps call order. The step key is the method: `fadeIn`, `opacity`, `withDuration`, `withSpring`, `path`, `backgroundColor`, `width`, `cornerRadius`, `keyframes`, `then`, `add`, `and`, and the other track, timing, and paint methods `Reactor.Motion` exposes as data. An empty `timeline` carries the beat defaults (`duration`, `easing`, `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace`, `perspective`, `spring`, `springVelocity`, `pose`). A `timeline` with `steps` is the first beat. `then` and `add` place the later beats. `Transform`, `OnBeat`, and the other callbacks are not calls. Drag, pinch, press, and scrub stay in the app.
 
 ```json
-{ "name": "fade-in", "target": "title" }
-{ "name": "slide-in", "target": "card", "after": "fade-in", "stagger": 40 }
+{
+  "target": "title",
+  "steps": [
+    { "fadeIn": true },
+    { "withDuration": 280 },
+    { "withDelay": 80 }
+  ]
+}
 ```
 
 ```csharp
-Forge.Motion("fade-in", () =>
-    Motion.Define(m => m.FadeIn().WithDuration(280).WithDelay(80)));
+ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title");
 ```
-
-`Render` builds the children, then plays each motion on the way back up. The page still only receives the `VisualNode` from `Forge.Render`. The default trigger is the node appearing.
 
 ## Server DSL
 
@@ -307,7 +317,7 @@ ForgeDsl.Define("prayer-card",
         ForgeDsl.Label("title").Id("title").FontSize(22).TextColor("#FFFFFF"),
         ForgeDsl.Label("author.city").FontSize(14).TextColor("#9CA3AF"))
     .On("tap", ForgeDsl.Navigate("player"))
-    .Motion(ForgeDsl.Play("fade-in", target: "title")));
+    .Motion(ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)).Target("title")));
 
 ForgeDsl.Screen("home",
     ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")));
@@ -324,7 +334,7 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The landed code has one node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page. A popup action calls `OnIntent`, and the view does not open the popup. The core libraries have no motion API. The sample homepage lists the catalog, then `badge`, then examples for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and async data. The host theme sets the page, the navigation page, and the Lexend type. The behavior is in `README.md`. The numbered item still open is [#13](https://github.com/olaboutcode/reactor-forge/issues/13), motion playback.
+The landed code has one node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page. A popup action calls `OnIntent`, and the view does not open the popup. The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls and reads and writes the `motions` array. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline`, binds it, and plays it forward when the node appears. The sample homepage lists the catalog, then `badge`, then examples for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, motion, and async data. The host theme sets the page, the navigation page, and the Lexend type. The behavior is in `README.md`.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 
@@ -345,6 +355,6 @@ Do these in this order. Each one is shippable on its own, and each one leaves th
 15. **[#11](https://github.com/olaboutcode/reactor-forge/issues/11) CollectionView.** Register `collectionView` so the prototype list renders through the built-in.
 16. **[#12](https://github.com/olaboutcode/reactor-forge/issues/12) Navigation.** Screen actions call `Forge.Navigate` with the screen name, the current row, and the screen state. `action: back` is the other path. `Forge.Popup` receives the popup name, the row, and the state. The sample shell performs the navigation. The app opens the popup.
 17. **[#19](https://github.com/olaboutcode/reactor-forge/issues/19) Form submit.** `Forge.Submit` receives the form name, the field snapshot, the row, and the state. The snapshot is the action's `fields`, or every input `id` on the screen.
-18. **[#13](https://github.com/olaboutcode/reactor-forge/issues/13) Motion.** The core libraries have no motion API. `Reactor.Forge.Motion.DSL` owns the instruction and the `motions` array. `Reactor.Forge.Motion` references the `Reactor.Motion` package and plays each motion on the child `id` after the children exist. `after` and `stagger` are part of playback. A drag or a scrub stays in the app.
+18. **[#13](https://github.com/olaboutcode/reactor-forge/issues/13) Motion.** The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls on the node, including `Timeline`, springs, keyframes, path, color, size, and corner radius. `Reactor.Forge.Motion` references the `Reactor.Motion` package, replays a recipe through `Motion.Define` or `Motion.Timeline`, and binds it to the child `id` after the children exist. Drag, pinch, press, scrub, and the recipe callbacks stay in the app.
 19. **[#14](https://github.com/olaboutcode/reactor-forge/issues/14) Version cache.** `Forge.Parse` returns the cached document when `version` is unchanged. The cache holds opcodes and packed properties. Screen state is not part of the cache.
 20. **[#15](https://github.com/olaboutcode/reactor-forge/issues/15) Sample screen.** Point `samples/Api` and `samples/Sample` at the home collection and the player screen from this document.
