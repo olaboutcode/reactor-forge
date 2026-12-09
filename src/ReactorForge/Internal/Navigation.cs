@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge;
+namespace ReactorForge.Internal;
 
 /// <summary>
 /// Turns a tap into one host ask: open a url, show a page, go back, or name a popup.

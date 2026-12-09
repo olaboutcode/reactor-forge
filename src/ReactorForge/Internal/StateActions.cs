@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge;
+namespace ReactorForge.Internal;
 
 /// <summary>
 /// Runs a set action on tap. It writes the screen state and asks the mounted component to render again.

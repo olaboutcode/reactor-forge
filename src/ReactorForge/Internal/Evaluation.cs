@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace ReactorForge;
+namespace ReactorForge.Internal;
 
 /// <summary>Runs a postfix formula against a row. A path that starts with <c>state</c> reads the screen bag.</summary>
 internal static class Evaluation

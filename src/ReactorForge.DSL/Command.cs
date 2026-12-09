@@ -1,5 +1,7 @@
 #pragma warning disable MA0048 // Cases of one union share this file.
 
+using ReactorForge.DSL.Internal;
+
 namespace ReactorForge.DSL;
 
 /// <summary>What an action does.</summary>

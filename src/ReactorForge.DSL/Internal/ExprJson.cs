@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ReactorForge.DSL;
+namespace ReactorForge.DSL.Internal;
 
 /// <summary>Reads and writes the document form of an expression. A formula is not run.</summary>
 internal static class ExprJson

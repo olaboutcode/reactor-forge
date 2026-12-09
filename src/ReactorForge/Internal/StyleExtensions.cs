@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge;
+namespace ReactorForge.Internal;
 
 /// <summary>Writes packed property records onto a MauiReactor component.</summary>
 internal static class StyleExtensions

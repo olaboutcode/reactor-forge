@@ -1,4 +1,4 @@
-namespace ReactorForge.DSL;
+namespace ReactorForge.DSL.Internal;
 
 /// <summary>One formula opcode. <see cref="Name"/> is the JSON key.</summary>
 internal sealed record class Opcode(string Name)

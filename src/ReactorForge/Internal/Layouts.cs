@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge;
+namespace ReactorForge.Internal;
 
 /// <summary>
 /// Layout factories registered before the app starts.

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Style = ReactorForge.Internal.Style;
 
 namespace ReactorForge.Tests;
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ReactorForge.DSL;
+namespace ReactorForge.DSL.Internal;
 
 /// <summary>Reads and writes a component, omitting fields the node does not use.</summary>
 internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>

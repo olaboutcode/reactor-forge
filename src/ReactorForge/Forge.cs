@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
+using ReactorForge.Internal;
 using DslThickness = ReactorForge.DSL.Thickness;
+using Style = ReactorForge.Internal.Style;
 
 namespace ReactorForge;
 
