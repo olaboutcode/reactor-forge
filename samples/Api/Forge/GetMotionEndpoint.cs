@@ -154,7 +154,7 @@ public static class GetMotionEndpoint
             Note("The chip template carries FadeIn. Use places that template."),
             Example(ForgeDsl.Use("chip")),
             Heading("Rows"),
-            Note("Each row binds its own recipe. withDelay is 80 on every row. A stagger on that recipe does not offset the rows."),
+            Note("One fades in. Two slides in from the left. Three scales up from 0.4. Each row binds its own recipe."),
             Rows());
     }
 
@@ -225,12 +225,19 @@ public static class GetMotionEndpoint
     private static ComponentNode Rows()
     {
         return ForgeDsl
-            .VStack(Play(
-                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(Ink),
-                ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(Duration).WithDelay(80))))
+            .VStack(
+                MotionRow("One", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(Duration))),
+                MotionRow("Two", ForgeMotionDsl.Define(motion => motion.SlideIn(SlideFrom.Left, 96).WithDuration(Duration))),
+                MotionRow("Three", ForgeMotionDsl.Define(motion => motion.ScaleIn(0.4).WithDuration(Duration))))
             .Items("rows")
             .Spacing(8);
     }
+
+    private static ComponentNode MotionRow(string title, Motion motion) =>
+        Play(
+            ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(Ink),
+            motion)
+        .When(ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Lit(title)));
 
     private static ComponentNode Play(ComponentNode node, Motion motion) => Example(Shown(node, motion));
 
