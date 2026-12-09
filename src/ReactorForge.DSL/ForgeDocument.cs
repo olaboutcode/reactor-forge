@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using ReactorForge.DSL.Internal;
+using ReactorForge.DSL.Internals;
 
 namespace ReactorForge.DSL;
 

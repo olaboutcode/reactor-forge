@@ -1,4 +1,4 @@
-namespace ReactorForge.Internal;
+namespace ReactorForge.Internals;
 
 /// <summary>The typed buffer a packed property reads.</summary>
 internal enum ValueKind

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ReactorForge.DSL.Internal;
+namespace ReactorForge.DSL.Internals;
 
 /// <summary>Reads and writes a document. Empty component and page maps are omitted.</summary>
 internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>

@@ -22,7 +22,7 @@ internal static class Emitter
         builder.AppendLine();
         builder.AppendLine("internal static class PropertyTables");
         builder.AppendLine("{");
-        builder.AppendLine("    internal readonly record struct PropertyDescriptor(ushort Id, global::ReactorForge.Internal.ValueKind Kind, ushort Token);");
+        builder.AppendLine("    internal readonly record struct PropertyDescriptor(ushort Id, global::ReactorForge.Internals.ValueKind Kind, ushort Token);");
         builder.AppendLine();
         TryGet(builder);
         IdOf(builder, model);
@@ -76,7 +76,7 @@ internal static class Emitter
 
     private static void Apply(StringBuilder builder, Catalog.Model model)
     {
-        builder.AppendLine("    internal static void Apply(global::MauiReactor.VisualNode node, global::ReactorForge.Internal.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
+        builder.AppendLine("    internal static void Apply(global::MauiReactor.VisualNode node, global::ReactorForge.Internals.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
         builder.AppendLine("    {");
         builder.AppendLine("        switch (style.PrimitiveId)");
         builder.AppendLine("        {");
@@ -100,7 +100,7 @@ internal static class Emitter
 
     private static void ApplyMethod(StringBuilder builder, Catalog.Table table)
     {
-        builder.Append("    private static void ").Append(table.Apply).AppendLine("(global::MauiReactor.VisualNode node, global::ReactorForge.Internal.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
+        builder.Append("    private static void ").Append(table.Apply).AppendLine("(global::MauiReactor.VisualNode node, global::ReactorForge.Internals.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
         builder.AppendLine("    {");
         builder.AppendLine("        var slots = style.Slots;");
         builder.AppendLine("        for (var index = 0; index < slots.Length; index++)");
@@ -143,7 +143,7 @@ internal static class Emitter
         foreach (var property in table.Properties)
         {
             builder.Append("        [\"").Append(property.Name).Append("\"] = new(");
-            builder.Append(property.Id).Append(", global::ReactorForge.Internal.ValueKind.").Append(property.Kind).Append(", ").Append(property.Token).AppendLine("),");
+            builder.Append(property.Id).Append(", global::ReactorForge.Internals.ValueKind.").Append(property.Kind).Append(", ").Append(property.Token).AppendLine("),");
         }
 
         builder.AppendLine("    };");

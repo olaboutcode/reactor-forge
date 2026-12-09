@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using DslThickness = ReactorForge.DSL.Thickness;
 using MauiThickness = Microsoft.Maui.Thickness;
 
-namespace ReactorForge.Internal;
+namespace ReactorForge.Internals;
 
 /// <summary>
 /// Packed property records for one component. <see cref="For"/> reads what <see cref="Forge.Parse"/> stored.

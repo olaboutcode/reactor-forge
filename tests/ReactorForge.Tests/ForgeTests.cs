@@ -2,7 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Style = ReactorForge.Internal.Style;
+using Style = ReactorForge.Internals.Style;
 
 // The registry and the document cache are process-wide.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]

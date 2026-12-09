@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 
-namespace ReactorForge.DSL.Internal;
+namespace ReactorForge.DSL.Internals;
 
 /// <summary>
 /// A formula lowered to postfix opcodes. Operands come before the operator.

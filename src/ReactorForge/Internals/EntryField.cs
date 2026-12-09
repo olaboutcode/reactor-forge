@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge.Internal;
+namespace ReactorForge.Internals;
 
 /// <summary>
 /// Seeds an entry id and writes keystrokes into screen state.

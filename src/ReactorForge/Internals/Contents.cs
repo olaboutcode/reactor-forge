@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using MauiReactor;
 
-namespace ReactorForge.Internal;
+namespace ReactorForge.Internals;
 
 /// <summary>
 /// Content factories registered before the app starts.

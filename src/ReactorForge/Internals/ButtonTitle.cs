@@ -4,7 +4,7 @@ using Microsoft.Maui.Platform;
 using UIKit;
 #endif
 
-namespace ReactorForge.Internal;
+namespace ReactorForge.Internals;
 
 /// <summary>
 /// Puts the button caption back after the iOS handler clears it.
