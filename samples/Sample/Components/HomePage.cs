@@ -1,7 +1,7 @@
 namespace Sample.Components;
 
 /// <summary>The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, motion examples, then the async data example. A tap opens that row.</summary>
-sealed class HomePage : Component
+internal sealed class HomePage : Component
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
 
@@ -103,7 +103,7 @@ sealed class HomePage : Component
                     ink),
                 Section("Motion"),
                 Row(
-                    "Recipes play forward",
+                    "Play, reverse, and reset",
                     OpenMotion,
                     ink),
                 Section("Async"),
@@ -213,7 +213,7 @@ sealed class HomePage : Component
 
     private static void OpenLayout() => PageNavigation.Push<LayoutExample>();
 
-    private static void OpenMotion() => PageNavigation.Push<MotionExample>();
+    private static void OpenMotion() => PageNavigation.Push<Motion.MotionHome>();
 
     private static void OpenAsync() => PageNavigation.Push<AsyncExample>();
 }

@@ -5,7 +5,7 @@ namespace Sample.Components;
 /// A sheet is a modal. Pop dismisses a modal when one is open.
 /// The handler is <see cref="Action"/>, so the task is observed here.
 /// </summary>
-static class PageNavigation
+internal static class PageNavigation
 {
     /// <summary>The navigation stack for the sample. Set when the host page is created.</summary>
     internal static class SampleNavigation

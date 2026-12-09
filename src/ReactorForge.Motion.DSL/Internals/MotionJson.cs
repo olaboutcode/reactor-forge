@@ -4,7 +4,7 @@ using ReactorForge.DSL;
 
 namespace ReactorForge.Motion.DSL.Internals;
 
-/// <summary>Reads and writes the <c>motions</c> array. The core document leaves that array unread.</summary>
+/// <summary>Reads and writes the <c>motions</c> array and a button's <c>player</c> call. The core document leaves both unread.</summary>
 internal static partial class MotionJson
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
@@ -80,6 +80,7 @@ internal static partial class MotionJson
     private static void AttachNode(ComponentNode node, JsonObject json)
     {
         MotionTable.Set(node, json.ContainsKey("motions") ? ReadMotions(json["motions"]) : []);
+        PlayerTable.Set(node, json.ContainsKey("player") ? ReadPlayer(json["player"]) : null);
         if (node.Children.Count == 0)
         {
             return;
@@ -121,6 +122,11 @@ internal static partial class MotionJson
         if (motions.Count > 0)
         {
             json["motions"] = WriteMotions(motions);
+        }
+
+        if (PlayerTable.Get(node) is { } call)
+        {
+            json["player"] = WritePlayer(call);
         }
 
         if (node.Children.Count == 0)
@@ -172,12 +178,16 @@ internal static partial class MotionJson
     private static Motion ReadMotion(JsonObject motion)
     {
         string? target = null;
+        string? id = null;
         IReadOnlyList<Step> steps = [];
         Timeline? timeline = null;
         foreach (var property in motion)
         {
             switch (property.Key)
             {
+                case "id":
+                    id = ReadName(property.Value, property.Key);
+                    break;
                 case "target":
                     target = ReadName(property.Value, property.Key);
                     break;
@@ -192,8 +202,31 @@ internal static partial class MotionJson
             }
         }
 
-        return new Motion(target, steps, timeline);
+        return new Motion(target, steps, timeline, id);
     }
+
+    private static PlayerCall ReadPlayer(JsonNode? value)
+    {
+        var item = Object(value, "player");
+        if (item.Count != 1)
+        {
+            throw new JsonException("player has one call.");
+        }
+
+        foreach (var property in item)
+        {
+            return PlayerCall.Known(property.Key)
+                ? new PlayerCall(property.Key, ReadName(property.Value, property.Key))
+                : throw new JsonException($"Motion has an unknown player call '{property.Key}'.");
+        }
+
+        throw new JsonException("player has one call.");
+    }
+
+    private static JsonObject WritePlayer(PlayerCall call) => new()
+    {
+        [call.Method] = call.Id,
+    };
 
     private static List<Step> ReadSteps(JsonNode? value)
     {
@@ -368,6 +401,11 @@ internal static partial class MotionJson
     private static JsonObject WriteMotion(Motion motion)
     {
         var item = new JsonObject();
+        if (motion.Id is not null)
+        {
+            item["id"] = motion.Id;
+        }
+
         if (motion.Target is not null)
         {
             item["target"] = motion.Target;

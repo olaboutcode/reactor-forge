@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the layout document.
 /// Grid cells are literals. Absolute flags are set, and layout bounds are not a document property.
 /// </summary>
-sealed class LayoutExample : Component
+internal sealed class LayoutExample : Component
 {
     const string Address = ApiAddress.Origin + "/layout";
 

@@ -83,6 +83,50 @@ public static class ForgeMotionDsl
         return motion with { Target = target };
     }
 
+    /// <summary>Names the <c>MotionPlayer</c> for this recipe. A timeline beat id is a different name.</summary>
+    public static Motion Id(this Motion motion, string id)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        return motion with { Id = id };
+    }
+
+    /// <summary>
+    /// Names <paramref name="motion"/>.
+    /// Pass this same value to <see cref="Forward(Motion)"/>, <see cref="Reverse(Motion)"/>, <see cref="Pause(Motion)"/>, <see cref="Reset(Motion)"/>, or <see cref="Resume(Motion)"/>.
+    /// </summary>
+    public static Motion Player(string id, Motion motion) => Id(motion, id);
+
+    /// <summary>A tap calls <c>Forward</c> on <paramref name="player"/>.</summary>
+    public static PlayerCall Forward(Motion player) => Named(player, "forward");
+
+    /// <summary>A tap calls <c>Reverse</c> on <paramref name="player"/>.</summary>
+    public static PlayerCall Reverse(Motion player) => Named(player, "reverse");
+
+    /// <summary>A tap calls <c>Pause</c> on <paramref name="player"/>.</summary>
+    public static PlayerCall Pause(Motion player) => Named(player, "pause");
+
+    /// <summary>A tap calls <c>Reset</c> on <paramref name="player"/>.</summary>
+    public static PlayerCall Reset(Motion player) => Named(player, "reset");
+
+    /// <summary>A tap calls <c>Resume</c> on <paramref name="player"/>.</summary>
+    public static PlayerCall Resume(Motion player) => Named(player, "resume");
+
+    /// <summary>
+    /// Listens for <paramref name="source"/> and runs <paramref name="call"/>.
+    /// <paramref name="source"/> is <c>tap</c>. Call this last. A later <c>with</c> drops it.
+    /// The tap does nothing until that player exists. A finished player ignores another forward until <c>Reset</c>.
+    /// </summary>
+    public static ComponentNode On(this ComponentNode node, string source, PlayerCall call)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(call);
+        ArgumentException.ThrowIfNullOrEmpty(source);
+        return string.Equals(source, "tap", StringComparison.Ordinal)
+            ? Call(node, call.Method, call.Id)
+            : throw new ArgumentException("A player call listens for tap.", nameof(source));
+    }
+
     /// <summary>Calls <c>FadeIn</c>.</summary>
     public static Motion FadeIn(this Motion motion) => Append(motion, new FadeIn());
 
@@ -491,6 +535,32 @@ public static class ForgeMotionDsl
         return MotionTable.Get(node);
     }
 
+    /// <summary>
+    /// Taps call <c>Forward</c> on the player named <paramref name="id"/>.
+    /// Call this last. A later <c>with</c> drops it. The tap does nothing until that player exists.
+    /// A finished player ignores another forward until <c>Reset</c>.
+    /// </summary>
+    public static ComponentNode Forward(this ComponentNode node, string id) => Call(node, "forward", id);
+
+    /// <summary>Taps call <c>Reverse</c> on the player named <paramref name="id"/>. Call this last.</summary>
+    public static ComponentNode Reverse(this ComponentNode node, string id) => Call(node, "reverse", id);
+
+    /// <summary>Taps call <c>Pause</c> on the player named <paramref name="id"/>. Call this last.</summary>
+    public static ComponentNode Pause(this ComponentNode node, string id) => Call(node, "pause", id);
+
+    /// <summary>Taps call <c>Reset</c> on the player named <paramref name="id"/>. Call this last.</summary>
+    public static ComponentNode Reset(this ComponentNode node, string id) => Call(node, "reset", id);
+
+    /// <summary>Taps call <c>Resume</c> on the player named <paramref name="id"/>. Call this last.</summary>
+    public static ComponentNode Resume(this ComponentNode node, string id) => Call(node, "resume", id);
+
+    /// <summary>The player call on <paramref name="node"/>, or null when it has none.</summary>
+    public static PlayerCall? Player(this ComponentNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return PlayerTable.Get(node);
+    }
+
     /// <summary>Writes <paramref name="node"/>, including its <c>motions</c> array.</summary>
     public static string Write(ComponentNode node)
     {
@@ -520,6 +590,27 @@ public static class ForgeMotionDsl
     {
         ArgumentNullException.ThrowIfNull(json);
         return MotionJson.ReadDocument(json);
+    }
+
+    private static PlayerCall Named(Motion player, string method)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return string.IsNullOrEmpty(player.Id)
+            ? throw new ArgumentException("The player has no name.", nameof(player))
+            : new PlayerCall(method, player.Id);
+    }
+
+    private static ComponentNode Call(ComponentNode node, string method, string id)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        if (!PlayerCall.Known(method))
+        {
+            throw new ArgumentException($"Motion has an unknown player call '{method}'.", nameof(method));
+        }
+
+        PlayerTable.Set(node, new PlayerCall(method, id));
+        return node;
     }
 
     private static Motion Append(Motion motion, Step step)

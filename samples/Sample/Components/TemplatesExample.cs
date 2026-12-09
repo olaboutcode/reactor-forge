@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the template document.
 /// Define stores line and row. Use places row for each item. A template named label is not used.
 /// </summary>
-sealed class TemplatesExample : Component
+internal sealed class TemplatesExample : Component
 {
     const string Address = ApiAddress.Origin + "/templates";
 

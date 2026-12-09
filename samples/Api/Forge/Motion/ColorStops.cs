@@ -1,0 +1,29 @@
+using ReactorForge.DSL;
+using ReactorForge.Motion.DSL;
+
+namespace Api.Forge.Motion;
+
+/// <summary>The color stops are purple, magenta, then the darker purple.</summary>
+internal static class ColorStops
+{
+    internal const string Id = "color-stops";
+
+    internal const string Version = "motion-color-stops";
+
+    internal const string Title = "Color stops";
+
+    internal const string Note = "The color stops are purple, magenta, then the darker purple.";
+
+    internal static void Map(IEndpointRouteBuilder routes) =>
+        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionColorStops");
+
+    private static ComponentNode Body()
+    {
+        return ForgeDsl.VStack(
+            MotionViews.Paint(MotionViews.Primary).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.BackgroundColor(frames => frames.At(0, MotionViews.Primary).At(0.5, MotionViews.Magenta).At(1, "#2B0B98")).WithColorSpace(ColorSpace.Rgb).WithDuration(MotionViews.Duration)))),
+            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
+            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
+            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
+        .Spacing(16);
+    }
+}

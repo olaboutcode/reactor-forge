@@ -6,7 +6,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the navigation document.
 /// A tap that names a page pushes it, or presents it when the action says sheet.
 /// </summary>
-sealed class NavigationExample : ComponentWithProps<NavigationExample.NavigationExampleProps>
+internal sealed class NavigationExample : ComponentWithProps<NavigationExample.NavigationExampleProps>
 {
     internal sealed class NavigationExampleProps
     {

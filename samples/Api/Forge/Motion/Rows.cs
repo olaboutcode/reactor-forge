@@ -1,0 +1,44 @@
+using ReactorForge.DSL;
+using ReactorForge.Motion.DSL;
+using DocumentMotion = ReactorForge.Motion.DSL.Motion;
+
+namespace Api.Forge.Motion;
+
+/// <summary>One fades in. Two slides in from the left. Three scales up from 0.4. Each row binds its own recipe.</summary>
+internal static class Rows
+{
+    internal const string One = "row-one";
+
+    internal const string Two = "row-two";
+
+    internal const string Three = "row-three";
+
+    internal const string Version = "motion-rows";
+
+    internal const string Title = "Rows";
+
+    internal const string Note = "One fades in. Two slides in from the left. Three scales up from 0.4. Each row binds its own recipe.";
+
+    internal static void Map(IEndpointRouteBuilder routes) =>
+        routes.MapGet("/motion/rows", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionRows");
+
+    private static ComponentNode Body() =>
+        ForgeDsl.VStack(
+            Row("One", One, motion => motion.FadeIn()),
+            Row("Two", Two, motion => motion.SlideIn(SlideFrom.Left, 96)),
+            Row("Three", Three, motion => motion.ScaleIn(0.4)))
+        .Items("rows")
+        .Spacing(8);
+
+    private static ComponentNode Row(string title, string id, Func<DocumentMotion, DocumentMotion> recipe)
+    {
+        return ForgeDsl.VStack(
+            MotionViews.Text(ForgeDsl.Path("title")).Motion(
+                ForgeMotionDsl.Player(id, ForgeMotionDsl.Define(motion => recipe(motion).WithDuration(MotionViews.Duration)))),
+            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(id),
+            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(id),
+            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(id))
+        .Spacing(8)
+        .When(ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Lit(title)));
+    }
+}

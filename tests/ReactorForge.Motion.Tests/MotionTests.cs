@@ -458,6 +458,86 @@ public sealed class MotionTests
         Assert.Equal(Tracks(expected), Tracks(recipe));
     }
 
+    [Fact]
+    public void A_button_calls_the_player_before_the_view_loads()
+    {
+        var document = ForgeMotion.Parse("""
+            {
+              "version": "motion-player",
+              "pages": {
+                "show": {
+                  "name": "vStack",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": "title",
+                      "motions": [
+                        { "id": "intro", "steps": [ { "fadeIn": true }, { "withDuration": 280 } ] }
+                      ]
+                    },
+                    { "name": "button", "value": "Play", "player": { "forward": "intro" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<VStack>(Forge.Render(document, "show", Data("""{ "title": "One" }""")));
+        var children = Nodes(stack);
+        Assert.Equal(280u, Bound(children[0]).Duration);
+        Click(Assert.IsType<MauiReactor.Button>(children[1]));
+    }
+
+    [Fact]
+    public void A_button_without_a_recipe_still_calls_the_player()
+    {
+        var document = ForgeMotion.Parse("""
+            {
+              "version": "motion-player-button",
+              "pages": {
+                "show": {
+                  "name": "button",
+                  "value": "Reset",
+                  "player": { "reset": "intro" }
+                }
+              }
+            }
+            """);
+
+        Click(Assert.IsType<MauiReactor.Button>(Forge.Render(document, "show", Data("{}"))!));
+    }
+
+    [Fact]
+    public void A_label_tap_calls_the_player_before_the_view_loads()
+    {
+        var document = ForgeMotion.Parse("""
+            {
+              "version": "motion-player-tap",
+              "pages": {
+                "show": {
+                  "name": "label",
+                  "value": "Hold",
+                  "player": { "pause": "intro" }
+                }
+              }
+            }
+            """);
+
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "show", Data("{}"))!);
+        var recognizers = ((MauiReactor.IView)label).GestureRecognizers;
+        var tap = Assert.IsType<MauiReactor.TapGestureRecognizer>(Assert.Single(recognizers!));
+        var command = ((MauiReactor.ITapGestureRecognizer)tap).TappedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.TappedEventArgs(null));
+    }
+
+    private static void Click(VisualNode node)
+    {
+        var command = ((MauiReactor.IButton)node).ClickedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, EventArgs.Empty);
+    }
+
     private static int Tracks(MotionRecipe recipe)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;

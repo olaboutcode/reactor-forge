@@ -3,7 +3,7 @@ using MauiReactor;
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Lets Reactor.Forge.Motion play a node's motions while <c>Forge.Render</c> still returns the visual.
+/// Lets Reactor.Forge.Motion bind a node's motions while <c>Forge.Render</c> still returns the visual.
 /// The delegates stay unset until that package loads. Reactor.Forge does not play a motion itself.
 /// </summary>
 internal static class MotionHook
@@ -18,7 +18,7 @@ internal static class MotionHook
     internal static Func<object?, object?, object?>? Chain { get; set; }
 
     /// <summary>
-    /// Plays this node's motions, then the ancestor motions whose target is this node's id.
+    /// Binds this node's motions, then the ancestor motions whose target is this node's id.
     /// </summary>
     internal static Func<VisualNode, string?, object?, object?, VisualNode>? Bind { get; set; }
 }

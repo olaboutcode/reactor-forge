@@ -487,15 +487,15 @@ The server side of that badge is the `Object` property in [Properties](#properti
 
 ## Motion
 
-Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. `Forge.Parse` leaves a `motions` array unread until the app has called `ForgeMotion.Enable`. `ForgeMotion.Parse` does that read itself. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and calls `Forward` when the node appears. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `Enable` runs before that view loads.
+Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. `Forge.Parse` leaves a `motions` array unread until the app has called `ForgeMotion.Enable`. `ForgeMotion.Parse` does that read itself. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. Binding does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. A button can carry a `player` object with one call, `forward`, `reverse`, `pause`, `reset`, or `resume`, whose value is that id. The tap looks the player up. A tap before the view loads does nothing. `Forward` on a finished player does nothing until `Reset`. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `Enable` runs before that view loads.
 
-A motion is one recipe. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
+A motion is one recipe. `id` on that object names its `MotionPlayer`. A beat `id` is a different name. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
 
 `steps` keeps call order. Each step has one key, and that key is the Reactor.Motion method: `fadeIn`, `fadeOut`, `slideIn`, `slideOut`, `scaleIn`, `scaleOut`, `opacity`, `translate`, `translateX`, `translateY`, `anchorX`, `anchorY`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `perspective`, `withDuration`, `withDelay`, `withEasing`, `withRate`, `withReduceMotion`, `repeat`, `yoyo`, `stagger`, `then`, `add`, `and`, `withSpring`, `settle`, `withPose`, `fromPlace`, `withColorSpace`, `path`, `backgroundColor`, `width`, `height`, `widthToContent`, `heightToContent`, `cornerRadius`, and `keyframes`. A numeric track is a number, `{ "from", "to" }`, or an array of `{ "at", "value", "easing" }` stops. `withEasing` is a built-in name (`linear`, `sinIn`, `sinOut`, `sinInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `bounceIn`, `bounceOut`, `springIn`, `springOut`) or `{ "cubicBezier": [x1, y1, x2, y2] }`. `stagger` is `Motion.Stagger`: step, origin (`start`, `center`, `end`), and an optional grid. `spring` is `default`, `snappy`, `gentle`, or `{ "stiffness", "damping", "mass" }`. `path` is an SVG `d` string. `then` and `add` place beats. A beat `target` is a view name or a bind index, and `id` names the beat. `Then(motion, "box")` sets the beat id. The view name is `target`. An unknown key fails in `Reactor.Forge.Motion.DSL`. A missing child id fails the render.
 
 `Transform`, `OnBeat`, and the other recipe callbacks are not document calls. `Property` needs a bindable property, so it is not a call either. Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app. `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
 
-Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. `ForgeMotionDsl.Write` emits the `motions` array. The core serializer leaves it out.
+Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call. `ForgeMotionDsl.Write` emits the `motions` array and the `player` object. The core serializer leaves both out.
 
 ```csharp
 // server
@@ -518,12 +518,38 @@ var json = ForgeMotionDsl.Write(ForgeDsl.Document("home").Page("show", card));
 ```csharp
 // app
 using System.Text.Json.Nodes;
+using Reactor.Motion;
 using ReactorForge;
 using ReactorForge.Motion;
+
+MotionPlayer? player;
+ForgeMotion.OnBind((id, bound) =>
+{
+    if (id == "intro")
+    {
+        player = bound;
+    }
+});
 
 ForgeMotion.Enable();
 var document = Forge.Parse(json);
 var visual = Forge.Render(document, "show", JsonNode.Parse("""{ "title": "One", "note": "Two" }""")!);
+player?.Forward();
+```
+
+A document button passes that player. `On` is the last call on the button.
+
+```csharp
+var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
+var page = ForgeDsl.VStack(
+    ForgeDsl.Label("title").Motion(intro),
+    ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));
+```
+
+```json
+{ "name": "button", "value": "Play", "player": { "forward": "intro" } }
 ```
 
 ## ForgeService
@@ -642,7 +668,7 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 
 `GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
-The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, `/motion`, and `/async`. The version of each one is that name. `GET /motion` is written with `ForgeMotionDsl.Write`, so the `motions` array is in the payload. The sample calls `ForgeMotion.Enable` before the first parse, and each recipe plays forward when its view appears. Play runs that recipe from the start. Reset returns it to the start pose. A light grey line separates the recipes. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
+The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, and `/async`. The version of each one is that name. Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ForgeMotion.Enable` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. The document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
 
 The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 

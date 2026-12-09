@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the state document.
 /// State stores a boolean, a number, and text. Set writes those keys on the bag ForgeView keeps.
 /// </summary>
-sealed class StateExample : Component
+internal sealed class StateExample : Component
 {
     const string Address = ApiAddress.Origin + "/state";
 

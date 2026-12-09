@@ -12,7 +12,7 @@
     <RootNamespace>ReactorForge.Motion</RootNamespace>
     <AssemblyName>Reactor.Forge.Motion</AssemblyName>
     <PackageId>Reactor.Forge.Motion</PackageId>
-    <Description>Plays Reactor.Motion recipes carried on a Reactor.Forge document.</Description>
+    <Description>Binds Reactor.Motion players for recipes carried on a Reactor.Forge document.</Description>
     <IsPackable>true</IsPackable>
     <Version>0.1.0-alpha.1</Version>
     <Authors>olaboutcode</Authors>

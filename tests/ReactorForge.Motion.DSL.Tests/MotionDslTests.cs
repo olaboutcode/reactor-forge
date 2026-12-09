@@ -249,4 +249,112 @@ public sealed class MotionDslTests
         Assert.True(restored.Steps[0] is Add { Index: 0, Target: null });
         Assert.True(restored.Steps[1] is Add { At: 100, Index: 1, Target: null });
     }
+
+    [Fact]
+    public void An_id_survives_later_steps_and_a_target()
+    {
+        var motion = ForgeMotionDsl.Define(motion => motion.Id("intro").FadeIn().WithDuration(280)).Target("title");
+
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+
+        Assert.Equal("intro", restored.Id);
+        Assert.Equal("title", restored.Target);
+        Assert.True(restored.Steps[0] is FadeIn);
+        Assert.True(restored.Steps[1] is WithDuration { Milliseconds: 280 });
+    }
+
+    [Fact]
+    public void A_button_action_passes_the_named_player()
+    {
+        var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn()));
+        var button = ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro));
+
+        var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(button));
+
+        Assert.Equal("intro", intro.Id);
+        Assert.Equal(new PlayerCall("forward", "intro"), restored.Player());
+    }
+
+    [Fact]
+    public void Forward_rejects_a_player_with_no_name()
+    {
+        var motion = ForgeMotionDsl.Define(motion => motion.FadeIn());
+
+        Assert.Throws<ArgumentException>(() => ForgeMotionDsl.Forward(motion));
+    }
+
+    [Fact]
+    public void A_player_call_listens_for_tap()
+    {
+        var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn()));
+
+        Assert.Throws<ArgumentException>(() => ForgeDsl.Button(ForgeDsl.Lit("Play")).On("submit", ForgeMotionDsl.Forward(intro)));
+    }
+
+    [Fact]
+    public void A_player_call_round_trips_on_the_button()
+    {
+        var node = ForgeDsl.VStack(
+            ForgeDsl.Button("Play").Forward("intro"),
+            ForgeDsl.Button("Back").Reverse("intro"),
+            ForgeDsl.Button("Hold").Pause("intro"),
+            ForgeDsl.Button("Start").Reset("intro"),
+            ForgeDsl.Button("Go").Resume("intro"));
+
+        var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(node));
+
+        Assert.Equal(new PlayerCall("forward", "intro"), restored.Children[0].Player());
+        Assert.Equal(new PlayerCall("reverse", "intro"), restored.Children[1].Player());
+        Assert.Equal(new PlayerCall("pause", "intro"), restored.Children[2].Player());
+        Assert.Equal(new PlayerCall("reset", "intro"), restored.Children[3].Player());
+        Assert.Equal(new PlayerCall("resume", "intro"), restored.Children[4].Player());
+    }
+
+    [Fact]
+    public void The_core_serializer_leaves_the_player_call_out()
+    {
+        var node = ForgeDsl.Button("Play").Forward("intro");
+
+        var core = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+
+        Assert.DoesNotContain("\"player\"", core, StringComparison.Ordinal);
+        Assert.Contains("\"player\"", ForgeMotionDsl.Write(node), StringComparison.Ordinal);
+        Assert.Contains("\"forward\"", ForgeMotionDsl.Write(node), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_later_with_drops_the_player_call()
+    {
+        var button = ForgeDsl.Button("Play").Forward("intro") with
+        {
+            Id = "go",
+        };
+
+        Assert.Null(button.Player());
+        Assert.Equal("go", button.Id);
+    }
+
+    [Fact]
+    public void Forward_rejects_an_empty_id() =>
+        Assert.Throws<ArgumentException>(() => ForgeDsl.Button("Play").Forward(""));
+
+    [Fact]
+    public void Read_rejects_an_unknown_player_call()
+    {
+        var error = Assert.Throws<JsonException>(() => ForgeMotionDsl.Read("""
+            { "name": "button", "player": { "trigger": "intro" } }
+            """));
+
+        Assert.Contains("trigger", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Read_rejects_two_player_calls()
+    {
+        var error = Assert.Throws<JsonException>(() => ForgeMotionDsl.Read("""
+            { "name": "button", "player": { "forward": "intro", "reset": "intro" } }
+            """));
+
+        Assert.Contains("player", error.Message, StringComparison.Ordinal);
+    }
 }

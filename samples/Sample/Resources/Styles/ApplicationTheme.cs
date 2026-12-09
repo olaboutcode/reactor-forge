@@ -3,7 +3,7 @@ namespace Sample.Resources.Styles;
 /// <summary>
 /// Page chrome and the Lexend type. A document still sets the other properties.
 /// </summary>
-sealed class ApplicationTheme : Theme
+internal sealed class ApplicationTheme : Theme
 {
     internal const string FontFamily = "Lexend";
 

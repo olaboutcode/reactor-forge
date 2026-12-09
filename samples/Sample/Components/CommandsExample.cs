@@ -10,7 +10,7 @@ namespace Sample.Components;
 /// <c>Set</c> writes the screen state <see cref="ForgeView"/> keeps, and that view renders again.
 /// <c>Popup</c> reports the name. The view does not open it.
 /// </summary>
-sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampleProps>
+internal sealed class CommandsExample : ComponentWithProps<CommandsExample.CommandsExampleProps>
 {
     internal sealed class CommandsExampleProps
     {

@@ -1,6 +1,5 @@
 using MauiReactor;
 using DocumentMotion = ReactorForge.Motion.DSL.Motion;
-using static Reactor.Motion.MotionPlayerExtensions;
 
 namespace ReactorForge.Motion;
 
@@ -28,7 +27,10 @@ internal sealed class Premiere
             }
 
             var captured = cue;
-            visual = Reactor.Motion.VisualNodeExtensions.BindMotion(visual, Recipe.Build(captured.Motion), player => player.Forward());
+            visual = Reactor.Motion.VisualNodeExtensions.BindMotion(
+                visual,
+                Recipe.Build(captured.Motion),
+                player => Players.Remember(captured.Motion.Id, player));
             captured.Bound = true;
         }
 

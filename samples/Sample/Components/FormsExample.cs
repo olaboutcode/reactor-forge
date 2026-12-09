@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the form document.
 /// Submit with only the form name sends every entry id. Completing an entry sends the named field.
 /// </summary>
-sealed class FormsExample : Component
+internal sealed class FormsExample : Component
 {
     const string Address = ApiAddress.Origin + "/forms";
 
