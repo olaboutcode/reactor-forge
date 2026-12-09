@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ReactorForge.DSL;
 
 /// <summary>Reads and writes a component, omitting fields the node does not use.</summary>
-public sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
+internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 {
     public override ComponentNode? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

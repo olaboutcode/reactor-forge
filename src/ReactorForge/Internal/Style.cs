@@ -9,7 +9,7 @@ namespace ReactorForge;
 /// Packed property records for one component. <see cref="For"/> reads what <see cref="Forge.Parse"/> stored.
 /// A color stays in <see cref="Colors"/>, so it is not boxed. A property the document omits has no slot.
 /// </summary>
-public sealed class Style
+internal sealed class Style
 {
     /// <summary>A node that sets no properties.</summary>
     public static Style Empty { get; } = new(

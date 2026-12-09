@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ReactorForge.DSL;
 
 /// <summary>Reads and writes a document. Empty component and page maps are omitted.</summary>
-public sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
+internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
 {
     public override ForgeDocument? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

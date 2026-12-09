@@ -6,7 +6,7 @@ namespace ReactorForge.DSL;
 /// <summary>
 /// A formula lowered to postfix opcodes. Operands come before the operator.
 /// </summary>
-public sealed record class Formula(
+internal sealed record class Formula(
     ImmutableArray<Instruction> Steps,
     ImmutableArray<Literal> Literals,
     ImmutableArray<ImmutableArray<string>> Paths)
