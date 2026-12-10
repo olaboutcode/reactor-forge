@@ -11,13 +11,16 @@ internal sealed class MotionHome : Component
     {
         var ink = Theme.IsDarkTheme ? Colors.White : Ink;
         return ContentPage(
-                ScrollView(List(ink)).VerticalScrollBarVisibility(ScrollBarVisibility.Never))
-            .HideNavigationBar();
+            Grid("auto,*", "*",
+                NavigationBar.BackNavigation("Motion").GridRow(0),
+                ScrollView(List(ink)).VerticalScrollBarVisibility(ScrollBarVisibility.Never).GridRow(1)
+            )
+        )
+        .HideNavigationBar();
     }
 
     private static MauiReactor.VStack List(Color ink) =>
         VStack(
-            Bar(),
             Section("Fade"),
             Row("Fade in", () => PageNavigation.Push<FadeInExample>(), ink),
             Row("Fade out", () => PageNavigation.Push<FadeOutExample>(), ink),
@@ -108,9 +111,6 @@ internal sealed class MotionHome : Component
             Row("Template", () => PageNavigation.Push<TemplateExample>(), ink),
             Row("Rows", () => PageNavigation.Push<RowsExample>(), ink))
         .Spacing(0);
-
-    private static NavigationBar Bar() =>
-        NavigationBar.BackNavigation("Motion");
 
     private static MauiReactor.Label Section(string title) =>
         Label(title).FontSize(13).TextColor(Muted).Margin(0, 24, 0, 0);
