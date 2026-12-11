@@ -436,7 +436,7 @@ new ForgeView()
 
 The node `value` is written onto the matching control after the factory returns it. The document stays one shape. The path is evaluated, then the built-in maps that JSON value onto the control.
 
-`label`, `button`, `entry`, `editor`, `searchBar`, and `radioButton` use the text. `checkBox` and `switch` use a bool. `slider`, `stepper`, and `progressBar` use a number. `image` and `imageButton` use a picture: a string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source. A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
+`label`, `button`, `entry`, `editor`, `searchBar`, and `radioButton` use the text. `checkBox` and `switch` use a bool. `slider`, `stepper`, and `progressBar` use a number. `image` and `imageButton` use a picture. A string that ends in `.svg` or `.svgz` is drawn to a bitmap, because the platform decoder does not paint SVG. Any other string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source. A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
 
 A date picker reads a date from its `date` property. A time picker reads a time from its `time` property. The node `value` sets that date or time when the evaluated JSON is already a date or a time.
 

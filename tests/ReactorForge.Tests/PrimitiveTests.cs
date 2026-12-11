@@ -209,6 +209,50 @@ public sealed class PrimitiveTests
     }
 
     [Fact]
+    public async Task Render_draws_an_svg_address()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "reactorforge-icon.svg");
+        await File.WriteAllTextAsync(path, """
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+              <rect width="32" height="32" fill="#f2eded"/>
+            </svg>
+            """);
+        try
+        {
+            Forge.ClearComponents();
+            var document = Forge.Parse($$"""
+                {
+                  "version": "svg-image",
+                  "pages": {
+                    "home": {
+                      "name": "vStack",
+                      "children": [
+                        { "name": "image", "value": { "lit": "{{path}}" } },
+                        { "name": "imageButton", "value": { "lit": "http://localhost:5257/images/play_fill.svg" } }
+                      ]
+                    }
+                  }
+                }
+                """);
+
+            var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+            var children = Nodes(stack);
+            var image = Assert.IsType<StreamImageSource>(Assigned(children[0], Microsoft.Maui.Controls.Image.SourceProperty));
+            var button = Assert.IsType<StreamImageSource>(Assigned(children[1], Microsoft.Maui.Controls.ImageButton.SourceProperty));
+            Assert.NotNull(image.Stream);
+            await using var stream = await image.Stream(CancellationToken.None);
+            var header = new byte[8];
+            Assert.Equal(8, await stream.ReadAsync(header));
+            Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, header);
+            Assert.NotNull(button.Stream);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Render_places_several_grid_children_in_two_columns()
     {
         Forge.ClearComponents();

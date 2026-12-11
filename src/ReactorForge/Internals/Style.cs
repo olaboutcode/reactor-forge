@@ -450,12 +450,7 @@ internal sealed class Style
                     : throw new FormatException($"'{text}' is not a grid length.");
     }
 
-    private static ImageSource ParseImage(string text)
-    {
-        return text.Contains("://", StringComparison.Ordinal)
-            ? ImageSource.FromUri(new Uri(text, UriKind.Absolute))
-            : ImageSource.FromFile(text);
-    }
+    private static ImageSource ParseImage(string text) => Pictures.Load(text);
 
     private static SolidColorBrush ParseBrush(string text) => new(ParseColor(text));
 

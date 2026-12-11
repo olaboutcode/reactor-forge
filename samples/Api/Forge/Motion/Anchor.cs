@@ -8,22 +8,60 @@ internal static class Anchor
 {
     internal const string Id = "anchor";
 
-    internal const string Version = "motion-anchor";
+    internal const string Version = "motion-anchor-2";
 
     internal const string Title = "Anchor";
 
     internal const string Note = "AnchorX 0 and AnchorY 1 keep the bottom-left corner still while Scale runs from 1 to 1.6.";
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/anchor", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionAnchor");
+        routes
+            .MapGet("/motion/anchor", Handle)
+            .WithName("GetMotionAnchor");
 
-    private static ComponentNode Body()
+    private static IResult Handle(HttpRequest request)
     {
+        var origin = $"{request.Scheme}://{request.Host}";
+        return MotionPage.Serve(Version, Title, Note, Body(origin));
+    }
+
+    private static ComponentNode Body(string origin)
+    {
+        var motion = ForgeMotionDsl.Define(motion => motion
+            .AnchorX(0)
+            .AnchorY(1)
+            .Scale(1, 1.6)
+            .WithDuration(MotionViews.Duration));
+        var player = ForgeMotionDsl.Player(Id, motion);
+
+        ComponentNode controlButton(string image)
+            => ForgeDsl.Border(
+                ForgeDsl
+                    .Image(ForgeDsl.Lit(origin + "/images/" + image))
+                    .Aspect("AspectFit")
+                    .HeightRequest(22)
+                    .WidthRequest(22)
+                    .VCenter()
+            )
+            .BackgroundColor(MotionViews.Ink)
+            .StrokeCornerRadius(22)
+            .HeightRequest(44)
+            .WidthRequest(44)
+            .Stroke("#DEDEDE")
+            .StrokeThickness(1);
+
         return ForgeDsl.VStack(
-            MotionViews.Square(MotionViews.Primary).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.AnchorX(0).AnchorY(1).Scale(1, 1.6).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
+            MotionViews.Square(MotionViews.Primary).Motion(player),
+            ForgeDsl.Grid(
+                controlButton("play_fill.svg").GridColumn(0).Forward(Id),
+                controlButton("rewind_fill.svg").GridColumn(1).Reverse(Id)
+            )
+            .ColumnSpacing(16)
+            .Columns("auto,auto")
+            .Rows("*")
+            .HCenter()
+        )
+        .MinimumHeightRequest(400)
         .Spacing(16);
     }
 }
