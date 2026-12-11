@@ -97,9 +97,9 @@ public static class GetForgeEndpoint
                     .Label(ForgeDsl.Lit(caption))
                     .FontSize(12)
                     .TextColor(Ink)
-                    .HorizontalTextAlignment("Center"))
+                    .HorizontalTextAlignment(TextAlignment.Center))
             .Spacing(8)
-            .HorizontalOptions("Center");
+            .HorizontalOptions(LayoutOption.Center);
 
     private static ComponentNode RowOfTiles() =>
         ForgeDsl.HStack(
@@ -155,7 +155,7 @@ public static class GetForgeEndpoint
                     .Label("title")
                     .TextColor(Ink)
                     .FontSize(16)
-                    .VerticalOptions("Center"))
+                    .VerticalOptions(LayoutOption.Center))
             .Spacing(12)
             .Padding(16)
             .BackgroundColor(Paper);
@@ -269,10 +269,10 @@ public static class GetForgeEndpoint
                     Tile(Magenta, "Two"),
                     Tile(Tertiary, "Three"),
                     Tile(PrimaryDark, "Four"))
-                .Direction("Row")
-                .Wrap("Wrap")
-                .JustifyContent("SpaceBetween")
-                .AlignItems("Center")
+                .Direction(FlexDirection.Row)
+                .Wrap(FlexWrap.Wrap)
+                .JustifyContent(FlexJustify.SpaceBetween)
+                .AlignItems(FlexAlignItems.Center)
                 .Padding(24)
                 .BackgroundColor(Paper)
                 .VStart(),
@@ -378,7 +378,7 @@ public static class GetForgeEndpoint
         {
             "image" => ForgeDsl
                 .Image(ForgeDsl.Lit(origin + "/images/gallery_flower.jpg"))
-                .Aspect("AspectFit")
+                .Aspect(Aspect.AspectFit)
                 .HeightRequest(160)
                 .WidthRequest(160)
                 .Margin(24)
@@ -386,7 +386,7 @@ public static class GetForgeEndpoint
                 .VStart(),
             _ => ForgeDsl
                 .ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg"))
-                .Aspect("AspectFit")
+                .Aspect(Aspect.AspectFit)
                 .HeightRequest(88)
                 .WidthRequest(88)
                 .Margin(24)

@@ -1013,7 +1013,7 @@ public sealed class ForgeTests
                     "textColor": "#FFFFFF",
                     "fontSize": 22,
                     "padding": { "left": 16, "top": 8, "right": 16, "bottom": 8 },
-                    "fontAttributes": "Bold",
+                    "fontAttributes": "Bold, Italic",
                     "horizontalOptions": "Center"
                   }
                 }
@@ -1028,7 +1028,7 @@ public sealed class ForgeTests
         Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(label, Microsoft.Maui.Controls.Label.TextColorProperty));
         Assert.Equal(22d, Assigned(label, Microsoft.Maui.Controls.Label.FontSizeProperty));
         Assert.Equal(new Microsoft.Maui.Thickness(16, 8, 16, 8), Assigned(label, Microsoft.Maui.Controls.Label.PaddingProperty));
-        Assert.Equal(FontAttributes.Bold, Assigned(label, Microsoft.Maui.Controls.Label.FontAttributesProperty));
+        Assert.Equal(Microsoft.Maui.Controls.FontAttributes.Bold | Microsoft.Maui.Controls.FontAttributes.Italic, Assigned(label, Microsoft.Maui.Controls.Label.FontAttributesProperty));
         Assert.Equal(LayoutOptions.Center, Assigned(label, View.HorizontalOptionsProperty));
         Assert.False(label.HasPropertySet(VisualElement.OpacityProperty));
     }

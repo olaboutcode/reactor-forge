@@ -8,7 +8,7 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 
 - `src/ReactorForge.DSL` is the packable server DSL. Namespace `ReactorForge.DSL`. Assembly and package id `Reactor.Forge.DSL`. It does not reference MAUI or MauiReactor. `InternalsVisibleTo` includes `Reactor.Forge` and `ReactorForge.Tests`.
 - `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. `InternalsVisibleTo` is `ReactorForge.Tests`.
-- `src/ReactorForge.Generators` emits property ids and setters when the client compiles. It is not a package and it is not in the solution.
+- `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs` and `PropertyEnums.cs` against that walk. Pass `update` as the generator's last argument to rewrite both files. It is not a package and it is not in the solution.
 - `samples/Api` is the local ASP.NET host. It references the DSL. It is not a package and it has no test project.
 - `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It is not a warning gate.
 - `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.

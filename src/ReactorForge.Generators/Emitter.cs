@@ -189,21 +189,67 @@ internal static class Emitter
         builder.AppendLine();
         foreach (var set in model.Enums)
         {
-            builder.Append("    private static int ").Append(set.Method).AppendLine("(string text)");
-            builder.AppendLine("    {");
-            foreach (var name in set.Names)
-            {
-                builder.Append("        if (text.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
-                builder.AppendLine("        {");
-                builder.Append("            return (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
-                builder.AppendLine("        }");
-                builder.AppendLine();
-            }
+            EmitParse(builder, set);
+        }
+    }
 
-            builder.Append("        throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
-            builder.AppendLine("    }");
+    private static void EmitParse(StringBuilder builder, Catalog.EnumSet set)
+    {
+        builder.Append("    private static int ").Append(set.Method).AppendLine("(string text)");
+        builder.AppendLine("    {");
+        if (set.Flags)
+        {
+            EmitFlags(builder, set);
+        }
+        else
+        {
+            EmitName(builder, set);
+        }
+
+        builder.AppendLine("    }");
+        builder.AppendLine();
+    }
+
+    private static void EmitFlags(StringBuilder builder, Catalog.EnumSet set)
+    {
+        builder.AppendLine("        var parsed = 0;");
+        builder.AppendLine("        var any = false;");
+        builder.AppendLine("        foreach (var part in text.Split(',', global::System.StringSplitOptions.TrimEntries | global::System.StringSplitOptions.RemoveEmptyEntries))");
+        builder.AppendLine("        {");
+        foreach (var name in set.Names)
+        {
+            builder.Append("            if (part.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
+            builder.AppendLine("            {");
+            builder.Append("                parsed |= (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
+            builder.AppendLine("                any = true;");
+            builder.AppendLine("                continue;");
+            builder.AppendLine("            }");
             builder.AppendLine();
         }
+
+        builder.Append("            throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        if (!any)");
+        builder.AppendLine("        {");
+        builder.Append("            throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        return parsed;");
+    }
+
+    private static void EmitName(StringBuilder builder, Catalog.EnumSet set)
+    {
+        foreach (var name in set.Names)
+        {
+            builder.Append("        if (text.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
+            builder.AppendLine("        {");
+            builder.Append("            return (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
+            builder.AppendLine("        }");
+            builder.AppendLine();
+        }
+
+        builder.Append("        throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
     }
 
     private static void Named(StringBuilder builder, string method, string type, string label, List<Catalog.Named> members)
@@ -244,6 +290,17 @@ internal static class Emitter
             "Keyboard" => "ReadKeyboard",
             "Image" => "ReadImage",
             "Brush" => "ReadBrush",
+            "Rect" => "ReadRect",
+            "Shadow" => "ReadShadow",
+            "Edges" => "ReadEdges",
+            "Dashes" => "ReadDashes",
+            "Shape" => "ReadShape",
+            "Geometry" => "ReadGeometry",
+            "Formatted" => "ReadFormatted",
+            "Content" => "ReadContent",
+            "ItemsLayout" => "ReadItemsLayout",
+            "Source" => "ReadSource",
+            "Item" => "ReadItem",
             _ => throw new InvalidOperationException($"Unknown property kind '{kind}'."),
         };
     }

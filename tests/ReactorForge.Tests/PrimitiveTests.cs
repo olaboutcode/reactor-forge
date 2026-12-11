@@ -362,6 +362,275 @@ public sealed class PrimitiveTests
         Assert.Equal(Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional, Assigned(children[1], Microsoft.Maui.Controls.AbsoluteLayout.LayoutFlagsProperty));
     }
 
+    [Fact]
+    public void Render_places_an_absolute_child_and_builds_its_shadow()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "absolute-shadow",
+              "pages": {
+                "home": {
+                  "name": "absoluteLayout",
+                  "children": [
+                    {
+                      "name": "boxView",
+                      "properties": {
+                        "absoluteLayoutBounds": { "x": 12, "y": 16, "width": 180, "height": 100 },
+                        "shadow": {
+                          "brush": "#000000",
+                          "radius": 12,
+                          "opacity": 0.16,
+                          "offset": { "x": 0, "y": 6 }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var layout = Assert.IsType<MauiReactor.AbsoluteLayout>(Forge.Render(document, "home", Data("{}")));
+        var box = Assert.IsType<MauiReactor.BoxView>(Nodes(layout)[0]);
+        Assert.Equal(new Rect(12, 16, 180, 100), Assigned(box, Microsoft.Maui.Controls.AbsoluteLayout.LayoutBoundsProperty));
+        var shadow = Assert.IsType<MauiReactor.Shadow>(((MauiReactor.IVisualElement)box).Shadow);
+        Assert.Equal(Color.FromArgb("#000000"), Assert.IsType<SolidColorBrush>(Assigned(shadow, Microsoft.Maui.Controls.Shadow.BrushProperty)).Color);
+        Assert.Equal(12f, Assigned(shadow, Microsoft.Maui.Controls.Shadow.RadiusProperty));
+        Assert.Equal(0.16f, Assigned(shadow, Microsoft.Maui.Controls.Shadow.OpacityProperty));
+        Assert.Equal(new Point(0, 6), Assigned(shadow, Microsoft.Maui.Controls.Shadow.OffsetProperty));
+    }
+
+    [Fact]
+    public void Render_builds_column_and_row_collections()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-tracks",
+              "pages": {
+                "home": {
+                  "name": "grid",
+                  "properties": { "columns": "*,Auto,100", "rows": "Auto,*" }
+                }
+              }
+            }
+            """);
+
+        var grid = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal("*,Auto,100", ((MauiReactor.IGrid)grid).ColumnDefinitions);
+        Assert.Equal("Auto,*", ((MauiReactor.IGrid)grid).RowDefinitions);
+    }
+
+    [Fact]
+    public void Render_sets_a_round_stroke_and_a_dash_list()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "border-stroke",
+              "pages": {
+                "home": {
+                  "name": "border",
+                  "properties": {
+                    "strokeShape": { "type": "RoundRectangle", "cornerRadius": 8 },
+                    "strokeDashArray": "4,2"
+                  }
+                }
+              }
+            }
+            """);
+
+        var border = Assert.IsType<MauiReactor.Border>(Forge.Render(document, "home", Data("{}")));
+        var shape = Assert.IsType<MauiReactor.Shapes.RoundRectangle>(((MauiReactor.IBorder)border).StrokeShape);
+        Assert.Equal(new CornerRadius(8), Assigned(shape, Microsoft.Maui.Controls.Shapes.RoundRectangle.CornerRadiusProperty));
+        var dashes = Assert.IsType<DoubleCollection>(Assigned(border, Microsoft.Maui.Controls.Border.StrokeDashArrayProperty));
+        Assert.Equal([4d, 2d], dashes);
+    }
+
+    [Fact]
+    public void Render_clips_a_visual_to_a_rectangle()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "clip",
+              "pages": {
+                "home": {
+                  "name": "boxView",
+                  "properties": {
+                    "clip": { "type": "Rectangle", "x": 1, "y": 2, "width": 40, "height": 20 }
+                  }
+                }
+              }
+            }
+            """);
+
+        var box = Assert.IsType<MauiReactor.BoxView>(Forge.Render(document, "home", Data("{}")));
+        var clip = Assert.IsType<MauiReactor.Shapes.RectangleGeometry>(((MauiReactor.IVisualElement)box).Clip);
+        Assert.Equal(new Rect(1, 2, 40, 20), Assigned(clip, Microsoft.Maui.Controls.Shapes.RectangleGeometry.RectProperty));
+    }
+
+    [Fact]
+    public void Render_builds_formatted_text()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "formatted",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "properties": {
+                    "formattedText": {
+                      "lead": { "text": "Hello ", "textColor": "#111111" },
+                      "name": { "text": "Ada", "fontAttributes": "Bold", "fontSize": 18 }
+                    }
+                  }
+                }
+              }
+            }
+            """);
+
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("{}")));
+        var formatted = Assert.IsType<Microsoft.Maui.Controls.FormattedString>(Assigned(label, Microsoft.Maui.Controls.Label.FormattedTextProperty));
+        Assert.Equal("Hello ", formatted.Spans[0].Text);
+        Assert.Equal(Color.FromArgb("#111111"), formatted.Spans[0].TextColor);
+        Assert.Equal("Ada", formatted.Spans[1].Text);
+        Assert.Equal(Microsoft.Maui.Controls.FontAttributes.Bold, formatted.Spans[1].FontAttributes);
+        Assert.Equal(18, formatted.Spans[1].FontSize);
+    }
+
+    [Fact]
+    public void Render_sets_button_content_layout()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "content-layout",
+              "pages": {
+                "home": {
+                  "name": "button",
+                  "properties": { "contentLayout": { "position": "Top", "spacing": 8 } }
+                }
+              }
+            }
+            """);
+
+        var button = Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("{}")));
+        var layout = (Microsoft.Maui.Controls.Button.ButtonContentLayout)Assigned(button, Microsoft.Maui.Controls.Button.ContentLayoutProperty)!;
+        Assert.Equal(Microsoft.Maui.Controls.Button.ButtonContentLayout.ImagePosition.Top, layout.Position);
+        Assert.Equal(8, layout.Spacing);
+    }
+
+    [Fact]
+    public void Render_sets_a_grid_items_layout()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "items-layout",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "properties": {
+                    "itemsLayout": { "orientation": "Vertical", "span": 2, "verticalItemSpacing": 6 }
+                  }
+                }
+              }
+            }
+            """);
+
+        var view = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Data("{}")));
+        var layout = Assert.IsType<MauiReactor.VerticalGridItemsLayout>(((MauiReactor.IStructuredItemsView)view).ItemsLayout);
+        Assert.Equal(2, Assigned(layout, Microsoft.Maui.Controls.GridItemsLayout.SpanProperty));
+        Assert.Equal(6d, Assigned(layout, Microsoft.Maui.Controls.GridItemsLayout.VerticalItemSpacingProperty));
+    }
+
+    [Fact]
+    public void Render_sets_picker_items_and_a_radio_value()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "choices",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "picker", "properties": { "itemsSource": "Red,Green" } },
+                    { "name": "radioButton", "properties": { "value": "red" } },
+                    { "name": "indicatorView", "properties": { "itemsSource": { "path": "dots" } } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "dots": ["One", "Two"] }""")));
+        var children = Nodes(stack);
+        Assert.Equal(["Red", "Green"], ((MauiReactor.IPicker)children[0]).ItemsSource);
+        Assert.Equal("red", Assigned(children[1], Microsoft.Maui.Controls.RadioButton.ValueProperty));
+        var dots = ((MauiReactor.IIndicatorView)children[2]).ItemsSource;
+        Assert.Equal<object?>(["One", "Two"], dots!.Value!.Cast<object?>());
+    }
+
+    [Fact]
+    public void Render_sets_selection_and_the_current_item()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "selection",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    {
+                      "name": "collectionView",
+                      "properties": { "selectedItem": "Ada", "selectedItems": "Ada,Grace" }
+                    },
+                    { "name": "carouselView", "properties": { "currentItem": 2 } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(stack);
+        Assert.Equal("Ada", Assigned(children[0], Microsoft.Maui.Controls.SelectableItemsView.SelectedItemProperty));
+        var selected = Assert.IsAssignableFrom<System.Collections.IEnumerable>(((MauiReactor.ISelectableItemsView)children[0]).SelectedItems);
+        Assert.Equal<object?>(["Ada", "Grace"], selected.Cast<object?>());
+        Assert.Equal(2d, Assigned(children[1], Microsoft.Maui.Controls.CarouselView.CurrentItemProperty));
+    }
+
+    [Fact]
+    public void Render_applies_safe_area_edges()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "safe-area",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "properties": {
+                    "safeAreaEdges": { "left": "None", "top": "Container", "right": "SoftInput, Container", "bottom": "All" }
+                  }
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var edges = Assert.IsType<Microsoft.Maui.SafeAreaEdges>(Assigned(stack, Microsoft.Maui.Controls.Layout.SafeAreaEdgesProperty));
+        Assert.Equal(Microsoft.Maui.SafeAreaRegions.None, edges.Left);
+        Assert.Equal(Microsoft.Maui.SafeAreaRegions.Container, edges.Top);
+        Assert.Equal(Microsoft.Maui.SafeAreaRegions.SoftInput | Microsoft.Maui.SafeAreaRegions.Container, edges.Right);
+        Assert.Equal(Microsoft.Maui.SafeAreaRegions.All, edges.Bottom);
+    }
+
     [Theory]
     [InlineData("vScrollView", Microsoft.Maui.ScrollOrientation.Vertical)]
     [InlineData("hScrollView", Microsoft.Maui.ScrollOrientation.Horizontal)]

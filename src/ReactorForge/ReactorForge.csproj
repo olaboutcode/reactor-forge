@@ -64,6 +64,8 @@
     <PropertyGroup>
       <_PropertyRefsPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'property-refs.txt'))</_PropertyRefsPath>
       <PropertyTablesPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'PropertyTables.g.cs'))</PropertyTablesPath>
+      <_DslPropertiesSource Condition="'$(TargetFramework)' == 'net11.0'">$(MSBuildThisFileDirectory)..\ReactorForge.DSL\ForgeDsl.Properties.cs</_DslPropertiesSource>
+      <_DslPropertiesArgs Condition="'$(_DslPropertiesSource)' != ''"> &quot;$(_DslPropertiesSource)&quot; check</_DslPropertiesArgs>
     </PropertyGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <ItemGroup>
@@ -71,7 +73,7 @@
     </ItemGroup>
     <Error Condition="'@(_MauiReactorDll)' == ''" Text="Reactor.Forge could not find MauiReactor.dll." />
     <WriteLinesToFile File="$(_PropertyRefsPath)" Lines="@(ReferencePath)" Overwrite="true" />
-    <Exec Command="dotnet exec &quot;$(PropertyGeneratorDll)&quot; &quot;@(_MauiReactorDll)&quot; &quot;$(PropertyTablesPath)&quot; &quot;$(_PropertyRefsPath)&quot;" />
+    <Exec Command="dotnet exec &quot;$(PropertyGeneratorDll)&quot; &quot;@(_MauiReactorDll)&quot; &quot;$(PropertyTablesPath)&quot; &quot;$(_PropertyRefsPath)&quot;$(_DslPropertiesArgs)" />
   </Target>
 
   <Target Name="AddPropertyTables" BeforeTargets="CoreCompile" DependsOnTargets="GeneratePropertyTables">

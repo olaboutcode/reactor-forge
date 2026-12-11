@@ -48,9 +48,10 @@ internal static class Catalog
         var reactor = context.LoadFromAssemblyPath(mauiReactor);
         var methods = new Dictionary<string, Dictionary<string, Chosen>>(StringComparer.Ordinal);
         var unsupported = new Dictionary<string, int>(StringComparer.Ordinal);
-        Collect(reactor, methods, unsupported);
+        var members = new Dictionary<string, DslMember>(StringComparer.Ordinal);
+        Collect(reactor, methods, unsupported, members);
         var described = Describe(Groups(reactor), methods);
-        var model = Assemble(context, described, unsupported);
+        var model = Assemble(context, described, unsupported, members);
         Require(model);
         return model;
     }
@@ -147,22 +148,40 @@ internal static class Catalog
         return 0;
     }
 
-    private static Model Assemble(MetadataLoadContext context, Described described, Dictionary<string, int> unsupported)
+    private static Model Assemble(
+        MetadataLoadContext context,
+        Described described,
+        Dictionary<string, int> unsupported,
+        Dictionary<string, DslMember> members)
     {
         var graphics = context.LoadFromAssemblyName(new AssemblyName("Microsoft.Maui.Graphics"));
         var colors = graphics.GetType("Microsoft.Maui.Graphics.Colors")
             ?? throw new InvalidOperationException("Microsoft.Maui.Graphics.Colors is missing.");
         var colorType = graphics.GetType("Microsoft.Maui.Graphics.Color")
             ?? throw new InvalidOperationException("Microsoft.Maui.Graphics.Color is missing.");
+        List<Named> layouts = described.LayoutClr is null || described.LayoutType is null
+            ? []
+            : Names(described.LayoutClr, null, described.LayoutType);
+        List<Named> keyboards = described.KeyboardClr is null || described.KeyboardType is null
+            ? []
+            : Names(described.KeyboardClr, null, described.KeyboardType);
+        List<DslMember> kept =
+        [
+            .. members.Values
+                .Where(static item => !Navigation(item) && !Browser(item) && !HostChrome(item))
+                .OrderBy(static item => item.Method, StringComparer.Ordinal),
+        ];
         return new Model(
             described.Tables,
             described.Enums,
             Names(colors, colorType, Global(colors)),
-            described.LayoutClr is null || described.LayoutType is null ? [] : Names(described.LayoutClr, null, described.LayoutType),
-            described.KeyboardClr is null || described.KeyboardType is null ? [] : Names(described.KeyboardClr, null, described.KeyboardType),
+            layouts,
+            keyboards,
             described.LayoutType ?? "global::Microsoft.Maui.Controls.LayoutOptions",
             described.KeyboardType ?? "global::Microsoft.Maui.Keyboard",
-            Noted(unsupported));
+            Noted(unsupported),
+            kept,
+            DescribeDslEnums(kept, layouts, keyboards));
     }
 
     private static List<string> Noted(Dictionary<string, int> unsupported)
@@ -188,7 +207,8 @@ internal static class Catalog
     private static void Collect(
         Assembly reactor,
         Dictionary<string, Dictionary<string, Chosen>> tables,
-        Dictionary<string, int> unsupported)
+        Dictionary<string, int> unsupported,
+        Dictionary<string, DslMember> members)
     {
         Type[] types;
         try
@@ -210,7 +230,7 @@ internal static class Catalog
 
             foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
             {
-                Consider(method, tables, unsupported);
+                Consider(method, tables, unsupported, members);
             }
         }
     }
@@ -218,7 +238,8 @@ internal static class Catalog
     private static void Consider(
         MethodInfo method,
         Dictionary<string, Dictionary<string, Chosen>> tables,
-        Dictionary<string, int> unsupported)
+        Dictionary<string, int> unsupported,
+        Dictionary<string, DslMember> members)
     {
         if (method.Name.Length == 0 || method.Name[0] == '<' || Obsolete(method) || !method.IsGenericMethodDefinition)
         {
@@ -255,11 +276,27 @@ internal static class Catalog
             return;
         }
 
-        if (required.Count != 1 || Classify(required[0].ParameterType, unsupported) is not { } kind)
+        if (required.Count != 1)
         {
             return;
         }
 
+        // Object and list parameters stay unclassified except the setters in Special.
+        var kind = Special(method.Name, face.Name, required[0].ParameterType) ?? Classify(required[0].ParameterType, unsupported);
+        if (kind is not null)
+        {
+            Store(method, face, kind, tables, members);
+        }
+    }
+
+    private static void Store(
+        MethodInfo method,
+        Type face,
+        Kind kind,
+        Dictionary<string, Dictionary<string, Chosen>> tables,
+        Dictionary<string, DslMember> members)
+    {
+        NoteMember(members, Camel(method.Name), method.Name, kind, face.Name);
         if (!tables.TryGetValue(face.FullName!, out var properties))
         {
             properties = [with(StringComparer.Ordinal)];
@@ -325,6 +362,9 @@ internal static class Catalog
             "Microsoft.Maui.Controls.Keyboard" => new Kind("Keyboard", 70, underlying),
             "Microsoft.Maui.Controls.ImageSource" => new Kind("Image", 70, underlying),
             "Microsoft.Maui.Controls.Brush" => new Kind("Brush", 75, underlying),
+            "Microsoft.Maui.Graphics.Rect" => new Kind("Rect", 90, underlying),
+            "MauiReactor.IShadow" => new Kind("Shadow", 90, underlying),
+            "Microsoft.Maui.SafeAreaEdges" => new Kind("Edges", 90, underlying),
             _ when underlying.Name is "Brush" or "IBrush" => new Kind("Brush", 75, underlying),
             _ => (Kind?)null,
         };
@@ -408,7 +448,9 @@ internal static class Catalog
 
         var token = (ushort)(enums.Count + 1);
         var names = Names(type, type, Global(type)).ConvertAll(item => item.Member);
-        enums.Add(type.FullName!, new EnumSet(token, Global(type), ParseMethod(type.FullName!), type.Name, names));
+        var flags = type.GetCustomAttributesData().Any(attribute =>
+            string.Equals(attribute.AttributeType.Name, "FlagsAttribute", StringComparison.Ordinal));
+        enums.Add(type.FullName!, new EnumSet(token, Global(type), ParseMethod(type.FullName!), type.Name, names, flags));
         return token;
     }
 
@@ -576,11 +618,17 @@ internal static class Catalog
         List<Named> keyboards,
         string layoutType,
         string keyboardType,
-        List<string> unsupported)
+        List<string> unsupported,
+        List<DslMember> members,
+        List<DslEnum> dslEnums)
     {
         public List<Table> Tables { get; } = tables;
 
+        public List<DslMember> Members { get; } = members;
+
         public List<EnumSet> Enums { get; } = enums;
+
+        public List<DslEnum> DslEnums { get; } = dslEnums;
 
         public List<Named> Colors { get; } = colors;
 
@@ -618,7 +666,16 @@ internal static class Catalog
         string Constraint,
         string ValueType);
 
-    internal sealed record EnumSet(ushort Token, string Type, string Method, string ShortName, List<string> Names);
+    internal sealed record EnumSet(ushort Token, string Type, string Method, string ShortName, List<string> Names, bool Flags);
+
+    internal sealed record DslEnum(string Name, string FullName, bool Flags, List<DslEnumField> Fields);
+
+    internal sealed class DslEnumField(string name, long value)
+    {
+        public string Name { get; } = name;
+
+        public long Value { get; } = value;
+    }
 
     internal readonly record struct Named(string Type, string Member);
 
@@ -635,6 +692,318 @@ internal static class Catalog
         public List<string> Names { get; } = [];
     }
 
+    private static void NoteMember(Dictionary<string, DslMember> members, string key, string method, Kind kind, string face)
+    {
+        var shape = Shape(kind.Name);
+        if (!members.TryGetValue(key, out var current))
+        {
+            current = new DslMember(method, key, shape);
+            members.Add(key, current);
+        }
+        else if (!string.Equals(current.Method, method, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"'{key}' is both {current.Method} and {method}.");
+        }
+        else
+        {
+            current.Literals |= shape;
+        }
+
+        current.Note(kind);
+        current.Faces.Add(face);
+    }
+
+    private static List<DslEnum> DescribeDslEnums(List<DslMember> members, List<Named> layouts, List<Named> keyboards)
+    {
+        var enums = new Dictionary<string, DslEnum>(StringComparer.Ordinal);
+        foreach (var member in members)
+        {
+            if (member.FreeText || member.ClosedName is null)
+            {
+                continue;
+            }
+
+            foreach (var type in member.ClosedTypes)
+            {
+                AddReflected(enums, type.Name, type);
+            }
+
+            if (member.ClosedName is "LayoutOption")
+            {
+                AddNamed(enums, "LayoutOption", layouts);
+            }
+            else if (member.ClosedName is "Keyboard")
+            {
+                AddNamed(enums, "Keyboard", keyboards);
+            }
+        }
+
+        return [.. enums.Values.OrderBy(static item => item.Name, StringComparer.Ordinal)];
+    }
+
+    private static void AddReflected(Dictionary<string, DslEnum> enums, string name, Type type)
+    {
+        if (enums.TryGetValue(name, out var existing))
+        {
+            if (!string.Equals(existing.FullName, type.FullName, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"'{name}' is both {existing.FullName} and {type.FullName}.");
+            }
+
+            return;
+        }
+
+        var flags = type.GetCustomAttributesData().Any(attribute =>
+            string.Equals(attribute.AttributeType.Name, "FlagsAttribute", StringComparison.Ordinal));
+        var fields = new List<DslEnumField>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        const BindingFlags binding = BindingFlags.Public | BindingFlags.Static;
+        foreach (var field in type.GetFields(binding))
+        {
+            if (!field.IsLiteral || field.FieldType != type || Obsolete(field) || !Ident(field.Name))
+            {
+                continue;
+            }
+
+            if (!seen.Add(field.Name))
+            {
+                throw new InvalidOperationException($"'{type.FullName}' repeats '{field.Name}'.");
+            }
+
+            var raw = field.GetRawConstantValue()
+                ?? throw new InvalidOperationException($"'{type.FullName}.{field.Name}' has no value.");
+            fields.Add(new DslEnumField(field.Name, Convert.ToInt64(raw, System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        if (fields.Count == 0)
+        {
+            throw new InvalidOperationException($"'{type.FullName}' has no values.");
+        }
+
+        fields.Sort(static (left, right) => string.CompareOrdinal(left.Name, right.Name));
+        enums.Add(name, new DslEnum(name, type.FullName ?? name, flags, fields));
+    }
+
+    private static void AddNamed(Dictionary<string, DslEnum> enums, string name, List<Named> members)
+    {
+        if (enums.ContainsKey(name))
+        {
+            return;
+        }
+
+        if (members.Count == 0)
+        {
+            throw new InvalidOperationException($"'{name}' has no values.");
+        }
+
+        var fields = new List<DslEnumField>(members.Count);
+        for (var index = 0; index < members.Count; index++)
+        {
+            fields.Add(new DslEnumField(members[index].Member, index));
+        }
+
+        enums.Add(name, new DslEnum(name, name, false, fields));
+    }
+
+    // The app owns the shell, the flyout, the navigation page, and the back stack.
+    // A setter that exists only on those faces is not a document property.
+    private static bool Navigation(DslMember member)
+    {
+        if (NavigationMethod(member.Method))
+        {
+            return true;
+        }
+
+        foreach (var face in member.Faces)
+        {
+            if (!NavigationFace(face))
+            {
+                return false;
+            }
+        }
+
+        return member.Faces.Count > 0;
+    }
+
+    private static bool NavigationFace(string name)
+    {
+        return name.Contains("Shell", StringComparison.Ordinal)
+            || name.Contains("Flyout", StringComparison.Ordinal)
+            || name.Contains("Toolbar", StringComparison.Ordinal)
+            || name is "INavigationPage" or "ITabbedPage" or "ISearchHandler";
+    }
+
+    // The app owns the page, the window, and the title bar.
+    private static bool HostChrome(DslMember member)
+    {
+        if (member.Method is "BackgroundImageSource" or "HideSoftInputOnTapped" or "IconImageSource")
+        {
+            return true;
+        }
+
+        foreach (var face in member.Faces)
+        {
+            if (face is not ("IPage" or "IContentPage" or "IWindow" or "ITitleBar"))
+            {
+                return false;
+            }
+        }
+
+        return member.Faces.Count > 0;
+    }
+
+    // WebView and HybridWebView are not catalog primitives. The app owns the browser.
+    private static bool Browser(DslMember member)
+    {
+        foreach (var face in member.Faces)
+        {
+            if (!face.Contains("WebView", StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return member.Faces.Count > 0;
+    }
+
+    private static bool NavigationMethod(string method)
+    {
+        return method is "BackButtonIcon"
+            or "BackButtonIsEnabled"
+            or "BackButtonIsVisible"
+            or "BackButtonText"
+            or "HasNavigationBar"
+            or "WindowTitle";
+    }
+
+    private static DslLiteral Shape(string kind)
+    {
+        return kind switch
+        {
+            "Bool" => DslLiteral.Flag,
+            "Double" or "Float" or "Int" or "Radius" => DslLiteral.Number,
+            "Thickness" => DslLiteral.Thickness,
+            "Text" or "Enum" or "Color" or "Layout" or "Keyboard" or "Date" or "Time" or "Image" or "Brush" or "GridLength" or "Edges" or "Dashes" or "Source" => DslLiteral.Text,
+            "Item" => DslLiteral.Text | DslLiteral.Number,
+            "Rect" => DslLiteral.Rect,
+            "Shadow" or "Shape" or "Geometry" or "Formatted" or "Content" or "ItemsLayout" or "Swipe" => DslLiteral.Object,
+            _ => throw new InvalidOperationException($"No DSL literal for {kind}."),
+        };
+    }
+
+    internal sealed class DslMember(string method, string key, DslLiteral literals)
+    {
+        public string Method { get; } = method;
+
+        public string Key { get; } = key;
+
+        public DslLiteral Literals { get; set; } = literals;
+
+        public HashSet<string> Faces { get; } = [with(StringComparer.Ordinal)];
+
+        public string? ClosedName { get; private set; }
+
+        public List<Type> ClosedTypes { get; } = [];
+
+        public bool FreeText { get; private set; }
+
+        internal void Note(Kind kind)
+        {
+            switch (kind.Name)
+            {
+                case "Enum":
+                    AssignEnum(kind.Type);
+                    break;
+                case "Layout":
+                    AssignNamed("LayoutOption");
+                    break;
+                case "Keyboard":
+                    AssignNamed("Keyboard");
+                    break;
+                case "Edges" when string.Equals(Method, "SafeAreaEdges", StringComparison.Ordinal):
+                    AssignNamed("SafeArea");
+                    break;
+                case "Text" or "Color" or "Date" or "Time" or "Image" or "Brush" or "GridLength" or "Dashes" or "Source" or "Item":
+                    FreeText = true;
+                    break;
+            }
+        }
+
+        private void AssignEnum(Type type)
+        {
+            if (ClosedTypes.Contains(type))
+            {
+                return;
+            }
+
+            if (ClosedName is not null && ClosedTypes.Count == 0)
+            {
+                throw new InvalidOperationException($"'{Method}' is both {ClosedName} and {type.Name}.");
+            }
+
+            ClosedTypes.Add(type);
+            ClosedName = ClosedTypes.Count == 1 ? type.Name : Method;
+        }
+
+        private void AssignNamed(string name)
+        {
+            if (ClosedTypes.Count > 0)
+            {
+                throw new InvalidOperationException($"'{Method}' is both {ClosedName} and {name}.");
+            }
+
+            if (ClosedName is not null && !string.Equals(ClosedName, name, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"'{Method}' is both {ClosedName} and {name}.");
+            }
+
+            ClosedName = name;
+        }
+    }
+
+    [Flags]
+    internal enum DslLiteral
+    {
+        None = 0,
+        Text = 1,
+        Number = 2,
+        Flag = 4,
+        Thickness = 8,
+        Rect = 16,
+        Object = 32,
+    }
+
+    private static Kind? Special(string method, string face, Type type)
+    {
+        if (type.IsByRef || type.IsPointer || type.IsGenericParameter)
+        {
+            return null;
+        }
+
+        var name = Unwrap(type).FullName;
+        return name is null ? null : method switch
+        {
+            "StrokeShape" when name is "MauiReactor.Shapes.IShape" => new Kind("Shape", 90, type),
+            "StrokeDashArray" when name is "Microsoft.Maui.Controls.DoubleCollection" => new Kind("Dashes", 90, type),
+            "Clip" when name is "MauiReactor.Shapes.IGeometry" => new Kind("Geometry", 90, type),
+            "FormattedText" when name is "Microsoft.Maui.Controls.FormattedString" => new Kind("Formatted", 90, type),
+            "ContentLayout" when name is "Microsoft.Maui.Controls.Button+ButtonContentLayout" => new Kind("Content", 90, type),
+            "ItemsLayout" when name is "MauiReactor.IItemsLayout" => new Kind("ItemsLayout", 90, type),
+            "ItemsSource" when face is "IPicker" && name.StartsWith("System.Collections.Generic.IReadOnlyList`1", StringComparison.Ordinal) => new Kind("Source", 90, type),
+            "ItemsSource" when face is "IIndicatorView" && name is "System.Collections.IEnumerable" => new Kind("Source", 90, type),
+            "SelectedItem" when face is "ISelectableItemsView" && name is "System.Object" => new Kind("Item", 90, type),
+            "SelectedItems" when face is "ISelectableItemsView" && ItemList(name) => new Kind("Source", 90, type),
+            "CurrentItem" when face is "ICarouselView" && name is "System.Object" => new Kind("Item", 90, type),
+            "Value" when face is "IRadioButton" && name is "System.Object" => new Kind("Item", 90, type),
+            "LeftItems" or "RightItems" or "TopItems" or "BottomItems" when name is "MauiReactor.SwipeItems" => new Kind("Swipe", 90, type),
+            _ => null,
+        };
+    }
+
+    private static bool ItemList(string name) =>
+        name.StartsWith("System.Collections.Generic.IList`1", StringComparison.Ordinal)
+        && name.Contains("System.Object", StringComparison.Ordinal);
+
     private sealed record Chosen(
         string Camel,
         string Method,
@@ -644,5 +1013,5 @@ internal static class Catalog
         int Score,
         Type ValueType);
 
-    private sealed record Kind(string Name, int Score, Type Type);
+    internal sealed record Kind(string Name, int Score, Type Type);
 }

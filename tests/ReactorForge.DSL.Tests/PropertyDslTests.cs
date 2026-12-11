@@ -1,0 +1,166 @@
+namespace ReactorForge.DSL.Tests;
+
+public sealed class PropertyDslTests
+{
+    [Fact]
+    public void Slider_value_is_the_number_property()
+    {
+        var slider = ForgeDsl.Slider("volume").Value(0.4);
+
+        Assert.True(slider.Value is Path { Key: "volume" });
+        Assert.True(slider.Properties?["value"] is Literal literal && literal is Number { Value: 0.4 });
+    }
+
+    [Fact]
+    public void Class_auto_size_and_on_color_store_text()
+    {
+        var editor = ForgeDsl.Editor("body").Class("title").AutoSize(EditorAutoSizeOption.TextChanges);
+        var toggle = ForgeDsl.Switch("ready").OnColor("#512BD4");
+
+        Assert.True(editor.Properties?["class"] is Literal className && className is Text { Value: "title" });
+        Assert.True(editor.Properties?["autoSize"] is Literal size && size is Text { Value: "TextChanges" });
+        Assert.True(toggle.Properties?["onColor"] is Literal color && color is Text { Value: "#512BD4" });
+    }
+
+    [Fact]
+    public void Theme_key_stores_its_key()
+    {
+        var label = ForgeDsl.Label("title").ThemeKey("card");
+
+        Assert.True(label.Properties?["themeKey"] is Literal literal && literal is Text { Value: "card" });
+    }
+
+    [Fact]
+    public void Margin_overloads_write_thickness()
+    {
+        var uniform = ForgeDsl.Label("title").Margin(4);
+        var axes = ForgeDsl.Label("title").Margin(4, 8);
+        var sides = ForgeDsl.Label("title").Margin(1, 2, 3, 4);
+
+        Assert.True(uniform.Properties?["margin"] is Thickness { Left: 4, Top: 4, Right: 4, Bottom: 4 });
+        Assert.True(axes.Properties?["margin"] is Thickness { Left: 4, Top: 8, Right: 4, Bottom: 8 });
+        Assert.True(sides.Properties?["margin"] is Thickness { Left: 1, Top: 2, Right: 3, Bottom: 4 });
+    }
+
+    [Fact]
+    public void Center_writes_both_options()
+    {
+        var label = ForgeDsl.Label("title").Center();
+
+        Assert.True(label.Properties?["horizontalOptions"] is Literal horizontal && horizontal is Text { Value: "Center" });
+        Assert.True(label.Properties?["verticalOptions"] is Literal vertical && vertical is Text { Value: "Center" });
+    }
+
+    [Fact]
+    public void Absolute_layout_bounds_write_a_rectangle()
+    {
+        var label = ForgeDsl.Label("title").AbsoluteLayoutBounds(12, 16, 180, 100);
+
+        var bounds = label.Properties?["absoluteLayoutBounds"] is Fields fields
+            ? fields
+            : throw new InvalidOperationException("absoluteLayoutBounds is not an object.");
+        Assert.Equal(12, Number(bounds, "x"));
+        Assert.Equal(16, Number(bounds, "y"));
+        Assert.Equal(180, Number(bounds, "width"));
+        Assert.Equal(100, Number(bounds, "height"));
+    }
+
+    [Fact]
+    public void Shadow_writes_brush_radius_opacity_and_offset()
+    {
+        var box = ForgeDsl.BoxView().Shadow("#000000", 12, 0.16, 0, 6);
+
+        var shadow = box.Properties?["shadow"] is Fields fields
+            ? fields
+            : throw new InvalidOperationException("shadow is not an object.");
+        Assert.True(shadow.Values["brush"] is Literal brush && brush is Text { Value: "#000000" });
+        Assert.Equal(12, Number(shadow, "radius"));
+        Assert.Equal(0.16, Number(shadow, "opacity"));
+        var offset = shadow.Values["offset"] is Fields point
+            ? point
+            : throw new InvalidOperationException("offset is not an object.");
+        Assert.Equal(0, Number(offset, "x"));
+        Assert.Equal(6, Number(offset, "y"));
+    }
+
+    [Fact]
+    public void Safe_area_edges_accept_one_region_or_four()
+    {
+        var uniform = ForgeDsl.VStack().SafeAreaEdges(SafeArea.Container);
+        var sides = ForgeDsl.VStack().SafeAreaEdges(SafeArea.None, SafeArea.Container, SafeArea.SoftInput | SafeArea.Container, SafeArea.All);
+
+        Assert.True(uniform.Properties?["safeAreaEdges"] is Literal region && region is Text { Value: "Container" });
+        var edges = sides.Properties?["safeAreaEdges"] is Fields fields
+            ? fields
+            : throw new InvalidOperationException("safeAreaEdges is not an object.");
+        Assert.True(edges.Values["left"] is Literal left && left is Text { Value: "None" });
+        Assert.True(edges.Values["top"] is Literal top && top is Text { Value: "Container" });
+        Assert.True(edges.Values["right"] is Literal right && right is Text { Value: "SoftInput, Container" });
+        Assert.True(edges.Values["bottom"] is Literal bottom && bottom is Text { Value: "All" });
+    }
+
+    [Fact]
+    public void Object_setters_write_their_fields()
+    {
+        var border = ForgeDsl.Border().StrokeShape(new RoundRectangle(8)).StrokeDashArray(4, 2);
+        var button = ForgeDsl.Button("save").ContentLayout(ContentPosition.Top, 8);
+        var list = ForgeDsl.CollectionView("rows").ItemsLayout(ItemsOrientation.Vertical, 2).SelectedItem("Ada").SelectedItems("Ada,Grace");
+        var label = ForgeDsl.Label("title").FormattedText(ForgeDsl.Object().Set("name", ForgeDsl.Object().Set("text", "Ada")));
+        var swipe = ForgeDsl.Component("swipeView").LeftItems(ForgeDsl.Object().Set("delete", ForgeDsl.Object().Set("text", "Delete")));
+        var radio = ForgeDsl.RadioButton("choice").Property("value", "red");
+
+        var shape = border.Properties?["strokeShape"] is Fields stroke
+            ? stroke
+            : throw new InvalidOperationException("strokeShape is not an object.");
+        var content = button.Properties?["contentLayout"] is Fields layout
+            ? layout
+            : throw new InvalidOperationException("contentLayout is not an object.");
+        var itemsLayout = list.Properties?["itemsLayout"] is Fields tracks
+            ? tracks
+            : throw new InvalidOperationException("itemsLayout is not an object.");
+        var span = label.Properties?["formattedText"] is Fields formatted && formatted.Values["name"] is Fields name
+            ? name
+            : throw new InvalidOperationException("formattedText is not an object.");
+        var action = swipe.Properties?["leftItems"] is Fields items && items.Values["delete"] is Fields delete
+            ? delete
+            : throw new InvalidOperationException("leftItems is not an object.");
+
+        Assert.True(shape.Values["type"] is Literal kind && kind is Text { Value: "RoundRectangle" });
+        Assert.Equal(8, Number(shape, "cornerRadius"));
+        Assert.True(border.Properties?["strokeDashArray"] is Literal dashes && dashes is Text { Value: "4,2" });
+        Assert.True(content.Values["position"] is Literal position && position is Text { Value: "Top" });
+        Assert.Equal(8, Number(content, "spacing"));
+        Assert.True(itemsLayout.Values["orientation"] is Literal orientation && orientation is Text { Value: "Vertical" });
+        Assert.Equal(2, Number(itemsLayout, "span"));
+        Assert.True(list.Properties?["selectedItem"] is Literal selected && selected is Text { Value: "Ada" });
+        Assert.True(list.Properties?["selectedItems"] is Literal many && many is Text { Value: "Ada,Grace" });
+        Assert.True(span.Values["text"] is Literal text && text is Text { Value: "Ada" });
+        Assert.True(action.Values["text"] is Literal actionText && actionText is Text { Value: "Delete" });
+        Assert.True(radio.Value is Path { Key: "choice" });
+        Assert.True(radio.Properties?["value"] is Literal value && value is Text { Value: "red" });
+    }
+
+    [Fact]
+    public void Column_and_row_lists_join_into_one_string()
+    {
+        var grid = ForgeDsl.Grid().Columns("*", "Auto", "100").Rows("Auto", "*");
+
+        Assert.True(grid.Properties?["columns"] is Literal columns && columns is Text { Value: "*,Auto,100" });
+        Assert.True(grid.Properties?["rows"] is Literal rows && rows is Text { Value: "Auto,*" });
+    }
+
+    [Fact]
+    public void Is_enabled_accepts_a_formula()
+    {
+        var label = ForgeDsl.Label("title").IsEnabled(ForgeDsl.Path("state.on"));
+
+        Assert.True(label.Properties?["isEnabled"] is Expr enabled && enabled is Path { Key: "state.on" });
+    }
+
+    private static double Number(Fields fields, string name)
+    {
+        return fields.Values[name] is Literal literal && literal is Number number
+            ? number.Value
+            : throw new InvalidOperationException($"{name} is not a number.");
+    }
+}
