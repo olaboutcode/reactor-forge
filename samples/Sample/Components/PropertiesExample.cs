@@ -6,7 +6,7 @@ namespace Sample.Components;
 /// <summary>
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the property document.
 /// FontSize and TextColor read paths in this data. IsVisible reads the screen state ForgeView keeps.
-/// Cities, rows, and none feed the picker, the collection, and the empty collection.
+/// Cities, rows, and none feed the picker, the collections, and the empty collection.
 /// </summary>
 sealed class PropertiesExample : Component
 {

@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using DslThickness = ReactorForge.DSL.Thickness;
 using MauiThickness = Microsoft.Maui.Thickness;
+using LayoutOptions = Microsoft.Maui.Controls.LayoutOptions;
 using SafeAreaEdges = Microsoft.Maui.SafeAreaEdges;
+using VisualMarker = Microsoft.Maui.Controls.VisualMarker;
 
 namespace ReactorForge.Internals;
 
@@ -807,7 +809,8 @@ internal sealed class Style
     private static ShapeRecord ShapeFrom(Fields fields, string property)
     {
         var type = ShapeType(TextField(fields, "type", property), property);
-        return new ShapeRecord(type, RoundCorner(type, OptionalNumber(fields, "cornerRadius", property), property));
+        var corner = CornerOf(fields, "cornerRadius", property);
+        return new ShapeRecord(type, RoundCorner(type, corner, property));
     }
 
     private static ShapeRecord ShapeFrom(JsonNode? node)
@@ -818,7 +821,8 @@ internal sealed class Style
         }
 
         var type = ShapeType(Word(shape, "type", "shape"), "strokeShape");
-        return new ShapeRecord(type, RoundCorner(type, OptionalMeasure(shape, "cornerRadius"), "strokeShape"));
+        var corner = shape.ContainsKey("cornerRadius") ? Radius(shape["cornerRadius"]) : UnsetCorner;
+        return new ShapeRecord(type, RoundCorner(type, corner, "strokeShape"));
     }
 
     private static MauiReactor.Shapes.IShape ShapeOf(ShapeRecord record)
@@ -834,18 +838,14 @@ internal sealed class Style
         }
 
         var round = new MauiReactor.Shapes.RoundRectangle();
-        if (!double.IsNaN(record.CornerRadius))
-        {
-            MauiReactor.Shapes.RoundRectangleExtensions.CornerRadius(round, record.CornerRadius);
-        }
-
+        ApplyCorner(record.Corner, value => MauiReactor.Shapes.RoundRectangleExtensions.CornerRadius(round, value), (topLeft, topRight, bottomLeft, bottomRight) => MauiReactor.Shapes.RoundRectangleExtensions.CornerRadius(round, topLeft, topRight, bottomLeft, bottomRight));
         return round;
     }
 
     private static GeometryRecord GeometryFrom(Fields fields, string property)
     {
         var type = ShapeType(TextField(fields, "type", property), property);
-        var corner = OptionalNumber(fields, "cornerRadius", property);
+        var corner = RoundCorner(type, CornerOf(fields, "cornerRadius", property), property);
         return type is "Ellipse"
             ? new GeometryRecord(
                 type,
@@ -853,14 +853,14 @@ internal sealed class Style
                 NumberField(fields, "y", property),
                 NumberField(fields, "radiusX", property),
                 NumberField(fields, "radiusY", property),
-                RoundCorner(type, corner, property))
+                corner)
             : new GeometryRecord(
                 type,
                 NumberField(fields, "x", property),
                 NumberField(fields, "y", property),
                 NumberField(fields, "width", property),
                 NumberField(fields, "height", property),
-                RoundCorner(type, corner, property));
+                corner);
     }
 
     private static GeometryRecord GeometryFrom(JsonNode? node)
@@ -871,9 +871,10 @@ internal sealed class Style
         }
 
         var type = ShapeType(Word(geometry, "type", "clip"), "clip");
+        var corner = RoundCorner(type, geometry.ContainsKey("cornerRadius") ? Radius(geometry["cornerRadius"]) : UnsetCorner, "clip");
         return type is "Ellipse"
-            ? new GeometryRecord(type, Measure(geometry, "x", "clip"), Measure(geometry, "y", "clip"), Measure(geometry, "radiusX", "clip"), Measure(geometry, "radiusY", "clip"), RoundCorner(type, OptionalMeasure(geometry, "cornerRadius"), "clip"))
-            : new GeometryRecord(type, Measure(geometry, "x", "clip"), Measure(geometry, "y", "clip"), Measure(geometry, "width", "clip"), Measure(geometry, "height", "clip"), RoundCorner(type, OptionalMeasure(geometry, "cornerRadius"), "clip"));
+            ? new GeometryRecord(type, Measure(geometry, "x", "clip"), Measure(geometry, "y", "clip"), Measure(geometry, "radiusX", "clip"), Measure(geometry, "radiusY", "clip"), corner)
+            : new GeometryRecord(type, Measure(geometry, "x", "clip"), Measure(geometry, "y", "clip"), Measure(geometry, "width", "clip"), Measure(geometry, "height", "clip"), corner);
     }
 
     private static MauiReactor.Shapes.IGeometry GeometryOf(GeometryRecord record)
@@ -897,11 +898,7 @@ internal sealed class Style
 
         var round = new MauiReactor.Shapes.RoundRectangleGeometry();
         MauiReactor.Shapes.RoundRectangleGeometryExtensions.Rect(round, rect);
-        if (!double.IsNaN(record.CornerRadius))
-        {
-            MauiReactor.Shapes.RoundRectangleGeometryExtensions.CornerRadius(round, record.CornerRadius);
-        }
-
+        ApplyCorner(record.Corner, value => MauiReactor.Shapes.RoundRectangleGeometryExtensions.CornerRadius(round, value), (topLeft, topRight, bottomLeft, bottomRight) => MauiReactor.Shapes.RoundRectangleGeometryExtensions.CornerRadius(round, topLeft, topRight, bottomLeft, bottomRight));
         return round;
     }
 
@@ -911,12 +908,41 @@ internal sealed class Style
         : type.Equals("RoundRectangle", StringComparison.OrdinalIgnoreCase) ? "RoundRectangle"
         : throw new FormatException($"Property '{property}' needs Rectangle, Ellipse, or RoundRectangle.");
 
-    private static double RoundCorner(string type, double corner, string property)
+    private static CornerRadius RoundCorner(string type, CornerRadius corner, string property)
     {
-        return type is "RoundRectangle" || double.IsNaN(corner)
+        return type is "RoundRectangle" || double.IsNaN(corner.TopLeft)
             ? corner
             : throw new FormatException($"Property '{property}' keeps a corner radius on a round rectangle.");
     }
+
+    private static CornerRadius CornerOf(Fields fields, string name, string property)
+    {
+        return !fields.Values.TryGetValue(name, out var value)
+            ? UnsetCorner
+            : value is Literal literal && literal is Number number
+                ? new CornerRadius(number.Value)
+                : value is Fields sides
+                    ? RadiusFrom(sides, property)
+                    : throw new FormatException($"Property '{property}' needs a corner radius.");
+    }
+
+    private static void ApplyCorner(CornerRadius corner, Action<double> uniform, Action<double, double, double, double> distinct)
+    {
+        if (double.IsNaN(corner.TopLeft))
+        {
+            return;
+        }
+
+        if (corner.TopLeft == corner.TopRight && corner.TopLeft == corner.BottomLeft && corner.TopLeft == corner.BottomRight)
+        {
+            uniform(corner.TopLeft);
+            return;
+        }
+
+        distinct(corner.TopLeft, corner.TopRight, corner.BottomLeft, corner.BottomRight);
+    }
+
+    private static CornerRadius UnsetCorner => new(double.NaN);
 
     private static FormattedRecord FormattedFrom(Fields fields, string property)
     {
@@ -1142,9 +1168,9 @@ internal sealed class Style
 
     private sealed record ShadowRecord(Color Brush, float Radius, float Opacity, double X, double Y);
 
-    private sealed record ShapeRecord(string Type, double CornerRadius);
+    private sealed record ShapeRecord(string Type, CornerRadius Corner);
 
-    private sealed record GeometryRecord(string Type, double X, double Y, double Width, double Height, double CornerRadius);
+    private sealed record GeometryRecord(string Type, double X, double Y, double Width, double Height, CornerRadius Corner);
 
     private sealed record SpanRecord(string Text, string? TextColor, double FontSize, string? FontAttributes, string? FontFamily);
 

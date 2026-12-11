@@ -1,9 +1,9 @@
 namespace ReactorForge.DSL;
 
-/// <summary>Which safe-area regions a side obeys. Combine them with <c>|</c>. The document stores the name.</summary>
+/// <summary>Which safe-area regions an edge obeys. Combine them with <c>|</c>. The document stores the name.</summary>
 [Flags]
 #pragma warning disable MA0062 // Default mirrors Microsoft.Maui.SafeAreaRegions, which uses -1.
-public enum SafeArea
+public enum SafeAreaRegions
 {
     /// <summary>No region.</summary>
     None = 0,

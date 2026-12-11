@@ -106,7 +106,7 @@ public static class GetForgeEndpoint
                     .TextColor(Ink)
                     .HorizontalTextAlignment(TextAlignment.Center))
             .Spacing(8)
-            .HorizontalOptions(LayoutOption.Center);
+            .HorizontalOptions(LayoutOptions.Center);
 
     private static ComponentNode RowOfTiles() =>
         ForgeDsl.HStack(
@@ -162,7 +162,7 @@ public static class GetForgeEndpoint
                     .Label("title")
                     .TextColor(Ink)
                     .FontSize(16)
-                    .VerticalOptions(LayoutOption.Center))
+                    .VerticalOptions(LayoutOptions.Center))
             .Spacing(12)
             .Padding(16)
             .BackgroundColor(Paper);
@@ -177,7 +177,9 @@ public static class GetForgeEndpoint
                     .FontSize(22)
                     .TextColor(Ink),
                 Note("Spacing puts each child on its own row."),
-                RowOfTiles()),
+                Note("SafeAreaEdges is Container."),
+                RowOfTiles())
+                .SafeAreaEdges(SafeAreaEdges.Container),
             "hStack" => ForgeDsl
                 .HStack(
                     Tile(Primary, "One"),
@@ -253,7 +255,8 @@ public static class GetForgeEndpoint
                         RowOfTiles()))
                 .Stroke(Primary)
                 .StrokeThickness(1)
-                .StrokeShape(new RoundRectangle(16))
+                .StrokeShape(new RoundRectangle().CornerRadius(16))
+                .StrokeDashArray(8, 4)
                 .Padding(8)
                 .Margin(24)
                 .BackgroundColor(Paper)
@@ -305,6 +308,7 @@ public static class GetForgeEndpoint
                 .CollectionView("rows", Row())
                 .Header(Mark("Rows"))
                 .Footer(Mark("End"))
+                .ItemsLayout(new VerticalGridItemsLayout(2))
                 .HeightRequest(340)
                 .BackgroundColor(Paper)
                 .VStart(),
@@ -341,11 +345,14 @@ public static class GetForgeEndpoint
                 .VStart(),
             "button" => ForgeDsl
                 .Button(ForgeDsl.Lit("button"))
+                .ImageSource(origin + "/images/gallery_mark.jpg")
+                .ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8))
                 .TextColor("#FFFFFF")
                 .BackgroundColor(Primary)
                 .Margin(24, 8)
-                .MinimumHeightRequest(44)
+                .MinimumHeightRequest(88)
                 .CornerRadius(12)
+                .HStart()
                 .VCenter(),
             "image" or "imageButton" => Picture(name, origin),
             "entry" => Field(
@@ -457,8 +464,8 @@ public static class GetForgeEndpoint
                 .Color(Primary)
                 .HeightRequest(80)
                 .WidthRequest(120)
-                .CornerRadius(new DistinctCorners(28, 0, 0, 28))
-                .Visual(VisualKind.Default)
+                .CornerRadius(28, 0, 0, 28)
+                .Visual(VisualMarker.Default)
                 .Margin(24)
                 .HStart()
                 .VStart(),
@@ -478,7 +485,7 @@ public static class GetForgeEndpoint
                     .Color(Primary)
                     .WidthRequest(12)
                     .HeightRequest(12)
-                    .CornerRadius(new DistinctCorners(8, 0, 8, 0)))
+                    .CornerRadius(8, 0, 8, 0))
                 .HeightRequest(40)
                 .Margin(24)
                 .HStart()

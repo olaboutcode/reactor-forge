@@ -77,6 +77,12 @@ internal static class DslEmitter
 
     private static void AddText(List<string> methods, Catalog.DslMember member)
     {
+        // SafeAreaEdges(SafeAreaEdges) is hand-written so the call matches Microsoft.Maui.SafeAreaEdges.
+        if (member.Method is "SafeAreaEdges")
+        {
+            return;
+        }
+
         if (member.FreeText || (member.ClosedName is null && member.ClosedTypes.Count == 0))
         {
             methods.Add(Call(member, "string value", "SetText", "value"));

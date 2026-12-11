@@ -21,43 +21,24 @@ public static partial class ForgeDsl
 
     public static ComponentNode Rows(this ComponentNode component, params string[] heights) => Tracks(component, "rows", heights);
 
-    public static ComponentNode SafeAreaEdges(this ComponentNode component, SafeArea horizontal, SafeArea vertical) => SafeAreaEdges(component, horizontal, vertical, horizontal, vertical);
-
-    public static ComponentNode SafeAreaEdges(this ComponentNode component, SafeArea left, SafeArea top, SafeArea right, SafeArea bottom)
+    public static ComponentNode SafeAreaEdges(this ComponentNode component, SafeAreaEdges edges)
     {
-        return SetObject(
-            component,
-            "safeAreaEdges",
-            Object()
-                .Set("left", left.ToString())
-                .Set("top", top.ToString())
-                .Set("right", right.ToString())
-                .Set("bottom", bottom.ToString()));
+        ArgumentNullException.ThrowIfNull(edges);
+        return edges.Left == edges.Top && edges.Left == edges.Right && edges.Left == edges.Bottom
+            ? SetText(component, "safeAreaEdges", edges.Left.ToString())
+            : SetObject(
+                component,
+                "safeAreaEdges",
+                Object()
+                    .Set("left", edges.Left.ToString())
+                    .Set("top", edges.Top.ToString())
+                    .Set("right", edges.Right.ToString())
+                    .Set("bottom", edges.Bottom.ToString()));
     }
 
-    public static ComponentNode CornerRadius(this ComponentNode component, CornerRadii radii)
-    {
-        return radii switch
-        {
-            UniformCorner uniform => SetNumber(component, "cornerRadius", uniform.Radius),
-            DistinctCorners corners => SetCorners(component, "cornerRadius", corners),
-            _ => throw new ArgumentException("A corner radius is one number or four corners.", nameof(radii)),
-        };
-    }
+    public static ComponentNode CornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => SetCorners(component, "cornerRadius", topLeft, topRight, bottomLeft, bottomRight);
 
-    public static ComponentNode CornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => CornerRadius(component, new DistinctCorners(topLeft, topRight, bottomLeft, bottomRight));
-
-    public static ComponentNode StrokeCornerRadius(this ComponentNode component, CornerRadii radii)
-    {
-        return radii switch
-        {
-            UniformCorner uniform => SetNumber(component, "strokeCornerRadius", uniform.Radius),
-            DistinctCorners corners => SetCorners(component, "strokeCornerRadius", corners),
-            _ => throw new ArgumentException("A corner radius is one number or four corners.", nameof(radii)),
-        };
-    }
-
-    public static ComponentNode StrokeCornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => StrokeCornerRadius(component, new DistinctCorners(topLeft, topRight, bottomLeft, bottomRight));
+    public static ComponentNode StrokeCornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => SetCorners(component, "strokeCornerRadius", topLeft, topRight, bottomLeft, bottomRight);
 
     public static ComponentNode Header(this ComponentNode component, ComponentNode header)
     {
@@ -85,24 +66,63 @@ public static partial class ForgeDsl
 
     public static ComponentNode Threshold(this ComponentNode component, uint value) => SetNumber(component, "threshold", value);
 
-    public static ComponentNode Clip(this ComponentNode component, double x, double y, double width, double height) => Clip(component, new ClipRectangle(x, y, width, height));
-
-    public static ComponentNode Clip(this ComponentNode component, ClipShape shape)
+    public static ComponentNode Clip(this ComponentNode component, RectangleGeometry geometry)
     {
-        return shape switch
-        {
-            ClipRectangle rectangle => RectangleClip(component, rectangle),
-            ClipEllipse ellipse => EllipseClip(component, ellipse),
-            ClipRoundRectangle round => RoundClip(component, round),
-            _ => throw new ArgumentException("A clip is a rectangle, an ellipse, or a round rectangle.", nameof(shape)),
-        };
+        ArgumentNullException.ThrowIfNull(geometry);
+        return geometry.HasRect
+            ? SetObject(component, "clip", Object().Set("type", "Rectangle").Set("x", geometry.X).Set("y", geometry.Y).Set("width", geometry.Width).Set("height", geometry.Height))
+            : throw new ArgumentException("A rectangle clip needs Rect.", nameof(geometry));
     }
 
-    public static ComponentNode ContentLayout(this ComponentNode component, ContentPosition position, double spacing) => SetObject(component, "contentLayout", Object().Set("position", position.ToString()).Set("spacing", spacing));
+    public static ComponentNode Clip(this ComponentNode component, EllipseGeometry geometry)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+        return geometry.HasCenter && geometry.HasRadiusX && geometry.HasRadiusY
+            ? SetObject(component, "clip", Object().Set("type", "Ellipse").Set("x", geometry.X).Set("y", geometry.Y).Set("radiusX", geometry.RadiusXValue).Set("radiusY", geometry.RadiusYValue))
+            : throw new ArgumentException("An ellipse clip needs Center, RadiusX, and RadiusY.", nameof(geometry));
+    }
 
-    public static ComponentNode ItemsLayout(this ComponentNode component, ItemsOrientation orientation) => SetObject(component, "itemsLayout", Object().Set("orientation", orientation.ToString()));
+    public static ComponentNode Clip(this ComponentNode component, RoundRectangleGeometry geometry)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+        if (!geometry.HasRect)
+        {
+            throw new ArgumentException("A round rectangle clip needs Rect.", nameof(geometry));
+        }
 
-    public static ComponentNode ItemsLayout(this ComponentNode component, ItemsOrientation orientation, int span) => SetObject(component, "itemsLayout", Object().Set("orientation", orientation.ToString()).Set("span", span));
+        var clip = Object().Set("type", "RoundRectangle").Set("x", geometry.X).Set("y", geometry.Y).Set("width", geometry.Width).Set("height", geometry.Height);
+        return SetObject(component, "clip", geometry.HasRadius ? AddRadius(clip, geometry.TopLeft, geometry.TopRight, geometry.BottomLeft, geometry.BottomRight) : clip);
+    }
+
+    public static ComponentNode ContentLayout(this ComponentNode component, ButtonContentLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return SetObject(component, "contentLayout", Object().Set("position", layout.Position.ToString()).Set("spacing", layout.Spacing));
+    }
+
+    public static ComponentNode ItemsLayout(this ComponentNode component, VerticalLinearItemsLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return SetObject(component, "itemsLayout", Object().Set("orientation", "Vertical"));
+    }
+
+    public static ComponentNode ItemsLayout(this ComponentNode component, HorizontalLinearItemsLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return SetObject(component, "itemsLayout", Object().Set("orientation", "Horizontal"));
+    }
+
+    public static ComponentNode ItemsLayout(this ComponentNode component, VerticalGridItemsLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return SetObject(component, "itemsLayout", Object().Set("orientation", "Vertical").Set("span", layout.Span));
+    }
+
+    public static ComponentNode ItemsLayout(this ComponentNode component, HorizontalGridItemsLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return SetObject(component, "itemsLayout", Object().Set("orientation", "Horizontal").Set("span", layout.Span));
+    }
 
     public static ComponentNode Shadow(this ComponentNode component, string brush, double radius, double opacity, double x, double y)
     {
@@ -134,58 +154,23 @@ public static partial class ForgeDsl
         return SetText(component, "strokeDashArray", string.Join(',', text));
     }
 
-    public static ComponentNode StrokeShape(this ComponentNode component, StrokeShape shape)
+    public static ComponentNode StrokeShape(this ComponentNode component, Rectangle shape)
     {
-        return shape switch
-        {
-            Rectangle => SetObject(component, "strokeShape", Object().Set("type", "Rectangle")),
-            Ellipse => SetObject(component, "strokeShape", Object().Set("type", "Ellipse")),
-            RoundRectangle round => SetObject(
-                component,
-                "strokeShape",
-                Object().Set("type", "RoundRectangle").Set("cornerRadius", round.CornerRadius)),
-            _ => throw new ArgumentException("A stroke shape is a rectangle, an ellipse, or a round rectangle.", nameof(shape)),
-        };
+        ArgumentNullException.ThrowIfNull(shape);
+        return SetObject(component, "strokeShape", Object().Set("type", "Rectangle"));
     }
 
-    private static ComponentNode RectangleClip(ComponentNode component, ClipRectangle rectangle)
+    public static ComponentNode StrokeShape(this ComponentNode component, Ellipse shape)
     {
-        return SetObject(
-            component,
-            "clip",
-            Object()
-                .Set("type", "Rectangle")
-                .Set("x", rectangle.X)
-                .Set("y", rectangle.Y)
-                .Set("width", rectangle.Width)
-                .Set("height", rectangle.Height));
+        ArgumentNullException.ThrowIfNull(shape);
+        return SetObject(component, "strokeShape", Object().Set("type", "Ellipse"));
     }
 
-    private static ComponentNode EllipseClip(ComponentNode component, ClipEllipse ellipse)
+    public static ComponentNode StrokeShape(this ComponentNode component, RoundRectangle shape)
     {
-        return SetObject(
-            component,
-            "clip",
-            Object()
-                .Set("type", "Ellipse")
-                .Set("x", ellipse.X)
-                .Set("y", ellipse.Y)
-                .Set("radiusX", ellipse.RadiusX)
-                .Set("radiusY", ellipse.RadiusY));
-    }
-
-    private static ComponentNode RoundClip(ComponentNode component, ClipRoundRectangle round)
-    {
-        return SetObject(
-            component,
-            "clip",
-            Object()
-                .Set("type", "RoundRectangle")
-                .Set("x", round.X)
-                .Set("y", round.Y)
-                .Set("width", round.Width)
-                .Set("height", round.Height)
-                .Set("cornerRadius", round.CornerRadius));
+        ArgumentNullException.ThrowIfNull(shape);
+        var stroke = Object().Set("type", "RoundRectangle");
+        return SetObject(component, "strokeShape", shape.HasRadius ? AddRadius(stroke, shape.TopLeft, shape.TopRight, shape.BottomLeft, shape.BottomRight) : stroke);
     }
 
     public static ComponentNode VCenter(this ComponentNode component) => SetText(component, "verticalOptions", "Center");
@@ -196,7 +181,12 @@ public static partial class ForgeDsl
 
     public static ComponentNode VStart(this ComponentNode component) => SetText(component, "verticalOptions", "Start");
 
-    private static ComponentNode SetCorners(ComponentNode component, string name, DistinctCorners corners) => SetObject(component, name, Object().Set("topLeft", corners.TopLeft).Set("topRight", corners.TopRight).Set("bottomLeft", corners.BottomLeft).Set("bottomRight", corners.BottomRight));
+    private static FieldMap AddRadius(FieldMap fields, double topLeft, double topRight, double bottomLeft, double bottomRight) =>
+        topLeft == topRight && topLeft == bottomLeft && topLeft == bottomRight
+            ? fields.Set("cornerRadius", topLeft)
+            : fields.Set("cornerRadius", Object().Set("topLeft", topLeft).Set("topRight", topRight).Set("bottomLeft", bottomLeft).Set("bottomRight", bottomRight));
+
+    private static ComponentNode SetCorners(ComponentNode component, string name, double topLeft, double topRight, double bottomLeft, double bottomRight) => SetObject(component, name, Object().Set("topLeft", topLeft).Set("topRight", topRight).Set("bottomLeft", bottomLeft).Set("bottomRight", bottomRight));
 
     private static ComponentNode SetNumber(ComponentNode component, string name, double value) => SetProperty(component, name, new Literal(new Number(value)));
 

@@ -2,7 +2,9 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using LayoutOptions = Microsoft.Maui.Controls.LayoutOptions;
 using Style = ReactorForge.Internals.Style;
+using VisualMarker = Microsoft.Maui.Controls.VisualMarker;
 
 // The registry and the document cache are process-wide.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]

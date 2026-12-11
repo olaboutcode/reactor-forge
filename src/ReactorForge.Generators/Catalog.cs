@@ -732,9 +732,9 @@ internal static class Catalog
                 AddReflected(enums, type.Name, type);
             }
 
-            if (member.ClosedName is "LayoutOption")
+            if (member.ClosedName is "LayoutOptions")
             {
-                AddNamed(enums, "LayoutOption", layouts);
+                AddNamed(enums, "LayoutOptions", layouts);
             }
             else if (member.ClosedName is "Keyboard")
             {
@@ -919,16 +919,13 @@ internal static class Catalog
                     AssignEnum(kind.Type);
                     break;
                 case "Layout":
-                    AssignNamed("LayoutOption");
+                    AssignNamed("LayoutOptions");
                     break;
                 case "Keyboard":
                     AssignNamed("Keyboard");
                     break;
-                case "Edges" when string.Equals(Method, "SafeAreaEdges", StringComparison.Ordinal):
-                    AssignNamed("SafeArea");
-                    break;
                 case "Visual":
-                    AssignNamed("VisualKind");
+                    AssignNamed("VisualMarker");
                     break;
                 case "Binding":
                     FreeText = true;

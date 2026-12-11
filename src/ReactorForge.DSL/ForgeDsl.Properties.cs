@@ -249,7 +249,7 @@ public static partial class ForgeDsl
 
     public static ComponentNode HorizontalItemSpacing(this ComponentNode component, Expr value) => SetProperty(component, "horizontalItemSpacing", value);
 
-    public static ComponentNode HorizontalOptions(this ComponentNode component, LayoutOption value) => SetText(component, "horizontalOptions", value.ToString());
+    public static ComponentNode HorizontalOptions(this ComponentNode component, LayoutOptions value) => SetText(component, "horizontalOptions", value.ToString());
 
     public static ComponentNode HorizontalOptions(this ComponentNode component, Expr value) => SetProperty(component, "horizontalOptions", value);
 
@@ -599,8 +599,6 @@ public static partial class ForgeDsl
 
     public static ComponentNode Rows(this ComponentNode component, Expr value) => SetProperty(component, "rows", value);
 
-    public static ComponentNode SafeAreaEdges(this ComponentNode component, SafeArea value) => SetText(component, "safeAreaEdges", value.ToString());
-
     public static ComponentNode SafeAreaEdges(this ComponentNode component, Expr value) => SetProperty(component, "safeAreaEdges", value);
 
     public static ComponentNode Scale(this ComponentNode component, double value) => SetNumber(component, "scale", value);
@@ -783,7 +781,7 @@ public static partial class ForgeDsl
 
     public static ComponentNode VerticalItemSpacing(this ComponentNode component, Expr value) => SetProperty(component, "verticalItemSpacing", value);
 
-    public static ComponentNode VerticalOptions(this ComponentNode component, LayoutOption value) => SetText(component, "verticalOptions", value.ToString());
+    public static ComponentNode VerticalOptions(this ComponentNode component, LayoutOptions value) => SetText(component, "verticalOptions", value.ToString());
 
     public static ComponentNode VerticalOptions(this ComponentNode component, Expr value) => SetProperty(component, "verticalOptions", value);
 
@@ -795,7 +793,7 @@ public static partial class ForgeDsl
 
     public static ComponentNode VerticalTextAlignment(this ComponentNode component, Expr value) => SetProperty(component, "verticalTextAlignment", value);
 
-    public static ComponentNode Visual(this ComponentNode component, VisualKind value) => SetText(component, "visual", value.ToString());
+    public static ComponentNode Visual(this ComponentNode component, VisualMarker value) => SetText(component, "visual", value.ToString());
 
     public static ComponentNode Visual(this ComponentNode component, Expr value) => SetProperty(component, "visual", value);
 

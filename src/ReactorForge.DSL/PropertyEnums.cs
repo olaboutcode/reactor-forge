@@ -179,8 +179,8 @@ public enum Keyboard
 }
 
 
-/// <summary>Names for the <c>LayoutOption</c> property. The document stores the name.</summary>
-public enum LayoutOption
+/// <summary>Names for the <c>LayoutOptions</c> property. The document stores the name.</summary>
+public enum LayoutOptions
 {
     Center = 0,
     End = 1,

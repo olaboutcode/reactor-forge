@@ -88,8 +88,8 @@ public sealed class PropertyDslTests
     [Fact]
     public void Safe_area_edges_accept_one_region_or_four()
     {
-        var uniform = ForgeDsl.VStack().SafeAreaEdges(SafeArea.Container);
-        var sides = ForgeDsl.VStack().SafeAreaEdges(SafeArea.None, SafeArea.Container, SafeArea.SoftInput | SafeArea.Container, SafeArea.All);
+        var uniform = ForgeDsl.VStack().SafeAreaEdges(SafeAreaEdges.Container);
+        var sides = ForgeDsl.VStack().SafeAreaEdges(new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.SoftInput | SafeAreaRegions.Container, SafeAreaRegions.All));
 
         Assert.True(uniform.Properties?["safeAreaEdges"] is Literal region && region is Text { Value: "Container" });
         var edges = sides.Properties?["safeAreaEdges"] is Fields fields
@@ -104,9 +104,9 @@ public sealed class PropertyDslTests
     [Fact]
     public void Object_setters_write_their_fields()
     {
-        var border = ForgeDsl.Border().StrokeShape(new RoundRectangle(8)).StrokeDashArray(4, 2);
-        var button = ForgeDsl.Button("save").ContentLayout(ContentPosition.Top, 8);
-        var list = ForgeDsl.CollectionView("rows").ItemsLayout(ItemsOrientation.Vertical, 2).SelectedItem("Ada").SelectedItems("Ada,Grace");
+        var border = ForgeDsl.Border().StrokeShape(new RoundRectangle().CornerRadius(8)).StrokeDashArray(4, 2);
+        var button = ForgeDsl.Button("save").ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8));
+        var list = ForgeDsl.CollectionView("rows").ItemsLayout(new VerticalGridItemsLayout(2)).SelectedItem("Ada").SelectedItems("Ada,Grace");
         var label = ForgeDsl.Label("title").FormattedText(ForgeDsl.Object().Set("name", ForgeDsl.Object().Set("text", "Ada")));
         var swipe = ForgeDsl.Component("swipeView").LeftItems(ForgeDsl.Object().Set("delete", ForgeDsl.Object().Set("text", "Delete")));
         var radio = ForgeDsl.RadioButton("choice").Property("value", "red");
@@ -162,7 +162,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Distinct_corners_store_each_radius()
     {
-        var box = ForgeDsl.BoxView().CornerRadius(new DistinctCorners(8, 4, 2, 0));
+        var box = ForgeDsl.BoxView().CornerRadius(8, 4, 2, 0);
         var border = ForgeDsl.Border().StrokeCornerRadius(1, 2, 3, 4);
 
         var boxCorners = box.Properties?["cornerRadius"] is Fields radii
@@ -182,7 +182,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Visual_and_item_display_binding_store_their_names()
     {
-        var label = ForgeDsl.Label("title").Visual(VisualKind.MatchParent);
+        var label = ForgeDsl.Label("title").Visual(VisualMarker.MatchParent);
         var picker = ForgeDsl.Picker("city").ItemDisplayBinding("name");
         var carousel = ForgeDsl.CarouselView("pages").Threshold(2u);
 
