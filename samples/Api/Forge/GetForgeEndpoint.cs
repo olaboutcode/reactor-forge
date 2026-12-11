@@ -78,6 +78,13 @@ public static class GetForgeEndpoint
 
     private const string Magenta = "#D600AA";
 
+    private static ComponentNode Mark(string text) =>
+        ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(16)
+            .TextColor(Ink)
+            .Padding(16, 12);
+
     private static ComponentNode Note(string text) =>
         ForgeDsl
             .Label(ForgeDsl.Lit(text))
@@ -246,6 +253,7 @@ public static class GetForgeEndpoint
                         RowOfTiles()))
                 .Stroke(Primary)
                 .StrokeThickness(1)
+                .StrokeShape(new RoundRectangle(16))
                 .Padding(8)
                 .Margin(24)
                 .BackgroundColor(Paper)
@@ -295,7 +303,9 @@ public static class GetForgeEndpoint
                 .VStart(),
             "collectionView" => ForgeDsl
                 .CollectionView("rows", Row())
-                .HeightRequest(280)
+                .Header(Mark("Rows"))
+                .Footer(Mark("End"))
+                .HeightRequest(340)
                 .BackgroundColor(Paper)
                 .VStart(),
             "carouselView" => ForgeDsl
@@ -414,6 +424,7 @@ public static class GetForgeEndpoint
             _ => ForgeDsl
                 .Picker(ForgeDsl.Lit("One"))
                 .Items("choices")
+                .ItemDisplayBinding(".")
                 .HeightRequest(44)
                 .Title("picker")
                 .Margin(24)
@@ -445,8 +456,9 @@ public static class GetForgeEndpoint
                 .BoxView()
                 .Color(Primary)
                 .HeightRequest(80)
-                .WidthRequest(80)
-                .CornerRadius(16)
+                .WidthRequest(120)
+                .CornerRadius(new DistinctCorners(28, 0, 0, 28))
+                .Visual(VisualKind.Default)
                 .Margin(24)
                 .HStart()
                 .VStart(),
@@ -461,7 +473,12 @@ public static class GetForgeEndpoint
             "indicatorView" => ForgeDsl
                 .IndicatorView()
                 .Count(4)
-                .IndicatorColor(Primary)
+                .IndicatorTemplate(ForgeDsl
+                    .BoxView()
+                    .Color(Primary)
+                    .WidthRequest(12)
+                    .HeightRequest(12)
+                    .CornerRadius(new DistinctCorners(8, 0, 8, 0)))
                 .HeightRequest(40)
                 .Margin(24)
                 .HStart()

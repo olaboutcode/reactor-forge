@@ -296,7 +296,11 @@ internal static class Catalog
         Dictionary<string, Dictionary<string, Chosen>> tables,
         Dictionary<string, DslMember> members)
     {
-        NoteMember(members, Camel(method.Name), method.Name, kind, face.Name);
+        // A component slot is applied while rendering. The generator does not emit its setter.
+        if (kind.Name is not ("Node" or "Template"))
+        {
+            NoteMember(members, Camel(method.Name), method.Name, kind, face.Name);
+        }
         if (!tables.TryGetValue(face.FullName!, out var properties))
         {
             properties = [with(StringComparer.Ordinal)];
@@ -883,7 +887,7 @@ internal static class Catalog
             "Bool" => DslLiteral.Flag,
             "Double" or "Float" or "Int" or "Radius" => DslLiteral.Number,
             "Thickness" => DslLiteral.Thickness,
-            "Text" or "Enum" or "Color" or "Layout" or "Keyboard" or "Date" or "Time" or "Image" or "Brush" or "GridLength" or "Edges" or "Dashes" or "Source" => DslLiteral.Text,
+            "Text" or "Enum" or "Color" or "Layout" or "Keyboard" or "Date" or "Time" or "Image" or "Brush" or "GridLength" or "Edges" or "Dashes" or "Source" or "Visual" or "Binding" => DslLiteral.Text,
             "Item" => DslLiteral.Text | DslLiteral.Number,
             "Rect" => DslLiteral.Rect,
             "Shadow" or "Shape" or "Geometry" or "Formatted" or "Content" or "ItemsLayout" or "Swipe" => DslLiteral.Object,
@@ -922,6 +926,12 @@ internal static class Catalog
                     break;
                 case "Edges" when string.Equals(Method, "SafeAreaEdges", StringComparison.Ordinal):
                     AssignNamed("SafeArea");
+                    break;
+                case "Visual":
+                    AssignNamed("VisualKind");
+                    break;
+                case "Binding":
+                    FreeText = true;
                     break;
                 case "Text" or "Color" or "Date" or "Time" or "Image" or "Brush" or "GridLength" or "Dashes" or "Source" or "Item":
                     FreeText = true;
@@ -996,9 +1006,17 @@ internal static class Catalog
             "CurrentItem" when face is "ICarouselView" && name is "System.Object" => new Kind("Item", 90, type),
             "Value" when face is "IRadioButton" && name is "System.Object" => new Kind("Item", 90, type),
             "LeftItems" or "RightItems" or "TopItems" or "BottomItems" when name is "MauiReactor.SwipeItems" => new Kind("Swipe", 90, type),
+            "Header" or "Footer" when name is "MauiReactor.VisualNode" => new Kind("Node", 95, type),
+            "IndicatorTemplate" when Template(name) => new Kind("Template", 95, type),
+            "Visual" when name is "Microsoft.Maui.Controls.IVisual" => new Kind("Visual", 90, type),
+            "ItemDisplayBinding" when name is "Microsoft.Maui.Controls.BindingBase" => new Kind("Binding", 90, type),
             _ => null,
         };
     }
+
+    private static bool Template(string name) =>
+        name.StartsWith("System.Func`1", StringComparison.Ordinal)
+        && name.Contains("MauiReactor.VisualNode", StringComparison.Ordinal);
 
     private static bool ItemList(string name) =>
         name.StartsWith("System.Collections.Generic.IList`1", StringComparison.Ordinal)

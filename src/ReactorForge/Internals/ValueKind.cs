@@ -30,4 +30,8 @@ internal enum ValueKind
     ItemsLayout,
     Source,
     Item,
+    Visual,
+    Binding,
+    Node,
+    Template,
 }

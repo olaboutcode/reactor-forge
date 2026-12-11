@@ -110,11 +110,20 @@ internal static class Emitter
         builder.AppendLine("            {");
         foreach (var property in table.Properties)
         {
+            if (property.Kind is "Node" or "Template")
+            {
+                continue;
+            }
+
             builder.Append("                case ").Append(property.Id).AppendLine(":");
             builder.AppendLine("                {");
             if (string.Equals(property.Kind, "Enum", StringComparison.Ordinal))
             {
                 builder.Append("                    var value = (").Append(property.ValueType).AppendLine(")style.ReadEnum(slot, scope, state);");
+            }
+            else if (string.Equals(property.Kind, "Binding", StringComparison.Ordinal))
+            {
+                builder.AppendLine("                    var value = style.ReadText(slot, scope, state);");
             }
             else
             {
@@ -122,7 +131,16 @@ internal static class Emitter
             }
 
             builder.Append("                    ").Append(property.Extension).Append('.').Append(property.Method);
-            builder.Append("((").Append(property.Constraint).AppendLine(")node, value);");
+            builder.Append("((").Append(property.Constraint).Append(")node, ");
+            if (string.Equals(property.Kind, "Binding", StringComparison.Ordinal))
+            {
+                builder.AppendLine("new global::Microsoft.Maui.Controls.Binding(value));");
+            }
+            else
+            {
+                builder.AppendLine("value);");
+            }
+
             builder.AppendLine("                    break;");
             builder.AppendLine("                }");
         }
@@ -301,6 +319,8 @@ internal static class Emitter
             "ItemsLayout" => "ReadItemsLayout",
             "Source" => "ReadSource",
             "Item" => "ReadItem",
+            "Visual" => "ReadVisual",
+            "Binding" => "ReadText",
             _ => throw new InvalidOperationException($"Unknown property kind '{kind}'."),
         };
     }

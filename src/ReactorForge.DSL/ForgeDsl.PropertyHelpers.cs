@@ -1,6 +1,6 @@
 namespace ReactorForge.DSL;
 
-/// <summary>Property helpers that are not one MauiReactor setter.</summary>
+/// <summary>Property helpers the generator does not emit as one literal.</summary>
 public static partial class ForgeDsl
 {
     public static ComponentNode Center(this ComponentNode component) => component.HCenter().VCenter();
@@ -34,6 +34,56 @@ public static partial class ForgeDsl
                 .Set("right", right.ToString())
                 .Set("bottom", bottom.ToString()));
     }
+
+    public static ComponentNode CornerRadius(this ComponentNode component, CornerRadii radii)
+    {
+        return radii switch
+        {
+            UniformCorner uniform => SetNumber(component, "cornerRadius", uniform.Radius),
+            DistinctCorners corners => SetCorners(component, "cornerRadius", corners),
+            _ => throw new ArgumentException("A corner radius is one number or four corners.", nameof(radii)),
+        };
+    }
+
+    public static ComponentNode CornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => CornerRadius(component, new DistinctCorners(topLeft, topRight, bottomLeft, bottomRight));
+
+    public static ComponentNode StrokeCornerRadius(this ComponentNode component, CornerRadii radii)
+    {
+        return radii switch
+        {
+            UniformCorner uniform => SetNumber(component, "strokeCornerRadius", uniform.Radius),
+            DistinctCorners corners => SetCorners(component, "strokeCornerRadius", corners),
+            _ => throw new ArgumentException("A corner radius is one number or four corners.", nameof(radii)),
+        };
+    }
+
+    public static ComponentNode StrokeCornerRadius(this ComponentNode component, double topLeft, double topRight, double bottomLeft, double bottomRight) => StrokeCornerRadius(component, new DistinctCorners(topLeft, topRight, bottomLeft, bottomRight));
+
+    public static ComponentNode Header(this ComponentNode component, ComponentNode header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        return SetProperty(component, "header", header);
+    }
+
+    public static ComponentNode Footer(this ComponentNode component, ComponentNode footer)
+    {
+        ArgumentNullException.ThrowIfNull(footer);
+        return SetProperty(component, "footer", footer);
+    }
+
+    public static ComponentNode EmptyView(this ComponentNode component, ComponentNode empty)
+    {
+        ArgumentNullException.ThrowIfNull(empty);
+        return SetProperty(component, "emptyView", empty);
+    }
+
+    public static ComponentNode IndicatorTemplate(this ComponentNode component, ComponentNode template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        return SetProperty(component, "indicatorTemplate", template);
+    }
+
+    public static ComponentNode Threshold(this ComponentNode component, uint value) => SetNumber(component, "threshold", value);
 
     public static ComponentNode Clip(this ComponentNode component, double x, double y, double width, double height) => Clip(component, new ClipRectangle(x, y, width, height));
 
@@ -145,6 +195,8 @@ public static partial class ForgeDsl
     public static ComponentNode VFill(this ComponentNode component) => SetText(component, "verticalOptions", "Fill");
 
     public static ComponentNode VStart(this ComponentNode component) => SetText(component, "verticalOptions", "Start");
+
+    private static ComponentNode SetCorners(ComponentNode component, string name, DistinctCorners corners) => SetObject(component, name, Object().Set("topLeft", corners.TopLeft).Set("topRight", corners.TopRight).Set("bottomLeft", corners.BottomLeft).Set("bottomRight", corners.BottomRight));
 
     private static ComponentNode SetNumber(ComponentNode component, string name, double value) => SetProperty(component, name, new Literal(new Number(value)));
 

@@ -204,7 +204,7 @@ Every settable property of a catalog primitive travels under `properties`. The m
 
 The property table is generated when Reactor.Forge is compiled. `ForgeDsl` has a method for each MauiReactor setter the walk classifies. Page, window, title-bar, shell, flyout, and web-view setters are omitted. The app owns that chrome and the browser. `Navigate` and `Back` ask the host to move. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-A string is a literal, including a color, a date, and a time. A closed set is an enum, and the document stores that enum's name. `FontAttributes.Bold` stores `Bold`. Flags combine with `|`, so `FontAttributes.Bold | FontAttributes.Italic` stores `Bold, Italic`. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `HorizontalOptions` and `VerticalOptions` also take `LayoutOption`. `Columns` and `Rows` are strings.
+A string is a literal, including a color, a date, and a time. A closed set is an enum, and the document stores that enum's name. `FontAttributes.Bold` stores `Bold`. Flags combine with `|`, so `FontAttributes.Bold | FontAttributes.Italic` stores `Bold, Italic`. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `HorizontalOptions` and `VerticalOptions` also take `LayoutOption`. `Columns` and `Rows` are strings. `CornerRadius` and `StrokeCornerRadius` take one number, or `CornerRadii`. `UniformCorner` is one number. `DistinctCorners` is `topLeft`, `topRight`, `bottomLeft`, and `bottomRight`. `Visual` takes `VisualKind`: `Default` or `MatchParent`. `ItemDisplayBinding` takes the property name of each picker item. `Header`, `Footer`, and `IndicatorTemplate` take a component. `EmptyView` takes text or a component. `Threshold` takes a double or a uint.
 
 `Class`, `Style`, `ThemeKey`, `AutoSize`, and `OnColor` set those properties. `Value(double)` sets a slider or stepper value. `Value(string)` and `Value(Expr)` set the node value. A formula for the value property is `Property("value", expression)`.
 
@@ -231,6 +231,16 @@ ForgeDsl.BoxView()
 ForgeDsl.Border()
     .StrokeShape(new RoundRectangle(8))
     .StrokeDashArray(4, 2);
+
+ForgeDsl.BoxView()
+    .CornerRadius(new DistinctCorners(8, 4, 2, 0))
+    .Visual(VisualKind.Default);
+
+ForgeDsl.Picker("city")
+    .ItemDisplayBinding("name");
+
+ForgeDsl.CollectionView("rows")
+    .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
 
 ForgeDsl.Label("title")
     .FormattedText(ForgeDsl.Object()

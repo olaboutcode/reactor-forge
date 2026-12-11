@@ -195,6 +195,16 @@ internal sealed class Style
                 throw new FormatException($"Unknown property '{property.Key}' on '{primitive}'.");
             }
 
+            if (property.Value is ComponentNode)
+            {
+                if (described.Kind is ValueKind.Node or ValueKind.Template || property.Key is "emptyView")
+                {
+                    continue;
+                }
+
+                throw new FormatException($"Property '{property.Key}' on '{primitive}' does not take a component.");
+            }
+
             PackValue(primitive, property.Key, described, property.Value, builder, slots);
         }
 
@@ -308,6 +318,9 @@ internal sealed class Style
     internal object ReadItem(Slot slot, JsonNode? scope, ScreenState? state) =>
         slot.Expression ? ItemFrom(Run(slot, scope, state)) : Items[slot.Index];
 
+    internal IVisual ReadVisual(Slot slot, JsonNode? scope, ScreenState? state) =>
+        VisualOf(slot.Expression ? ParseVisual(Text(Run(slot, scope, state), "visual")) : Enums[slot.Index]);
+
     internal static Color ParseColor(string text)
     {
         return Color.TryParse(text, out var color)
@@ -323,6 +336,11 @@ internal sealed class Style
         Builder builder,
         List<Slot> slots)
     {
+        if (described.Kind is ValueKind.Node or ValueKind.Template)
+        {
+            throw new FormatException($"Property '{property}' on '{primitive}' needs a component.");
+        }
+
         switch (value)
         {
             case DslThickness thickness:
@@ -409,6 +427,8 @@ internal sealed class Style
             ValueKind.Dashes => Add(builder.Dashes, ParseDashes(text)),
             ValueKind.Source => Add(builder.Sources, SourceFromText(text)),
             ValueKind.Item => Add(builder.Items, text),
+            ValueKind.Visual => Add(builder.Enums, ParseVisual(text)),
+            ValueKind.Binding => Add(builder.Texts, text),
             _ => throw Need(primitive, property, described.Kind),
         };
         slots.Add(new Slot(described.Id, described.Kind, described.Token, index, false));
@@ -524,6 +544,11 @@ internal sealed class Style
         return node switch
         {
             JsonValue value when value.TryGetValue<double>(out var uniform) => new CornerRadius(uniform),
+            JsonObject sides when sides.ContainsKey("topLeft") => new CornerRadius(
+                Measure(sides, "topLeft", "corner radius"),
+                Measure(sides, "topRight", "corner radius"),
+                Measure(sides, "bottomLeft", "corner radius"),
+                Measure(sides, "bottomRight", "corner radius")),
             JsonObject sides => new CornerRadius(Side(sides, "left"), Side(sides, "top"), Side(sides, "right"), Side(sides, "bottom")),
             _ => throw new FormatException("A corner radius needs a number."),
         };
@@ -586,9 +611,40 @@ internal sealed class Style
             ValueKind.Formatted => Add(builder.Formatted, FormattedFrom(fields, property)),
             ValueKind.Content => Add(builder.Contents, ContentFrom(fields, property)),
             ValueKind.ItemsLayout => Add(builder.ItemLayouts, ItemsLayoutFrom(fields, property)),
+            ValueKind.Radius => Add(builder.Radii, RadiusFrom(fields, property)),
             _ => throw new FormatException($"Property '{property}' on '{primitive}' does not take an object."),
         };
         slots.Add(new Slot(described.Id, described.Kind, described.Token, index, false));
+    }
+
+    private static CornerRadius RadiusFrom(Fields fields, string property)
+    {
+        return fields.Values.ContainsKey("topLeft")
+            ? new CornerRadius(
+                NumberField(fields, "topLeft", property),
+                NumberField(fields, "topRight", property),
+                NumberField(fields, "bottomLeft", property),
+                NumberField(fields, "bottomRight", property))
+            : new CornerRadius(
+                NumberField(fields, "left", property),
+                NumberField(fields, "top", property),
+                NumberField(fields, "right", property),
+                NumberField(fields, "bottom", property));
+    }
+
+    private static int ParseVisual(string text) =>
+        text.Equals("Default", StringComparison.OrdinalIgnoreCase) ? 0
+        : text.Equals("MatchParent", StringComparison.OrdinalIgnoreCase) ? 1
+        : throw new FormatException($"'{text}' is not a visual.");
+
+    private static IVisual VisualOf(int code)
+    {
+        return code switch
+        {
+            0 => VisualMarker.Default,
+            1 => VisualMarker.MatchParent,
+            _ => throw new FormatException("A visual is Default or MatchParent."),
+        };
     }
 
     private static RectRecord RectFrom(Fields fields, string property) => new(

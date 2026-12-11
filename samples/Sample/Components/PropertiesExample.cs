@@ -6,16 +6,21 @@ namespace Sample.Components;
 /// <summary>
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the property document.
 /// FontSize and TextColor read paths in this data. IsVisible reads the screen state ForgeView keeps.
+/// Cities, rows, and none feed the picker, the collection, and the empty collection.
 /// </summary>
 sealed class PropertiesExample : Component
 {
     const string Address = ApiAddress.Origin + "/properties";
 
     // size is 28. ink is #512BD4. shown starts on the page state, not in this document.
+    // cities are Kigali, Paris, and Nairobi. rows are One, Two, and Three. none is empty.
     static readonly JsonNode Data = JsonNode.Parse("""
         {
           "size": 28,
-          "ink": "#512BD4"
+          "ink": "#512BD4",
+          "cities": [ "Kigali", "Paris", "Nairobi" ],
+          "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" } ],
+          "none": []
         }
         """)
         ?? throw new InvalidOperationException("The data document is empty.");

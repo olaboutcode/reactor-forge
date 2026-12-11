@@ -121,19 +121,43 @@ public static class Forge
             }
         }
 
+        var properties = LowerComponents(node.Properties);
         return node with
         {
             Children = children ?? node.Children,
+            Properties = properties,
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
-            Packed = node.Properties is { Count: > 0 } properties && PropertyTables.IdOf(node.Name) != 0
+            Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
                 ? Style.Pack(node.Name, properties)
                 : null,
-            PropertyFormulas = node.Properties is { Count: > 0 } custom && PropertyTables.IdOf(node.Name) == 0
-                ? LowerProperties(custom)
+            PropertyFormulas = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) == 0
+                ? LowerProperties(properties)
                 : null,
         };
+    }
+
+    private static IReadOnlyDictionary<string, PropertyValue>? LowerComponents(IReadOnlyDictionary<string, PropertyValue>? properties)
+    {
+        if (properties is null)
+        {
+            return null;
+        }
+
+        Dictionary<string, PropertyValue>? lowered = null;
+        foreach (var property in properties)
+        {
+            if (property.Value is not ComponentNode child)
+            {
+                continue;
+            }
+
+            lowered ??= new Dictionary<string, PropertyValue>(properties, StringComparer.Ordinal);
+            lowered[property.Key] = Lower(child);
+        }
+
+        return lowered ?? properties;
     }
 
     private static Dictionary<string, Formula>? LowerProperties(IReadOnlyDictionary<string, PropertyValue>? properties)
@@ -157,6 +181,8 @@ public static class Forge
                     formulas.Add(property.Key, Formula.Lower(expr));
                     break;
                 case Fields:
+                    break;
+                case ComponentNode:
                     break;
                 default:
                     throw new FormatException($"Property '{property.Key}' has no value.");
@@ -326,6 +352,7 @@ public static class Forge
             Literal literal => Evaluation.Run(Formula.Lower(literal), scope, state),
             Expr expr => Evaluation.Run(Formula.Lower(expr), scope, state),
             Fields fields => FieldsObject(fields, scope, state),
+            ComponentNode child => JsonSerializer.SerializeToNode(child, Json),
             _ => throw new FormatException("A property has no value."),
         };
     }
@@ -368,7 +395,7 @@ public static class Forge
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
     /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
-    /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item.
+    /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item. <c>Header</c>, <c>Footer</c>, and <c>EmptyView</c> can be a component. An indicator template is a component.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
     /// A picker <c>items</c> path is an array of strings. The value selects a matching choice and is also the title.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
@@ -494,6 +521,8 @@ public static class Forge
             visual = visual.Apply(packed, scope, state);
         }
 
+        visual = AttachSlots(node, visual, screen, scope, templates, expanding, state, inputs, link);
+
         if (IsField(node) && visual is MauiReactor.Entry entry)
         {
             EntryField.Listen(entry, node, screen, templates, state, HasFactory);
@@ -504,6 +533,69 @@ public static class Forge
         Forms.Listen(visual, node.Actions, scope, state, inputs);
         return visual;
     }
+
+    private static VisualNode AttachSlots(
+        ComponentNode node,
+        VisualNode visual,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link)
+    {
+        visual = AttachItem(node, visual, "header", static (items, child) => StructuredItemsViewExtensions.Header(items, child), screen, scope, templates, expanding, state, inputs, link);
+        visual = AttachItem(node, visual, "footer", static (items, child) => StructuredItemsViewExtensions.Footer(items, child), screen, scope, templates, expanding, state, inputs, link);
+        visual = AttachItem(node, visual, "emptyView", static (items, child) => ItemsViewExtensions.EmptyView(items, child), screen, scope, templates, expanding, state, inputs, link);
+        return AttachIndicator(node, visual, screen, scope, templates, state, inputs, link);
+    }
+
+    private static VisualNode AttachItem(
+        ComponentNode node,
+        VisualNode visual,
+        string name,
+        Func<IStructuredItemsView, VisualNode, IStructuredItemsView> apply,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link)
+    {
+        if (ComponentOf(node, name) is not { } child || visual is not IStructuredItemsView items)
+        {
+            return visual;
+        }
+
+        var rendered = Render(child, screen, scope, templates, expanding, state, inputs, link)
+            ?? throw new FormatException($"Property '{name}' needs a component.");
+        return (VisualNode)apply(items, rendered);
+    }
+
+    private static VisualNode AttachIndicator(
+        ComponentNode node,
+        VisualNode visual,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link)
+    {
+        return ComponentOf(node, "indicatorTemplate") is not { } template || visual is not MauiReactor.IIndicatorView indicator
+            ? visual
+            : (VisualNode)IndicatorViewExtensions.IndicatorTemplate(
+                indicator,
+                () => Render(template, screen, scope, templates, [with(StringComparer.Ordinal)], state, inputs, link)
+                    ?? throw new FormatException("An indicator template needs a component."));
+    }
+
+    private static ComponentNode? ComponentOf(ComponentNode node, string name) =>
+        node.Properties is { } properties && properties.TryGetValue(name, out var value) && value is ComponentNode child
+            ? child
+            : null;
 
     private static VisualNode? Expand(
         ComponentNode use,

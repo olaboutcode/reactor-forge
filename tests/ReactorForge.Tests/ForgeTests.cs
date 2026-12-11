@@ -1140,6 +1140,96 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Parse_packs_a_distinct_corner_radius()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "boxView",
+                  "properties": {
+                    "cornerRadius": { "topLeft": 8, "topRight": 4, "bottomLeft": 2, "bottomRight": 0 }
+                  }
+                }
+              }
+            }
+            """);
+
+        var box = Assert.IsType<MauiReactor.BoxView>(Forge.Render(document, "home", Data("{}")));
+        Assert.Equal(new CornerRadius(8, 4, 2, 0), Assigned<CornerRadius>(box));
+    }
+
+    [Fact]
+    public void Render_applies_a_visual_and_an_item_display_binding()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "properties": { "visual": "MatchParent" } },
+                    { "name": "picker", "properties": { "itemDisplayBinding": "name" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(stack);
+        Assert.Same(VisualMarker.MatchParent, Assigned(children[0], VisualElement.VisualProperty));
+        var binding = Assert.IsType<Binding>(((MauiReactor.IPicker)children[1]).ItemDisplayBinding);
+        Assert.Equal("name", binding.Path);
+    }
+
+    [Fact]
+    public void Render_places_a_header_footer_empty_view_and_indicator_template()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    {
+                      "name": "collectionView",
+                      "properties": {
+                        "header": { "name": "label", "value": { "lit": "Cities" } },
+                        "footer": { "name": "label", "value": { "lit": "End" } },
+                        "emptyView": { "name": "label", "value": { "lit": "None" } }
+                      }
+                    },
+                    {
+                      "name": "indicatorView",
+                      "properties": {
+                        "indicatorTemplate": { "name": "boxView" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}")));
+        var children = Nodes(stack);
+        var list = Assert.IsType<MauiReactor.CollectionView>(children[0]);
+        var structured = (IStructuredItemsView)list;
+        Assert.Equal("Cities", Assigned(Assert.IsType<MauiReactor.Label>(structured.Header), Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("End", Assigned(Assert.IsType<MauiReactor.Label>(structured.Footer), Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("None", Assigned(Assert.IsType<MauiReactor.Label>(((IItemsView)list).EmptyView), Microsoft.Maui.Controls.Label.TextProperty));
+        var indicator = Assert.IsType<MauiReactor.IndicatorView>(children[1]);
+        Assert.NotNull(((MauiReactor.IIndicatorView)indicator).IndicatorTemplate);
+    }
+
+    [Fact]
     public void Render_maps_layout_primitives_and_applies_the_packed_style()
     {
         Forge.ClearComponents();

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ReactorForge.DSL.Tests;
 
 public sealed class PropertyDslTests
@@ -155,6 +157,62 @@ public sealed class PropertyDslTests
         var label = ForgeDsl.Label("title").IsEnabled(ForgeDsl.Path("state.on"));
 
         Assert.True(label.Properties?["isEnabled"] is Expr enabled && enabled is Path { Key: "state.on" });
+    }
+
+    [Fact]
+    public void Distinct_corners_store_each_radius()
+    {
+        var box = ForgeDsl.BoxView().CornerRadius(new DistinctCorners(8, 4, 2, 0));
+        var border = ForgeDsl.Border().StrokeCornerRadius(1, 2, 3, 4);
+
+        var boxCorners = box.Properties?["cornerRadius"] is Fields radii
+            ? radii
+            : throw new InvalidOperationException("cornerRadius is not an object.");
+        var stroke = border.Properties?["strokeCornerRadius"] is Fields outline
+            ? outline
+            : throw new InvalidOperationException("strokeCornerRadius is not an object.");
+        Assert.Equal(8, Number(boxCorners, "topLeft"));
+        Assert.Equal(4, Number(boxCorners, "topRight"));
+        Assert.Equal(2, Number(boxCorners, "bottomLeft"));
+        Assert.Equal(0, Number(boxCorners, "bottomRight"));
+        Assert.Equal(1, Number(stroke, "topLeft"));
+        Assert.Equal(4, Number(stroke, "bottomRight"));
+    }
+
+    [Fact]
+    public void Visual_and_item_display_binding_store_their_names()
+    {
+        var label = ForgeDsl.Label("title").Visual(VisualKind.MatchParent);
+        var picker = ForgeDsl.Picker("city").ItemDisplayBinding("name");
+        var carousel = ForgeDsl.CarouselView("pages").Threshold(2u);
+
+        Assert.True(label.Properties?["visual"] is Literal visual && visual is Text { Value: "MatchParent" });
+        Assert.True(picker.Properties?["itemDisplayBinding"] is Literal binding && binding is Text { Value: "name" });
+        Assert.True(carousel.Properties?["threshold"] is Literal threshold && threshold is Number { Value: 2 });
+    }
+
+    [Fact]
+    public void Header_footer_and_indicator_template_store_a_component()
+    {
+        var list = ForgeDsl.CollectionView("rows")
+            .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")))
+            .Footer(ForgeDsl.Label(ForgeDsl.Lit("End")))
+            .EmptyView(ForgeDsl.Label(ForgeDsl.Lit("None")));
+        var dots = ForgeDsl.IndicatorView().IndicatorTemplate(ForgeDsl.BoxView());
+
+        Assert.True(list.Properties?["header"] is ComponentNode header && header.Value is Literal caption && caption is Text { Value: "Cities" });
+        var json = JsonSerializer.Serialize(list, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+        Assert.NotNull(restored);
+        Assert.True(restored.Properties?["footer"] is ComponentNode footer && footer.Value is Literal end && end is Text { Value: "End" });
+        var empty = restored.Properties?["emptyView"] is ComponentNode emptyView
+            ? emptyView
+            : throw new InvalidOperationException("emptyView is not a component.");
+        var template = dots.Properties?["indicatorTemplate"] is ComponentNode indicator
+            ? indicator
+            : throw new InvalidOperationException("indicatorTemplate is not a component.");
+        Assert.Equal("label", empty.Name);
+        Assert.Equal("boxView", template.Name);
     }
 
     private static double Number(Fields fields, string name)

@@ -379,6 +379,10 @@ public static partial class ForgeDsl
 
     public static ComponentNode IsVisible(this ComponentNode component, Expr value) => SetProperty(component, "isVisible", value);
 
+    public static ComponentNode ItemDisplayBinding(this ComponentNode component, string value) => SetText(component, "itemDisplayBinding", value);
+
+    public static ComponentNode ItemDisplayBinding(this ComponentNode component, Expr value) => SetProperty(component, "itemDisplayBinding", value);
+
     public static ComponentNode ItemSizingStrategy(this ComponentNode component, ItemSizingStrategy value) => SetText(component, "itemSizingStrategy", value.ToString());
 
     public static ComponentNode ItemSizingStrategy(this ComponentNode component, Expr value) => SetProperty(component, "itemSizingStrategy", value);
@@ -790,6 +794,10 @@ public static partial class ForgeDsl
     public static ComponentNode VerticalTextAlignment(this ComponentNode component, TextAlignment value) => SetText(component, "verticalTextAlignment", value.ToString());
 
     public static ComponentNode VerticalTextAlignment(this ComponentNode component, Expr value) => SetProperty(component, "verticalTextAlignment", value);
+
+    public static ComponentNode Visual(this ComponentNode component, VisualKind value) => SetText(component, "visual", value.ToString());
+
+    public static ComponentNode Visual(this ComponentNode component, Expr value) => SetProperty(component, "visual", value);
 
     public static ComponentNode Width(this ComponentNode component, double value) => SetNumber(component, "width", value);
 
