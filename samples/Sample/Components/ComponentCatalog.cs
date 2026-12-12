@@ -3,7 +3,7 @@ namespace Sample.Components;
 /// <summary>
 /// Catalog primitive names, in the same order as the property tables.
 /// </summary>
-static class ComponentCatalog
+internal static class ComponentCatalog
 {
     public static readonly string[] Names =
     [

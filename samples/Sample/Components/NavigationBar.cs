@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-sealed partial class NavigationBar : Component
+internal sealed partial class NavigationBar : Component
 {
     [Prop]
     private VisualNode? _leftView;
@@ -57,12 +57,12 @@ sealed partial class NavigationBar : Component
             .LeftView(new NavigationButton());
     }
 
-    sealed class NavigationButtonState
+    private sealed class NavigationButtonState
     {
         public bool IsPressed { get; set; }
     }
 
-    sealed class NavigationButton : Component<NavigationButtonState>
+    private sealed class NavigationButton : Component<NavigationButtonState>
     {
         public override VisualNode Render()
         {

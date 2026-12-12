@@ -49,6 +49,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ReactorForge\ReactorForge.csproj" />
+    <ProjectReference Include="..\..\src\ReactorForge.Motion\ReactorForge.Motion.csproj" />
   </ItemGroup>
 
 </Project>

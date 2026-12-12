@@ -1,6 +1,6 @@
 namespace Sample.Components;
 
-static class ViewExtensions
+internal static class ViewExtensions
 {
     public static MauiReactor.ContentPage HideNavigationBar(this MauiReactor.ContentPage contentPage, bool hide = true)
     {

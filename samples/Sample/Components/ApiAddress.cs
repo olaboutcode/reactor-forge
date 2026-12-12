@@ -3,7 +3,7 @@ namespace Sample.Components;
 /// <summary>
 /// The sample API. The Android emulator reaches the host machine at 10.0.2.2.
 /// </summary>
-static class ApiAddress
+internal static class ApiAddress
 {
 #if ANDROID
     public const string Origin = "http://10.0.2.2:5257";

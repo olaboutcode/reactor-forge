@@ -238,32 +238,6 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Names a Reactor.Motion recipe. Duration, delay, and tracks stay in that recipe.
-    /// </summary>
-    public static Motion Play(string name, string? target = null, string? after = null, int? stagger = null)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(name);
-        return new Motion(name, target, after, stagger);
-    }
-
-    public static ComponentNode Motion(this ComponentNode component, params Motion[] motions)
-    {
-        ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(motions);
-        for (var index = 0; index < motions.Length; index++)
-        {
-            if (motions[index] is null)
-            {
-                throw new ArgumentNullException(nameof(motions));
-            }
-        }
-
-        return motions.Length is 0
-            ? component
-            : component with { Motions = [.. component.Motions, .. motions] };
-    }
-
-    /// <summary>
     /// Sets an initial screen state literal. It does not render.
     /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, string value)

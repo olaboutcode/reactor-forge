@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the async document.
 /// Data is a callback. The view stays on Loading until that callback returns the data document.
 /// </summary>
-sealed class AsyncExample : Component
+internal sealed class AsyncExample : Component
 {
     const string Address = ApiAddress.Origin + "/async";
 

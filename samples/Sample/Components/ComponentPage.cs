@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for one primitive.
 /// The host page owns the frame. A document page supplies the title.
 /// </summary>
-sealed class ComponentPage : ComponentWithProps<ComponentPage.ComponentPageProps>
+internal sealed class ComponentPage : ComponentWithProps<ComponentPage.ComponentPageProps>
 {
     internal sealed class ComponentPageProps
     {

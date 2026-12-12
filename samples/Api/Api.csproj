@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ReactorForge.DSL\ReactorForge.DSL.csproj" />
+    <ProjectReference Include="..\..\src\ReactorForge.Motion.DSL\ReactorForge.Motion.DSL.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the expression document.
 /// Each label is one opcode. The data document holds the paths those opcodes read.
 /// </summary>
-sealed class ExpressionsExample : Component
+internal sealed class ExpressionsExample : Component
 {
     const string Address = ApiAddress.Origin + "/expressions";
 

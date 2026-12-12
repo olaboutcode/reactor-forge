@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// <summary>
 /// A component the app draws. The document supplies <c>featured</c>, <c>count</c>, <c>note</c>, <c>caption</c>, <c>margin</c>, and <c>shadow</c>.
 /// </summary>
-static class Badge
+internal static class Badge
 {
     static readonly Color Ink = Color.FromArgb("#1C1C1E");
 

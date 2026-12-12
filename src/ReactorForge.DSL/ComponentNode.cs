@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ReactorForge.DSL.Internals;
 
 namespace ReactorForge.DSL;
 
@@ -45,8 +46,6 @@ public sealed record class ComponentNode
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
 
     public IReadOnlyList<Action> Actions { get; init; } = [];
-
-    public IReadOnlyList<Motion> Motions { get; init; } = [];
 
     public IReadOnlyDictionary<string, PropertyValue>? Properties { get; init; }
 

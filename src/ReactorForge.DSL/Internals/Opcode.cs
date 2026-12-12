@@ -1,0 +1,59 @@
+namespace ReactorForge.DSL.Internals;
+
+/// <summary>
+/// One formula opcode. <see cref="Name"/> is the JSON key.
+/// </summary>
+internal sealed record class Opcode(string Name)
+{
+    public static Opcode Path { get; } = new("path");
+
+    public static Opcode Lit { get; } = new("lit");
+
+    public static Opcode Eq { get; } = new("eq");
+
+    public static Opcode Ne { get; } = new("ne");
+
+    public static Opcode Lt { get; } = new("lt");
+
+    public static Opcode Gt { get; } = new("gt");
+
+    public static Opcode And { get; } = new("and");
+
+    public static Opcode Or { get; } = new("or");
+
+    public static Opcode Not { get; } = new("not");
+
+    public static Opcode Add { get; } = new("add");
+
+    public static Opcode Sub { get; } = new("sub");
+
+    public static Opcode Mul { get; } = new("mul");
+
+    public static Opcode Div { get; } = new("div");
+
+    public static Opcode Concat { get; } = new("concat");
+
+    public static Opcode If { get; } = new("if");
+
+    public static Opcode Coalesce { get; } = new("coalesce");
+
+    internal static IReadOnlyList<Opcode> Known { get; } =
+    [
+        Path,
+        Lit,
+        Eq,
+        Ne,
+        Lt,
+        Gt,
+        And,
+        Or,
+        Not,
+        Add,
+        Sub,
+        Mul,
+        Div,
+        Concat,
+        If,
+        Coalesce,
+    ];
+}

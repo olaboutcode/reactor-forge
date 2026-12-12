@@ -8,7 +8,7 @@ namespace Sample.Components;
 /// A path is read from the tapped row. A relative url is resolved against this document.
 /// Sheet names the presentation. The host reports the address and does not load it.
 /// </summary>
-sealed class UrlsExample : Component
+internal sealed class UrlsExample : Component
 {
     const string Address = ApiAddress.Origin + "/urls";
 

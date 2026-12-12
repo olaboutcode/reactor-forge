@@ -5,7 +5,7 @@ namespace ReactorForge.DSL;
 /// </summary>
 public sealed class FieldMap
 {
-    private readonly Dictionary<string, PropertyValue> _values = [with(StringComparer.Ordinal)];
+    readonly Dictionary<string, PropertyValue> _values = [with(StringComparer.Ordinal)];
 
     /// <summary>
     /// Sets a text field.

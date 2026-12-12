@@ -3,9 +3,9 @@
 namespace ReactorForge.DSL;
 
 /// <summary>
-/// A property is a literal, a formula, a thickness, or an object.
+/// A property is a literal, a formula, a thickness, an object, or a component.
 /// </summary>
-public readonly union PropertyValue(Literal, Expr, Thickness, Fields);
+public readonly union PropertyValue(Literal, Expr, Thickness, Fields, ComponentNode);
 
 /// <summary>
 /// Padding or margin, in the order left, top, right, bottom.

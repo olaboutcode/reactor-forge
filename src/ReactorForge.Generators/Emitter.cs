@@ -24,7 +24,7 @@ internal static class Emitter
         builder.AppendLine();
         builder.AppendLine("internal static class PropertyTables");
         builder.AppendLine("{");
-        builder.AppendLine("    internal readonly record struct PropertyDescriptor(ushort Id, ValueKind Kind, ushort Token);");
+        builder.AppendLine("    internal readonly record struct PropertyDescriptor(ushort Id, global::ReactorForge.Internals.ValueKind Kind, ushort Token);");
         builder.AppendLine();
         TryGet(builder);
         IdOf(builder, model);
@@ -78,7 +78,7 @@ internal static class Emitter
 
     private static void Apply(StringBuilder builder, Catalog.Model model)
     {
-        builder.AppendLine("    internal static void Apply(global::MauiReactor.VisualNode node, Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
+        builder.AppendLine("    internal static void Apply(global::MauiReactor.VisualNode node, global::ReactorForge.Internals.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
         builder.AppendLine("    {");
         builder.AppendLine("        switch (style.PrimitiveId)");
         builder.AppendLine("        {");
@@ -102,7 +102,7 @@ internal static class Emitter
 
     private static void ApplyMethod(StringBuilder builder, Catalog.Table table)
     {
-        builder.Append("    private static void ").Append(table.Apply).AppendLine("(global::MauiReactor.VisualNode node, Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
+        builder.Append("    private static void ").Append(table.Apply).AppendLine("(global::MauiReactor.VisualNode node, global::ReactorForge.Internals.Style style, global::System.Text.Json.Nodes.JsonNode? scope, ScreenState? state)");
         builder.AppendLine("    {");
         builder.AppendLine("        var slots = style.Slots;");
         builder.AppendLine("        for (var index = 0; index < slots.Length; index++)");
@@ -112,11 +112,20 @@ internal static class Emitter
         builder.AppendLine("            {");
         foreach (var property in table.Properties)
         {
+            if (property.Kind is "Node" or "Template")
+            {
+                continue;
+            }
+
             builder.Append("                case ").Append(property.Id).AppendLine(":");
             builder.AppendLine("                {");
             if (string.Equals(property.Kind, "Enum", StringComparison.Ordinal))
             {
                 builder.Append("                    var value = (").Append(property.ValueType).AppendLine(")style.ReadEnum(slot, scope, state);");
+            }
+            else if (string.Equals(property.Kind, "Binding", StringComparison.Ordinal))
+            {
+                builder.AppendLine("                    var value = style.ReadText(slot, scope, state);");
             }
             else
             {
@@ -124,7 +133,16 @@ internal static class Emitter
             }
 
             builder.Append("                    ").Append(property.Extension).Append('.').Append(property.Method);
-            builder.Append("((").Append(property.Constraint).AppendLine(")node, value);");
+            builder.Append("((").Append(property.Constraint).Append(")node, ");
+            if (string.Equals(property.Kind, "Binding", StringComparison.Ordinal))
+            {
+                builder.AppendLine("new global::Microsoft.Maui.Controls.Binding(value));");
+            }
+            else
+            {
+                builder.AppendLine("value);");
+            }
+
             builder.AppendLine("                    break;");
             builder.AppendLine("                }");
         }
@@ -145,7 +163,7 @@ internal static class Emitter
         foreach (var property in table.Properties)
         {
             builder.Append("        [\"").Append(property.Name).Append("\"] = new(");
-            builder.Append(property.Id).Append(", ValueKind.").Append(property.Kind).Append(", ").Append(property.Token).AppendLine("),");
+            builder.Append(property.Id).Append(", global::ReactorForge.Internals.ValueKind.").Append(property.Kind).Append(", ").Append(property.Token).AppendLine("),");
         }
 
         builder.AppendLine("    };");
@@ -191,21 +209,67 @@ internal static class Emitter
         builder.AppendLine();
         foreach (var set in model.Enums)
         {
-            builder.Append("    private static int ").Append(set.Method).AppendLine("(string text)");
-            builder.AppendLine("    {");
-            foreach (var name in set.Names)
-            {
-                builder.Append("        if (text.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
-                builder.AppendLine("        {");
-                builder.Append("            return (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
-                builder.AppendLine("        }");
-                builder.AppendLine();
-            }
+            EmitParse(builder, set);
+        }
+    }
 
-            builder.Append("        throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
-            builder.AppendLine("    }");
+    private static void EmitParse(StringBuilder builder, Catalog.EnumSet set)
+    {
+        builder.Append("    private static int ").Append(set.Method).AppendLine("(string text)");
+        builder.AppendLine("    {");
+        if (set.Flags)
+        {
+            EmitFlags(builder, set);
+        }
+        else
+        {
+            EmitName(builder, set);
+        }
+
+        builder.AppendLine("    }");
+        builder.AppendLine();
+    }
+
+    private static void EmitFlags(StringBuilder builder, Catalog.EnumSet set)
+    {
+        builder.AppendLine("        var parsed = 0;");
+        builder.AppendLine("        var any = false;");
+        builder.AppendLine("        foreach (var part in text.Split(',', global::System.StringSplitOptions.TrimEntries | global::System.StringSplitOptions.RemoveEmptyEntries))");
+        builder.AppendLine("        {");
+        foreach (var name in set.Names)
+        {
+            builder.Append("            if (part.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
+            builder.AppendLine("            {");
+            builder.Append("                parsed |= (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
+            builder.AppendLine("                any = true;");
+            builder.AppendLine("                continue;");
+            builder.AppendLine("            }");
             builder.AppendLine();
         }
+
+        builder.Append("            throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        if (!any)");
+        builder.AppendLine("        {");
+        builder.Append("            throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        return parsed;");
+    }
+
+    private static void EmitName(StringBuilder builder, Catalog.EnumSet set)
+    {
+        foreach (var name in set.Names)
+        {
+            builder.Append("        if (text.Equals(\"").Append(name).AppendLine("\", global::System.StringComparison.OrdinalIgnoreCase))");
+            builder.AppendLine("        {");
+            builder.Append("            return (int)").Append(set.Type).Append('.').Append(name).AppendLine(";");
+            builder.AppendLine("        }");
+            builder.AppendLine();
+        }
+
+        builder.Append("        throw new global::System.FormatException($\"'{text}' is not a ").Append(set.ShortName).AppendLine(".\");");
     }
 
     private static void Named(StringBuilder builder, string method, string type, string label, List<Catalog.Named> members)
@@ -246,6 +310,19 @@ internal static class Emitter
             "Keyboard" => "ReadKeyboard",
             "Image" => "ReadImage",
             "Brush" => "ReadBrush",
+            "Rect" => "ReadRect",
+            "Shadow" => "ReadShadow",
+            "Edges" => "ReadEdges",
+            "Dashes" => "ReadDashes",
+            "Shape" => "ReadShape",
+            "Geometry" => "ReadGeometry",
+            "Formatted" => "ReadFormatted",
+            "Content" => "ReadContent",
+            "ItemsLayout" => "ReadItemsLayout",
+            "Source" => "ReadSource",
+            "Item" => "ReadItem",
+            "Visual" => "ReadVisual",
+            "Binding" => "ReadText",
             _ => throw new InvalidOperationException($"Unknown property kind '{kind}'."),
         };
     }

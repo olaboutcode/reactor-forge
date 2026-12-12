@@ -5,7 +5,7 @@ namespace Api.Forge;
 /// <summary>
 /// Returns the layout document.
 /// A grid with no cell fills two columns. A set cell is kept.
-/// Absolute flags are set, and layout bounds are not a document property.
+/// Absolute flags and layout bounds are set on each box.
 /// </summary>
 public static class GetLayoutEndpoint
 {
@@ -59,7 +59,7 @@ public static class GetLayoutEndpoint
             Note("Each value is a literal. The first child is gridColumn 0, gridRow 0, and gridRowSpan 2, so it is as tall as both rows. The second is gridColumn 1 and gridRow 0. The third is gridColumn 1 and gridRow 1. columns is the literal *,* and rows is the literal Auto,Auto. Without these cells, the third child would be column 0 and row 1, on top of the tall child."),
             RowSpan(),
             Heading("Absolute flags"),
-            Note("absoluteLayoutFlags is a literal on each box. The first is None. The second is PositionProportional. Layout bounds are a rectangle, and a rectangle is not a document property, so the flag does not choose a position. Both boxes stay at the origin. The second box is shorter, so the first box stays visible under it."),
+            Note("absoluteLayoutFlags and absoluteLayoutBounds are literals on each box. The first flags are None and the bounds are 12, 16, 180, 100, so the box sits 12 by 16 points from the origin and is 180 by 100 points. The second flags are PositionProportional and the bounds are 0.45, 0.55, 0.5, 0.35, so the position and the size are fractions of the layout."),
             Flags());
     }
 
@@ -126,13 +126,21 @@ public static class GetLayoutEndpoint
                     Primary,
                     180,
                     100,
-                    "None"),
+                    AbsoluteLayoutFlags.None,
+                    12,
+                    16,
+                    180,
+                    100),
                 Box(
                     "PositionProportional",
                     Magenta,
                     120,
                     56,
-                    "PositionProportional"))
+                    AbsoluteLayoutFlags.PositionProportional,
+                    0.45,
+                    0.55,
+                    0.5,
+                    0.35))
             .HeightRequest(160)
             .BackgroundColor(Paper);
     }
@@ -177,7 +185,16 @@ public static class GetLayoutEndpoint
             .VFill();
     }
 
-    private static ComponentNode Box(string caption, string color, double width, double height, string flags)
+    private static ComponentNode Box(
+        string caption,
+        string color,
+        double width,
+        double height,
+        AbsoluteLayoutFlags flags,
+        double x,
+        double y,
+        double boundsWidth,
+        double boundsHeight)
     {
         return ForgeDsl
             .Border(Caption(caption))
@@ -187,7 +204,8 @@ public static class GetLayoutEndpoint
             .StrokeCornerRadius(12)
             .WidthRequest(width)
             .HeightRequest(height)
-            .AbsoluteLayoutFlags(flags);
+            .AbsoluteLayoutFlags(flags)
+            .AbsoluteLayoutBounds(x, y, boundsWidth, boundsHeight);
     }
 
     private static ComponentNode Caption(string text)
@@ -196,7 +214,7 @@ public static class GetLayoutEndpoint
             .Label(ForgeDsl.Lit(text))
             .FontSize(14)
             .TextColor("#FFFFFF")
-            .HorizontalTextAlignment("Center");
+            .HorizontalTextAlignment(TextAlignment.Center);
     }
 
     private static ComponentNode Stack(params ComponentNode[] children)

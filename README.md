@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui). The server sends a document. The app renders it from registered components.
 
-The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. The MAUI docs describe each control. This page describes the document, the builder, and the render.
+The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. Motion is a separate pair: `Reactor.Forge.Motion.DSL` records a Reactor.Motion recipe, and `Reactor.Forge.Motion` plays it. The MAUI docs describe each control. This page describes the document, the builder, and the render.
 
 ## Table of contents
 
@@ -15,11 +15,11 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
   - [Properties](#properties)
   - [Actions](#actions)
   - [Screen state](#screen-state)
-  - [Motion](#motion)
 - [Rendering](#rendering)
   - [Placement](#placement)
   - [Control values](#control-values)
   - [Custom components](#custom-components)
+- [Motion](#motion)
 - [ForgeService](#forgeservice)
 - [ForgeView](#forgeview)
 - [Sample](#sample)
@@ -76,7 +76,7 @@ new ForgeView()
 
 ## Document
 
-A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `motions`, `properties`, and `state`. One node shape keeps layout, lists, and motion on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
 
 `Document` takes the version. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
 
@@ -202,13 +202,13 @@ Inside a row, `title` is that row's title. On the page, the same path reads the 
 
 Every settable property of a catalog primitive travels under `properties`. The method name is the MAUI setter. The document key is that name in camelCase. The meaning of each setter is in the [.NET MAUI controls docs](https://learn.microsoft.com/dotnet/maui/user-interface/controls/).
 
-The property table is generated when Reactor.Forge is compiled. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+The property table is generated when Reactor.Forge is compiled. `ForgeDsl` has a method for each MauiReactor setter the walk classifies. Page, window, title-bar, shell, flyout, and web-view setters are omitted. The app owns that chrome and the browser. `Navigate` and `Back` ask the host to move. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-A string is a literal, including a color, an enum name, a date, and a time. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `Columns` and `Rows` are strings.
+A string is a literal, including a color, a date, and a time. A closed set is an enum, and the document stores that enum's name. `FontAttributes.Bold` stores `Bold`. Flags combine with `|`, so `FontAttributes.Bold | FontAttributes.Italic` stores `Bold, Italic`. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `HorizontalOptions` and `VerticalOptions` also take `LayoutOptions`. `Columns` and `Rows` are strings. `CornerRadius` and `StrokeCornerRadius` take one number, or four numbers in the order top left, top right, bottom left, bottom right. `Visual` takes `VisualMarker`: `Default` or `MatchParent`. `ItemDisplayBinding` takes the property name of each picker item. `Header`, `Footer`, and `IndicatorTemplate` take a component. `EmptyView` takes text or a component. `Threshold` takes a double or a uint.
 
-`class`, `style`, `themeKey`, `autoSize`, `onColor`, and `value` are set with `Property`. `Value` is the node value, so a slider's value property is `Property("value", ForgeDsl.Lit(1))`.
+`Class`, `Style`, `ThemeKey`, `AutoSize`, and `OnColor` set those properties. `Value(double)` sets a slider or stepper value. `Value(string)` and `Value(Expr)` set the node value. A formula for the value property is `Property("value", expression)`.
 
-An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. An object property stays a JSON object. `Object` builds one. An object on a catalog primitive fails `Parse`. A rectangle, a shadow, a column-definition collection, a row-definition collection, and a safe-area edge have no catalog property.
+An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. `Object` builds an object. `AbsoluteLayoutBounds` takes x, y, width, and height. `Shadow` takes a brush, a radius, an opacity, and an offset. The offset is `x` and `y`. `SafeAreaEdges` takes `SafeAreaEdges`. `SafeAreaRegions` names `None`, `SoftInput`, `Container`, `Default`, and `All`, and they combine with `|`. `SafeAreaEdges.Container` applies one region to every edge. Two arguments are the horizontal and vertical edges. Four arguments are left, top, right, and bottom. `Columns` and `Rows` take a comma-separated list of grid lengths, such as `*,Auto,100`. `StrokeDashArray` takes a comma-separated list of lengths. `StrokeShape` takes `new Rectangle()`, `new Ellipse()`, or `new RoundRectangle().CornerRadius(...)`. `Clip` takes `new RectangleGeometry().Rect(x, y, width, height)`, `new EllipseGeometry().Center(x, y).RadiusX(radiusX).RadiusY(radiusY)`, or `new RoundRectangleGeometry().Rect(x, y, width, height).CornerRadius(...)`. `FormattedText` is an object of spans, in order. Each span has `text`, and can set `textColor`, `fontSize`, `fontAttributes`, and `fontFamily`. `ContentLayout` takes `new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, spacing)`. `ItemsLayout` takes `new VerticalLinearItemsLayout()`, `new HorizontalLinearItemsLayout()`, `new VerticalGridItemsLayout(span)`, or `new HorizontalGridItemsLayout(span)`. A grid can set `horizontalItemSpacing` and `verticalItemSpacing`. A linear layout can set `itemSpacing`. `ItemsSource` and `SelectedItems` take a comma-separated list, or a path whose value is an array of text or numbers. `SelectedItem` and `CurrentItem` take text or a number. A radio button value is `Property("value", "red")` or `Property("value", expression)`, because `Value(string)` sets the node value. `LeftItems`, `RightItems`, `TopItems`, and `BottomItems` are objects a custom component reads. Swipe view is not a catalog primitive. Any other object on a catalog primitive fails `Parse`.
 
 ```csharp
 // server
@@ -219,7 +219,36 @@ ForgeDsl.Label("title")
     .HStart();
 
 ForgeDsl.Switch("ready")
-    .Property("onColor", "#512BD4");
+    .OnColor("#512BD4");
+
+ForgeDsl.Slider("volume")
+    .Value(0.4);
+
+ForgeDsl.BoxView()
+    .AbsoluteLayoutBounds(12, 16, 180, 100)
+    .Shadow("#000000", 12, 0.16, 0, 6);
+
+ForgeDsl.Border()
+    .StrokeShape(new RoundRectangle().CornerRadius(8))
+    .StrokeDashArray(4, 2);
+
+ForgeDsl.BoxView()
+    .CornerRadius(8, 4, 2, 0)
+    .Visual(VisualMarker.Default);
+
+ForgeDsl.Picker("city")
+    .ItemDisplayBinding("name");
+
+ForgeDsl.CollectionView("rows")
+    .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
+
+ForgeDsl.Label("title")
+    .FormattedText(ForgeDsl.Object()
+        .Set("name", ForgeDsl.Object().Set("text", "Ada").Set("fontAttributes", "Bold")))
+    .FontAttributes(FontAttributes.Bold | FontAttributes.Italic);
+
+ForgeDsl.VStack()
+    .SafeAreaEdges(new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.SoftInput | SafeAreaRegions.Container, SafeAreaRegions.All));
 
 ForgeDsl.Component("badge")
     .Value("item.tag")
@@ -372,19 +401,6 @@ new ForgeView()
 
 `ForgeView` keeps this bag for the current page. `IForgeService.Render` starts from the initial literals on each call.
 
-### Motion
-
-`Play` names a Reactor.Motion recipe. It can set a child id, another motion to follow, and a row stagger. `Motion` appends that instruction. Duration, delay, and tracks stay in the recipe. The document only names it. `Id` marks the child the recipe targets.
-
-```csharp
-// server
-ForgeDsl.Label("title")
-    .Id("title")
-    .Motion(ForgeDsl.Play("fade-in", target: "title"));
-```
-
-Motions are not played.
-
 ## Rendering
 
 `Forge.Parse` reads the JSON. `Forge.Render` walks one page and returns a `VisualNode`. The registered names are `vStack`, `hStack`, `grid`, `scrollView`, `vScrollView`, `hScrollView`, `border`, `contentView`, `absoluteLayout`, `flexLayout`, `refreshView`, `collectionView`, `carouselView`, `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, `progressBar`, `boxView`, `activityIndicator`, and `indicatorView`.
@@ -443,13 +459,13 @@ new ForgeView()
     .Page("show");
 ```
 
-`collectionView` and `carouselView` show each repeated prototype as an item. Layout bounds are a rectangle, and a rectangle has no catalog property, so a child of `absoluteLayout` stays at the origin.
+`collectionView` and `carouselView` show each repeated prototype as an item. `AbsoluteLayoutBounds` places a child of `absoluteLayout`. A child that sets no bounds stays at the origin.
 
 ### Control values
 
 The node `value` is written onto the matching control after the factory returns it. The document stays one shape. The path is evaluated, then the built-in maps that JSON value onto the control.
 
-`label`, `button`, `entry`, `editor`, `searchBar`, and `radioButton` use the text. `checkBox` and `switch` use a bool. `slider`, `stepper`, and `progressBar` use a number. `image` and `imageButton` use a picture: a string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source. A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
+`label`, `button`, `entry`, `editor`, `searchBar`, and `radioButton` use the text. `checkBox` and `switch` use a bool. `slider`, `stepper`, and `progressBar` use a number. `image` and `imageButton` use a picture. A string that ends in `.svg` or `.svgz` is drawn to a bitmap, because the platform decoder does not paint SVG. Any other string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source. A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
 
 A date picker reads a date from its `date` property. A time picker reads a time from its `time` property. The node `value` sets that date or time when the evaluated JSON is already a date or a time.
 
@@ -497,6 +513,73 @@ new ForgeView()
 ```
 
 The server side of that badge is the `Object` property in [Properties](#properties).
+
+## Motion
+
+Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. `Forge.Parse` leaves a `motions` array unread until the app has called `ForgeMotion.Enable`. `ForgeMotion.Parse` does that read itself. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. Binding does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. A button can carry a `player` object with one call, `forward`, `reverse`, `pause`, `reset`, or `resume`, whose value is that id. The tap looks the player up. A tap before the view loads does nothing. `Forward` on a finished player does nothing until `Reset`. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `Enable` runs before that view loads.
+
+A motion is one recipe. `id` on that object names its `MotionPlayer`. A beat `id` is a different name. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
+
+`steps` keeps call order. Each step has one key, and that key is the Reactor.Motion method: `fadeIn`, `fadeOut`, `slideIn`, `slideOut`, `scaleIn`, `scaleOut`, `opacity`, `translate`, `translateX`, `translateY`, `anchorX`, `anchorY`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `perspective`, `withDuration`, `withDelay`, `withEasing`, `withRate`, `withReduceMotion`, `repeat`, `yoyo`, `stagger`, `then`, `add`, `and`, `withSpring`, `settle`, `withPose`, `fromPlace`, `withColorSpace`, `path`, `backgroundColor`, `width`, `height`, `widthToContent`, `heightToContent`, `cornerRadius`, and `keyframes`. A numeric track is a number, `{ "from", "to" }`, or an array of `{ "at", "value", "easing" }` stops. `withEasing` is a built-in name (`linear`, `sinIn`, `sinOut`, `sinInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `bounceIn`, `bounceOut`, `springIn`, `springOut`) or `{ "cubicBezier": [x1, y1, x2, y2] }`. `stagger` is `Motion.Stagger`: step, origin (`start`, `center`, `end`), and an optional grid. `spring` is `default`, `snappy`, `gentle`, or `{ "stiffness", "damping", "mass" }`. `path` is an SVG `d` string. `then` and `add` place beats. A beat `target` is a view name or a bind index, and `id` names the beat. `Then(motion, "box")` sets the beat id. The view name is `target`. An unknown key fails in `Reactor.Forge.Motion.DSL`. A missing child id fails the render.
+
+`Transform`, `OnBeat`, and the other recipe callbacks are not document calls. `Property` needs a bindable property, so it is not a call either. Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app. `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
+
+Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call. `ForgeMotionDsl.Write` emits the `motions` array and the `player` object. The core serializer leaves both out.
+
+```csharp
+// server
+using ReactorForge.DSL;
+using ReactorForge.Motion.DSL;
+
+var card = ForgeDsl.VStack(
+        ForgeDsl.Label("title").Id("title"),
+        ForgeDsl.Label("note").Id("note"))
+    .Motion(
+        ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title"),
+        ForgeMotionDsl.Timeline(duration: 280, easing: "cubicOut", delay: 300)
+            .Add(ForgeMotionDsl.Define(motion => motion.FadeIn().SlideIn(SlideFrom.Left, 48)), id: "intro")
+            .Then(ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(200)), "pulse")
+            .Target("note"));
+
+var json = ForgeMotionDsl.Write(ForgeDsl.Document("home").Page("show", card));
+```
+
+```csharp
+// app
+using System.Text.Json.Nodes;
+using Reactor.Motion;
+using ReactorForge;
+using ReactorForge.Motion;
+
+MotionPlayer? player;
+ForgeMotion.OnBind((id, bound) =>
+{
+    if (id == "intro")
+    {
+        player = bound;
+    }
+});
+
+ForgeMotion.Enable();
+var document = Forge.Parse(json);
+var visual = Forge.Render(document, "show", JsonNode.Parse("""{ "title": "One", "note": "Two" }""")!);
+player?.Forward();
+```
+
+A document button passes that player. `On` is the last call on the button.
+
+```csharp
+var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
+var page = ForgeDsl.VStack(
+    ForgeDsl.Label("title").Motion(intro),
+    ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));
+```
+
+```json
+{ "name": "button", "value": "Play", "player": { "forward": "intro" } }
+```
 
 ## ForgeService
 
@@ -614,36 +697,42 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 
 `GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
-The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, and `/async`. The version of each one is that name. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
+The other documents are `GET /navigation`, `/commands`, `/expressions`, `/when`, `/templates`, `/state`, `/properties`, `/urls`, `/forms`, `/layout`, and `/async`. The version of each one is that name. Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ForgeMotion.Enable` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. The document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
 
-The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
 The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 
 ## Layout
 
-The repository has two packable libraries, a generator, two samples, and two test projects. The DSL builds documents without MAUI. The client renders them. Sample apps do not get a test project.
+The repository has four packable libraries, a generator, two samples, and four test projects. The DSL builds documents without MAUI. The client renders them. The motion packages are optional. Sample apps do not get a test project.
 
 | Path | Role |
 |---|---|
 | `src/ReactorForge.DSL` | Packable server DSL. Assembly `Reactor.Forge.DSL`. |
 | `src/ReactorForge` | Packable MAUI client. Assembly `Reactor.Forge`. |
+| `src/ReactorForge.Motion.DSL` | Packable motion DSL. Assembly `Reactor.Forge.Motion.DSL`. |
+| `src/ReactorForge.Motion` | Packable motion client. Assembly `Reactor.Forge.Motion`. References the `Reactor.Motion` package. |
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
 | `samples/Sample` | MauiReactor sample app. |
 | `samples/Api` | ASP.NET Core host. Uses the DSL. Not a package. |
 | `tests/ReactorForge.DSL.Tests` | xUnit tests for the DSL. `net11.0`. |
+| `tests/ReactorForge.Motion.DSL.Tests` | xUnit tests for the motion DSL. `net11.0`. |
 | `tests/ReactorForge.Tests` | xUnit tests for the MAUI client. `net11.0`. |
+| `tests/ReactorForge.Motion.Tests` | xUnit tests for the motion client. `net11.0`. |
 | `ReactorForge.slnx` | Solution. |
 | `Directory.Packages.props` | Central package versions. |
 
 ## Building
 
-The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` does not reference MAUI, so its tests run without the workload.
+The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` and `Reactor.Forge.Motion.DSL` do not reference MAUI, so their tests run without the workload. `Reactor.Forge.Motion` references the `Reactor.Motion` package.
 
 ```bash
 dotnet workload install maui
 dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
+dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
 dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
+dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release -f net11.0 --nologo
 dotnet run --project samples/Api
 ```
 

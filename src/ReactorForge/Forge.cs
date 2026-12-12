@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
+using ReactorForge.Internals;
 using DslThickness = ReactorForge.DSL.Thickness;
+using Style = ReactorForge.Internals.Style;
 
 namespace ReactorForge;
 
@@ -56,6 +58,11 @@ public static class Forge
             throw new FormatException("A Reactor.Forge document needs a page.");
         }
         var lowered = Lower(document);
+        if (MotionHook.Attach is { } attach)
+        {
+            lowered = attach(lowered, payload);
+        }
+
         Documents[version] = lowered;
         return lowered;
     }
@@ -121,19 +128,43 @@ public static class Forge
             }
         }
 
+        var properties = LowerComponents(node.Properties);
         return node with
         {
             Children = children ?? node.Children,
+            Properties = properties,
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
-            Packed = node.Properties is { Count: > 0 } properties && PropertyTables.IdOf(node.Name) != 0
+            Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
                 ? Style.Pack(node.Name, properties)
                 : null,
-            PropertyFormulas = node.Properties is { Count: > 0 } custom && PropertyTables.IdOf(node.Name) == 0
-                ? LowerProperties(custom)
+            PropertyFormulas = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) == 0
+                ? LowerProperties(properties)
                 : null,
         };
+    }
+
+    private static IReadOnlyDictionary<string, PropertyValue>? LowerComponents(IReadOnlyDictionary<string, PropertyValue>? properties)
+    {
+        if (properties is null)
+        {
+            return null;
+        }
+
+        Dictionary<string, PropertyValue>? lowered = null;
+        foreach (var property in properties)
+        {
+            if (property.Value is not ComponentNode child)
+            {
+                continue;
+            }
+
+            lowered ??= new Dictionary<string, PropertyValue>(properties, StringComparer.Ordinal);
+            lowered[property.Key] = Lower(child);
+        }
+
+        return lowered ?? properties;
     }
 
     private static Dictionary<string, Formula>? LowerProperties(IReadOnlyDictionary<string, PropertyValue>? properties)
@@ -157,6 +188,8 @@ public static class Forge
                     formulas.Add(property.Key, Formula.Lower(expr));
                     break;
                 case Fields:
+                    break;
+                case ComponentNode:
                     break;
                 default:
                     throw new FormatException($"Property '{property.Key}' has no value.");
@@ -328,6 +361,7 @@ public static class Forge
             Literal literal => Evaluation.Run(Formula.Lower(literal), scope, state),
             Expr expr => Evaluation.Run(Formula.Lower(expr), scope, state),
             Fields fields => FieldsObject(fields, scope, state),
+            ComponentNode child => JsonSerializer.SerializeToNode(child, Json),
             _ => throw new FormatException("A property has no value."),
         };
     }
@@ -370,7 +404,7 @@ public static class Forge
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
     /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
-    /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item.
+    /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item. <c>Header</c>, <c>Footer</c>, and <c>EmptyView</c> can be a component. An indicator template is a component.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
     /// A picker <c>items</c> path is an array of strings. The value selects a matching choice and is also the title.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
@@ -403,7 +437,7 @@ public static class Forge
         var inputs = new List<string>();
         EntryField.Seed(root, data, document.Components, bag, HasFactory, IsField, inputs);
         var link = new Navigation.Link(documentUrl, onNavigation, onIntent);
-        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link);
+        return Render(root, root, data, document.Components, [with(StringComparer.Ordinal)], bag, inputs, link, null, 0);
     }
 
     /// <summary>
@@ -458,6 +492,16 @@ public static class Forge
         throw new InvalidOperationException("The document has no page.");
     }
 
+    private static object? Below(object? own, object? pending) =>
+        MotionHook.Chain is { } chain ? chain(own, pending) : pending;
+
+    private static VisualNode ApplyMotion(string? id, VisualNode visual, object? own, object? pending)
+    {
+        return MotionHook.Bind is not { } bind || (own is null && pending is null)
+            ? visual
+            : bind(visual, id, own, pending);
+    }
+
     private static VisualNode? Render(
         ComponentNode node,
         ComponentNode screen,
@@ -466,13 +510,15 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         return Skipped(node, scope, state) ? null
             : Factory(node, scope, state) is { } factory
-                ? Visual(node, screen, scope, templates, expanding, state, inputs, link, factory)
+                ? Visual(node, screen, scope, templates, expanding, state, inputs, link, pending, row, factory)
                 : templates.TryGetValue(node.Name, out var template)
-                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link)
+                    ? Expand(node, template, screen, scope, templates, expanding, state, inputs, link, pending, row)
                     : throw new InvalidOperationException($"No component is registered for '{node.Name}'.");
     }
 
@@ -485,16 +531,21 @@ public static class Forge
         ScreenState state,
         List<string> inputs,
         Navigation.Link link,
+        object? pending,
+        int row,
         Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
     {
+        var own = MotionHook.Push?.Invoke(node, row);
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
-        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link));
+        var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row));
         visual = PickerChoices(node, visual, value, scope, state);
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
             visual = visual.Apply(packed, scope, state);
         }
+
+        visual = AttachSlots(node, visual, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row);
 
         if (IsField(node) && visual is MauiReactor.Entry entry)
         {
@@ -504,8 +555,77 @@ public static class Forge
         Navigation.Listen(visual, node.Actions, scope, state, link);
         StateActions.Listen(visual, node.Actions, scope, state);
         Forms.Listen(visual, node.Actions, scope, state, inputs);
-        return visual;
+        return ApplyMotion(node.Id, visual, own, pending);
     }
+
+    private static VisualNode AttachSlots(
+        ComponentNode node,
+        VisualNode visual,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending,
+        int row)
+    {
+        visual = AttachItem(node, visual, "header", static (items, child) => StructuredItemsViewExtensions.Header(items, child), screen, scope, templates, expanding, state, inputs, link, pending, row);
+        visual = AttachItem(node, visual, "footer", static (items, child) => StructuredItemsViewExtensions.Footer(items, child), screen, scope, templates, expanding, state, inputs, link, pending, row);
+        visual = AttachItem(node, visual, "emptyView", static (items, child) => ItemsViewExtensions.EmptyView(items, child), screen, scope, templates, expanding, state, inputs, link, pending, row);
+        return AttachIndicator(node, visual, screen, scope, templates, state, inputs, link, pending, row);
+    }
+
+    private static VisualNode AttachItem(
+        ComponentNode node,
+        VisualNode visual,
+        string name,
+        Func<IStructuredItemsView, VisualNode, IStructuredItemsView> apply,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending,
+        int row)
+    {
+        if (ComponentOf(node, name) is not { } child || visual is not IStructuredItemsView items)
+        {
+            return visual;
+        }
+
+        var rendered = Render(child, screen, scope, templates, expanding, state, inputs, link, pending, row)
+            ?? throw new FormatException($"Property '{name}' needs a component.");
+        return (VisualNode)apply(items, rendered);
+    }
+
+    private static VisualNode AttachIndicator(
+        ComponentNode node,
+        VisualNode visual,
+        ComponentNode screen,
+        JsonNode scope,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending,
+        int row)
+    {
+        return ComponentOf(node, "indicatorTemplate") is not { } template || visual is not MauiReactor.IIndicatorView indicator
+            ? visual
+            : (VisualNode)IndicatorViewExtensions.IndicatorTemplate(
+                indicator,
+                () => Render(template, screen, scope, templates, [with(StringComparer.Ordinal)], state, inputs, link, pending, row)
+                    ?? throw new FormatException("An indicator template needs a component."));
+    }
+
+    private static ComponentNode? ComponentOf(ComponentNode node, string name) =>
+        node.Properties is { } properties && properties.TryGetValue(name, out var value) && value is ComponentNode child
+            ? child
+            : null;
 
     private static VisualNode? Expand(
         ComponentNode use,
@@ -516,7 +636,9 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         if (!expanding.Add(use.Name))
         {
@@ -525,15 +647,17 @@ public static class Forge
 
         try
         {
-            var visual = Render(template, screen, scope, templates, expanding, state, inputs, link);
-            if (visual is not null)
+            var own = MotionHook.Push?.Invoke(use, row);
+            var visual = Render(template, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row);
+            if (visual is null)
             {
-                Navigation.Listen(visual, use.Actions, scope, state, link);
-                StateActions.Listen(visual, use.Actions, scope, state);
-                Forms.Listen(visual, use.Actions, scope, state, inputs);
+                return null;
             }
 
-            return visual;
+            Navigation.Listen(visual, use.Actions, scope, state, link);
+            StateActions.Listen(visual, use.Actions, scope, state);
+            Forms.Listen(visual, use.Actions, scope, state, inputs);
+            return ApplyMotion(use.Id, visual, own, pending);
         }
         finally
         {
@@ -602,13 +726,15 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link)
-                : Once(node, screen, scope, templates, expanding, state, inputs, link);
+                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link, pending)
+                : Once(node, screen, scope, templates, expanding, state, inputs, link, pending, row);
     }
 
     private static List<VisualNode> Rows(
@@ -620,7 +746,8 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending)
     {
         if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
         {
@@ -628,12 +755,14 @@ public static class Forge
         }
 
         var rendered = new List<VisualNode>(array.Count);
+        var row = 0;
         foreach (var element in array)
         {
-            if (element is JsonNode row && Match(prototypes, row, state) is { } prototype
-                && Render(prototype, screen, row, templates, expanding, state, inputs, link) is { } child)
+            if (element is JsonNode item && Match(prototypes, item, state) is { } prototype
+                && Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, row) is { } child)
             {
                 rendered.Add(child);
+                row++;
             }
         }
 
@@ -662,12 +791,14 @@ public static class Forge
         HashSet<string> expanding,
         ScreenState state,
         List<string> inputs,
-        Navigation.Link link)
+        Navigation.Link link,
+        object? pending,
+        int row)
     {
         var rendered = new List<VisualNode>(node.Children.Count);
         for (var index = 0; index < node.Children.Count; index++)
         {
-            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs, link) is { } child)
+            if (Render(node.Children[index], screen, scope, templates, expanding, state, inputs, link, pending, row) is { } child)
             {
                 rendered.Add(child);
             }

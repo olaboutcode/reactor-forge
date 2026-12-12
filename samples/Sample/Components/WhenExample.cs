@@ -7,7 +7,7 @@ namespace Sample.Components;
 /// A MauiReactor content page that hosts <see cref="ForgeView"/> for the when document.
 /// A false when hides that node and its children. Repeated rows use the first matching when.
 /// </summary>
-sealed class WhenExample : Component
+internal sealed class WhenExample : Component
 {
     const string Address = ApiAddress.Origin + "/when";
 
