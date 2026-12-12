@@ -78,6 +78,13 @@ public static class GetForgeEndpoint
 
     private const string Magenta = "#D600AA";
 
+    private static ComponentNode Mark(string text) =>
+        ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(16)
+            .TextColor(Ink)
+            .Padding(16, 12);
+
     private static ComponentNode Note(string text) =>
         ForgeDsl
             .Label(ForgeDsl.Lit(text))
@@ -97,9 +104,9 @@ public static class GetForgeEndpoint
                     .Label(ForgeDsl.Lit(caption))
                     .FontSize(12)
                     .TextColor(Ink)
-                    .HorizontalTextAlignment("Center"))
+                    .HorizontalTextAlignment(TextAlignment.Center))
             .Spacing(8)
-            .HorizontalOptions("Center");
+            .HorizontalOptions(LayoutOptions.Center);
 
     private static ComponentNode RowOfTiles() =>
         ForgeDsl.HStack(
@@ -155,7 +162,7 @@ public static class GetForgeEndpoint
                     .Label("title")
                     .TextColor(Ink)
                     .FontSize(16)
-                    .VerticalOptions("Center"))
+                    .VerticalOptions(LayoutOptions.Center))
             .Spacing(12)
             .Padding(16)
             .BackgroundColor(Paper);
@@ -170,7 +177,9 @@ public static class GetForgeEndpoint
                     .FontSize(22)
                     .TextColor(Ink),
                 Note("Spacing puts each child on its own row."),
-                RowOfTiles()),
+                Note("SafeAreaEdges is Container."),
+                RowOfTiles())
+                .SafeAreaEdges(SafeAreaEdges.Container),
             "hStack" => ForgeDsl
                 .HStack(
                     Tile(Primary, "One"),
@@ -246,6 +255,8 @@ public static class GetForgeEndpoint
                         RowOfTiles()))
                 .Stroke(Primary)
                 .StrokeThickness(1)
+                .StrokeShape(new RoundRectangle().CornerRadius(16))
+                .StrokeDashArray(8, 4)
                 .Padding(8)
                 .Margin(24)
                 .BackgroundColor(Paper)
@@ -269,10 +280,10 @@ public static class GetForgeEndpoint
                     Tile(Magenta, "Two"),
                     Tile(Tertiary, "Three"),
                     Tile(PrimaryDark, "Four"))
-                .Direction("Row")
-                .Wrap("Wrap")
-                .JustifyContent("SpaceBetween")
-                .AlignItems("Center")
+                .Direction(FlexDirection.Row)
+                .Wrap(FlexWrap.Wrap)
+                .JustifyContent(FlexJustify.SpaceBetween)
+                .AlignItems(FlexAlignItems.Center)
                 .Padding(24)
                 .BackgroundColor(Paper)
                 .VStart(),
@@ -295,7 +306,10 @@ public static class GetForgeEndpoint
                 .VStart(),
             "collectionView" => ForgeDsl
                 .CollectionView("rows", Row())
-                .HeightRequest(280)
+                .Header(Mark("Rows"))
+                .Footer(Mark("End"))
+                .ItemsLayout(new VerticalGridItemsLayout(2))
+                .HeightRequest(340)
                 .BackgroundColor(Paper)
                 .VStart(),
             "carouselView" => ForgeDsl
@@ -331,11 +345,14 @@ public static class GetForgeEndpoint
                 .VStart(),
             "button" => ForgeDsl
                 .Button(ForgeDsl.Lit("button"))
+                .ImageSource(origin + "/images/gallery_mark.jpg")
+                .ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8))
                 .TextColor("#FFFFFF")
                 .BackgroundColor(Primary)
                 .Margin(24, 8)
-                .MinimumHeightRequest(44)
+                .MinimumHeightRequest(88)
                 .CornerRadius(12)
+                .HStart()
                 .VCenter(),
             "image" or "imageButton" => Picture(name, origin),
             "entry" => Field(
@@ -378,7 +395,7 @@ public static class GetForgeEndpoint
         {
             "image" => ForgeDsl
                 .Image(ForgeDsl.Lit(origin + "/images/gallery_flower.jpg"))
-                .Aspect("AspectFit")
+                .Aspect(Aspect.AspectFit)
                 .HeightRequest(160)
                 .WidthRequest(160)
                 .Margin(24)
@@ -386,7 +403,7 @@ public static class GetForgeEndpoint
                 .VStart(),
             _ => ForgeDsl
                 .ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg"))
-                .Aspect("AspectFit")
+                .Aspect(Aspect.AspectFit)
                 .HeightRequest(88)
                 .WidthRequest(88)
                 .Margin(24)
@@ -414,6 +431,7 @@ public static class GetForgeEndpoint
             _ => ForgeDsl
                 .Picker(ForgeDsl.Lit("One"))
                 .Items("choices")
+                .ItemDisplayBinding(".")
                 .HeightRequest(44)
                 .Title("picker")
                 .Margin(24)
@@ -445,8 +463,9 @@ public static class GetForgeEndpoint
                 .BoxView()
                 .Color(Primary)
                 .HeightRequest(80)
-                .WidthRequest(80)
-                .CornerRadius(16)
+                .WidthRequest(120)
+                .CornerRadius(28, 0, 0, 28)
+                .Visual(VisualMarker.Default)
                 .Margin(24)
                 .HStart()
                 .VStart(),
@@ -461,7 +480,12 @@ public static class GetForgeEndpoint
             "indicatorView" => ForgeDsl
                 .IndicatorView()
                 .Count(4)
-                .IndicatorColor(Primary)
+                .IndicatorTemplate(ForgeDsl
+                    .BoxView()
+                    .Color(Primary)
+                    .WidthRequest(12)
+                    .HeightRequest(12)
+                    .CornerRadius(8, 0, 8, 0))
                 .HeightRequest(40)
                 .Margin(24)
                 .HStart()

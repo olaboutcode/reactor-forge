@@ -38,7 +38,7 @@ internal static class Anchor
             => ForgeDsl.Border(
                 ForgeDsl
                     .Image(ForgeDsl.Lit(origin + "/images/" + image))
-                    .Aspect("AspectFit")
+                    .Aspect(Aspect.AspectFit)
                     .HeightRequest(22)
                     .WidthRequest(22)
                     .VCenter()

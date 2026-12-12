@@ -77,7 +77,7 @@ internal sealed class HomePage : Component
                     ink),
                 Section("Properties"),
                 Row(
-                    "Expressions on a primitive",
+                    "Typed values and paths",
                     OpenProperties,
                     ink))
             .Spacing(0);

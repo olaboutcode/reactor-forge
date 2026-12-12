@@ -202,13 +202,13 @@ Inside a row, `title` is that row's title. On the page, the same path reads the 
 
 Every settable property of a catalog primitive travels under `properties`. The method name is the MAUI setter. The document key is that name in camelCase. The meaning of each setter is in the [.NET MAUI controls docs](https://learn.microsoft.com/dotnet/maui/user-interface/controls/).
 
-The property table is generated when Reactor.Forge is compiled. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+The property table is generated when Reactor.Forge is compiled. `ForgeDsl` has a method for each MauiReactor setter the walk classifies. Page, window, title-bar, shell, flyout, and web-view setters are omitted. The app owns that chrome and the browser. `Navigate` and `Back` ask the host to move. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. A later payload can set any property from that build. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-A string is a literal, including a color, an enum name, a date, and a time. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `Columns` and `Rows` are strings.
+A string is a literal, including a color, a date, and a time. A closed set is an enum, and the document stores that enum's name. `FontAttributes.Bold` stores `Bold`. Flags combine with `|`, so `FontAttributes.Bold | FontAttributes.Italic` stores `Bold, Italic`. `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`. A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`. Pass an `Expr` when the value is a path. An omitted property keeps the control's own default. `Padding`, `Margin`, and `PeekAreaInsets` take one number, a horizontal and a vertical number, or left, top, right, and bottom. `HStart`, `HCenter`, `HEnd`, and `HFill` write `horizontalOptions`. `VStart`, `VCenter`, `VEnd`, and `VFill` write `verticalOptions`. `Center` writes both. `HorizontalOptions` and `VerticalOptions` also take `LayoutOptions`. `Columns` and `Rows` are strings. `CornerRadius` and `StrokeCornerRadius` take one number, or four numbers in the order top left, top right, bottom left, bottom right. `Visual` takes `VisualMarker`: `Default` or `MatchParent`. `ItemDisplayBinding` takes the property name of each picker item. `Header`, `Footer`, and `IndicatorTemplate` take a component. `EmptyView` takes text or a component. `Threshold` takes a double or a uint.
 
-`class`, `style`, `themeKey`, `autoSize`, `onColor`, and `value` are set with `Property`. `Value` is the node value, so a slider's value property is `Property("value", ForgeDsl.Lit(1))`.
+`Class`, `Style`, `ThemeKey`, `AutoSize`, and `OnColor` set those properties. `Value(double)` sets a slider or stepper value. `Value(string)` and `Value(Expr)` set the node value. A formula for the value property is `Property("value", expression)`.
 
-An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. An object property stays a JSON object. `Object` builds one. An object on a catalog primitive fails `Parse`. A rectangle, a shadow, a column-definition collection, a row-definition collection, and a safe-area edge have no catalog property.
+An unknown property on a catalog primitive fails `Parse`. A name that is not a catalog primitive keeps its properties. `Object` builds an object. `AbsoluteLayoutBounds` takes x, y, width, and height. `Shadow` takes a brush, a radius, an opacity, and an offset. The offset is `x` and `y`. `SafeAreaEdges` takes `SafeAreaEdges`. `SafeAreaRegions` names `None`, `SoftInput`, `Container`, `Default`, and `All`, and they combine with `|`. `SafeAreaEdges.Container` applies one region to every edge. Two arguments are the horizontal and vertical edges. Four arguments are left, top, right, and bottom. `Columns` and `Rows` take a comma-separated list of grid lengths, such as `*,Auto,100`. `StrokeDashArray` takes a comma-separated list of lengths. `StrokeShape` takes `new Rectangle()`, `new Ellipse()`, or `new RoundRectangle().CornerRadius(...)`. `Clip` takes `new RectangleGeometry().Rect(x, y, width, height)`, `new EllipseGeometry().Center(x, y).RadiusX(radiusX).RadiusY(radiusY)`, or `new RoundRectangleGeometry().Rect(x, y, width, height).CornerRadius(...)`. `FormattedText` is an object of spans, in order. Each span has `text`, and can set `textColor`, `fontSize`, `fontAttributes`, and `fontFamily`. `ContentLayout` takes `new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, spacing)`. `ItemsLayout` takes `new VerticalLinearItemsLayout()`, `new HorizontalLinearItemsLayout()`, `new VerticalGridItemsLayout(span)`, or `new HorizontalGridItemsLayout(span)`. A grid can set `horizontalItemSpacing` and `verticalItemSpacing`. A linear layout can set `itemSpacing`. `ItemsSource` and `SelectedItems` take a comma-separated list, or a path whose value is an array of text or numbers. `SelectedItem` and `CurrentItem` take text or a number. A radio button value is `Property("value", "red")` or `Property("value", expression)`, because `Value(string)` sets the node value. `LeftItems`, `RightItems`, `TopItems`, and `BottomItems` are objects a custom component reads. Swipe view is not a catalog primitive. Any other object on a catalog primitive fails `Parse`.
 
 ```csharp
 // server
@@ -219,7 +219,36 @@ ForgeDsl.Label("title")
     .HStart();
 
 ForgeDsl.Switch("ready")
-    .Property("onColor", "#512BD4");
+    .OnColor("#512BD4");
+
+ForgeDsl.Slider("volume")
+    .Value(0.4);
+
+ForgeDsl.BoxView()
+    .AbsoluteLayoutBounds(12, 16, 180, 100)
+    .Shadow("#000000", 12, 0.16, 0, 6);
+
+ForgeDsl.Border()
+    .StrokeShape(new RoundRectangle().CornerRadius(8))
+    .StrokeDashArray(4, 2);
+
+ForgeDsl.BoxView()
+    .CornerRadius(8, 4, 2, 0)
+    .Visual(VisualMarker.Default);
+
+ForgeDsl.Picker("city")
+    .ItemDisplayBinding("name");
+
+ForgeDsl.CollectionView("rows")
+    .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
+
+ForgeDsl.Label("title")
+    .FormattedText(ForgeDsl.Object()
+        .Set("name", ForgeDsl.Object().Set("text", "Ada").Set("fontAttributes", "Bold")))
+    .FontAttributes(FontAttributes.Bold | FontAttributes.Italic);
+
+ForgeDsl.VStack()
+    .SafeAreaEdges(new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.SoftInput | SafeAreaRegions.Container, SafeAreaRegions.All));
 
 ForgeDsl.Component("badge")
     .Value("item.tag")
@@ -430,7 +459,7 @@ new ForgeView()
     .Page("show");
 ```
 
-`collectionView` and `carouselView` show each repeated prototype as an item. Layout bounds are a rectangle, and a rectangle has no catalog property, so a child of `absoluteLayout` stays at the origin.
+`collectionView` and `carouselView` show each repeated prototype as an item. `AbsoluteLayoutBounds` places a child of `absoluteLayout`. A child that sets no bounds stays at the origin.
 
 ### Control values
 

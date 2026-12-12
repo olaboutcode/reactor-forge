@@ -32,7 +32,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteWhen(writer, value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
-        WriteProperties(writer, value.Properties);
+        WriteProperties(writer, value.Properties, options);
         WriteState(writer, value.State);
         writer.WriteEndObject();
     }
@@ -190,7 +190,10 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         writer.WriteEndArray();
     }
 
-    private static void WriteProperties(Utf8JsonWriter writer, IReadOnlyDictionary<string, PropertyValue>? properties)
+    private static void WriteProperties(
+        Utf8JsonWriter writer,
+        IReadOnlyDictionary<string, PropertyValue>? properties,
+        JsonSerializerOptions options)
     {
         if (properties is null || properties.Count is 0)
         {
@@ -202,13 +205,13 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         foreach (var property in properties)
         {
             writer.WritePropertyName(property.Key);
-            WriteProperty(writer, property.Value);
+            WriteProperty(writer, property.Value, options);
         }
 
         writer.WriteEndObject();
     }
 
-    private static void WriteProperty(Utf8JsonWriter writer, PropertyValue value)
+    private static void WriteProperty(Utf8JsonWriter writer, PropertyValue value, JsonSerializerOptions options)
     {
         switch (value)
         {
@@ -227,20 +230,23 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 writer.WriteEndObject();
                 break;
             case Fields fields:
-                WriteFields(writer, fields);
+                WriteFields(writer, fields, options);
+                break;
+            case ComponentNode child:
+                WriteNode(writer, child, options);
                 break;
             case null:
                 throw new JsonException("A property has no value.");
         }
     }
 
-    private static void WriteFields(Utf8JsonWriter writer, Fields fields)
+    private static void WriteFields(Utf8JsonWriter writer, Fields fields, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
         foreach (var field in fields.Values)
         {
             writer.WritePropertyName(field.Key);
-            WriteProperty(writer, field.Value);
+            WriteProperty(writer, field.Value, options);
         }
 
         writer.WriteEndObject();
@@ -512,13 +518,29 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         var properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            properties[property.Name] = ReadProperty(property.Value);
+            properties[property.Name] = ReadProperty(property.Name, property.Value);
         }
 
         return properties.Count is 0 ? null : properties;
     }
 
-    private static PropertyValue ReadProperty(JsonElement element)
+    private static PropertyValue ReadProperty(JsonElement element) => ReadProperty(null, element);
+
+    private static PropertyValue ReadProperty(string? name, JsonElement element) => ReadComponent(name, element) ?? ReadStored(element);
+
+    private static PropertyValue? ReadComponent(string? name, JsonElement element)
+    {
+        return name is null
+            || !ComponentProperty(name)
+            || element.ValueKind is not JsonValueKind.Object
+            || IsExpression(element)
+            ? (PropertyValue?)null
+            : element.TryGetProperty("name", out var title) && title.ValueKind is JsonValueKind.String
+                ? (PropertyValue)ReadObject(element)
+                : throw new JsonException($"Property '{name}' needs a component.");
+    }
+
+    private static PropertyValue ReadStored(JsonElement element)
     {
         return TryReadThickness(element, out var thickness)
             ? thickness
@@ -527,9 +549,12 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False =>
                     ReadLiteral(element),
                 JsonValueKind.Object => IsExpression(element) ? (PropertyValue)ExprJson.Read(element) : ReadFields(element),
-                _ => throw new JsonException("A property must be a literal, a thickness, an object, or an expression."),
+                _ => throw new JsonException("A property must be a literal, a thickness, an object, a component, or an expression."),
             };
     }
+
+    private static bool ComponentProperty(string name) =>
+        name is "header" or "footer" or "emptyView" or "indicatorTemplate";
 
     private static PropertyValue ReadLiteral(JsonElement element)
     {

@@ -254,8 +254,32 @@ internal static class EntryField
         {
             Fields fields => Reads(fields.Values, key),
             Expr expr => Reads(Formula.Lower(expr), key),
+            ComponentNode child => Reads(child, key),
             _ => false,
         };
+    }
+
+    private static bool Reads(ComponentNode node, string key)
+    {
+        if (Reads(node.ValueFormula, key)
+            || Reads(node.WhenFormula, key)
+            || Reads(node.PropertyFormulas, key)
+            || Reads(node.Properties, key)
+            || Reads(node.Packed as Style, key)
+            || Reads(node.Actions, key))
+        {
+            return true;
+        }
+
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            if (Reads(node.Children[index], key))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool Reads(IReadOnlyDictionary<string, Formula>? formulas, string key)
