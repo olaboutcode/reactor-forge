@@ -1,7 +1,7 @@
 namespace Sample.Components;
 
 /// <summary>
-/// The catalog, custom components, navigation examples, command examples, expression examples, when examples, template examples, state examples, property examples, url examples, form examples, layout examples, motion examples, then the async data example. A tap opens that row.
+/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. Async is one example. A tap opens that row.
 /// </summary>
 internal sealed class HomePage : Component
 {
@@ -187,35 +187,27 @@ internal sealed class HomePage : Component
     private static void Open(string name) =>
         PageNavigation.Push<ComponentPage, ComponentPage.ComponentPageProps>(props => props.Name = name);
 
-    private static void OpenNavigation()
-    {
-        PageNavigation.Push<NavigationExample, NavigationExample.NavigationExampleProps>(props =>
-            props.Page = "show");
-    }
+    private static void OpenNavigation() => PageNavigation.Push<Navigation.NavigationHome>();
 
-    private static void OpenCommands()
-    {
-        PageNavigation.Push<CommandsExample, CommandsExample.CommandsExampleProps>(props =>
-            props.Page = "show");
-    }
+    private static void OpenCommands() => PageNavigation.Push<Commands.CommandsHome>();
 
-    private static void OpenExpressions() => PageNavigation.Push<ExpressionsExample>();
+    private static void OpenExpressions() => PageNavigation.Push<Expressions.ExpressionsHome>();
 
-    private static void OpenWhen() => PageNavigation.Push<WhenExample>();
+    private static void OpenWhen() => PageNavigation.Push<When.WhenHome>();
 
-    private static void OpenTemplates() => PageNavigation.Push<TemplatesExample>();
+    private static void OpenTemplates() => PageNavigation.Push<Templates.TemplatesHome>();
 
-    private static void OpenState() => PageNavigation.Push<StateExample>();
+    private static void OpenState() => PageNavigation.Push<State.StateHome>();
 
-    private static void OpenProperties() => PageNavigation.Push<PropertiesExample>();
+    private static void OpenProperties() => PageNavigation.Push<Properties.PropertiesHome>();
 
-    private static void OpenUrls() => PageNavigation.Push<UrlsExample>();
+    private static void OpenUrls() => PageNavigation.Push<Urls.UrlsHome>();
 
-    private static void OpenForms() => PageNavigation.Push<FormsExample>();
+    private static void OpenForms() => PageNavigation.Push<Forms.FormsHome>();
 
-    private static void OpenLayout() => PageNavigation.Push<LayoutExample>();
+    private static void OpenLayout() => PageNavigation.Push<Layout.LayoutHome>();
 
     private static void OpenMotion() => PageNavigation.Push<Motion.MotionHome>();
 
-    private static void OpenAsync() => PageNavigation.Push<AsyncExample>();
+    private static void OpenAsync() => PageNavigation.Push<Async.CallbackExample>();
 }

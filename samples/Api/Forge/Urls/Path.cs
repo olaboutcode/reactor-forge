@@ -1,0 +1,33 @@
+using ReactorForge.DSL;
+
+namespace Api.Forge.Urls;
+
+/// <summary>
+/// Each button calls Navigate with the path href from that row.
+/// </summary>
+internal static class Path
+{
+    internal const string Version = "urls-path";
+
+    internal const string Title = "Path";
+
+    internal const string Note = "Each button calls Navigate with the path href from that row. The caption is title, then href. One's href is https://example.com/one. Two's href is https://example.com/two. No presentation is set.";
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Version, Title, Note, Body())).WithName("GetUrlsPath");
+
+    private static ComponentNode Body() => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);
+
+    private static ComponentNode Row()
+    {
+        return ForgeDsl
+            .Button(ForgeDsl.Concat(
+                ForgeDsl.Path("title"),
+                ForgeDsl.Lit(" · "),
+                ForgeDsl.Path("href")))
+            .TextColor(ExampleViews.White)
+            .BackgroundColor(ExampleViews.Primary)
+            .MinimumHeightRequest(44)
+            .CornerRadius(12)
+            .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href")));
+    }
+}

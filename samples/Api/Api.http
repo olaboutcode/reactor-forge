@@ -15,52 +15,117 @@ Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/navigation
+GET {{Api_HostAddress}}/navigation/push
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/commands
+GET {{Api_HostAddress}}/navigation/sheet
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/expressions
+GET {{Api_HostAddress}}/commands/navigate
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/when
+GET {{Api_HostAddress}}/commands/set
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/templates
+GET {{Api_HostAddress}}/commands/submit
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/state
+GET {{Api_HostAddress}}/commands/popup
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/properties
+GET {{Api_HostAddress}}/commands/back
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/urls
+GET {{Api_HostAddress}}/expressions/eq
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/forms
+GET {{Api_HostAddress}}/expressions/coalesce
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/layout
+GET {{Api_HostAddress}}/when/shown
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/when/matched
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/templates/rows
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/templates/primitive
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/state/boolean
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/state/path
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/properties/font-size
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/properties/content-layout
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/urls/path
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/urls/relative
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/forms/every-field
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/forms/completed
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/layout/no-cells
+Accept: application/json
+
+###
+
+GET {{Api_HostAddress}}/layout/flags
 Accept: application/json
 
 ###

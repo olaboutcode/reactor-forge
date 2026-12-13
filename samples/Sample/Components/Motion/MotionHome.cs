@@ -120,8 +120,17 @@ internal sealed class MotionHome : Component
     private static MauiReactor.Grid Row(string title, Action open, Color ink) =>
         Grid(
             "44",
-            "*",
-            Label(title).FontSize(16).TextColor(ink).VCenter())
+            "*,auto",
+            Label(title).FontSize(16).TextColor(ink).VCenter(),
+            Chevron().GridColumn(1).VCenter())
+        .HFill()
         .BackgroundColor(Colors.Transparent)
         .OnTapped(open);
+
+    private static MauiReactor.Image Chevron() =>
+        Image(PhosphorIcons.CaretRight)
+            .Width(20)
+            .Height(20)
+            .Aspect(Aspect.AspectFit)
+            .InputTransparent(inputTransparent: true);
 }
