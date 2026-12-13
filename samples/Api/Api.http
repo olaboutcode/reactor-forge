@@ -5,12 +5,12 @@ Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/components/label
+GET {{Api_HostAddress}}/catalog/label
 Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/components/collectionView
+GET {{Api_HostAddress}}/catalog/collection-view
 Accept: application/json
 
 ###
@@ -140,7 +140,7 @@ Accept: application/json
 
 ###
 
-GET {{Api_HostAddress}}/components/page
+GET {{Api_HostAddress}}/catalog/missing
 Accept: application/json
 
 ###

@@ -1,7 +1,7 @@
 namespace Sample.Components;
 
 /// <summary>
-/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. Async is one example. A tap opens that row.
+/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. The catalog opens a list. Async is one example. A tap opens that row.
 /// </summary>
 internal sealed class HomePage : Component
 {
@@ -24,12 +24,14 @@ internal sealed class HomePage : Component
         return VStack(
                 Heading(ink),
                 Section("Catalog"),
-                VStack(Rows(ink))
-                    .Spacing(0),
+                Row(
+                    "All primitives",
+                    OpenCatalog,
+                    ink),
                 Section("Custom"),
                 Row(
                     "badge",
-                    () => Open("badge"),
+                    OpenBadge,
                     ink),
                 Examples(ink))
             .Spacing(0)
@@ -145,21 +147,6 @@ internal sealed class HomePage : Component
                 0);
     }
 
-    private static VisualNode[] Rows(Color ink)
-    {
-        var rows = new VisualNode[ComponentCatalog.Names.Length];
-        for (var index = 0; index < rows.Length; index++)
-        {
-            var name = ComponentCatalog.Names[index];
-            rows[index] = Row(
-                name,
-                () => Open(name),
-                ink);
-        }
-
-        return rows;
-    }
-
     private static MauiReactor.Grid Row(string title, Action open, Color ink)
     {
         return Grid(
@@ -184,8 +171,9 @@ internal sealed class HomePage : Component
             .Aspect(Aspect.AspectFit)
             .InputTransparent(inputTransparent: true);
 
-    private static void Open(string name) =>
-        PageNavigation.Push<ComponentPage, ComponentPage.ComponentPageProps>(props => props.Name = name);
+    private static void OpenCatalog() => PageNavigation.Push<Catalog.CatalogHome>();
+
+    private static void OpenBadge() => PageNavigation.Push<BadgeExample>();
 
     private static void OpenNavigation() => PageNavigation.Push<Navigation.NavigationHome>();
 

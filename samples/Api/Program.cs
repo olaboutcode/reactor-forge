@@ -14,7 +14,8 @@ if (app.Environment.IsDevelopment())
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 
-GetForgeEndpoint.Map(app);
+GetCatalogEndpoint.Map(app);
+GetBadgeEndpoint.Map(app);
 GetNavigationEndpoint.Map(app);
 GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);

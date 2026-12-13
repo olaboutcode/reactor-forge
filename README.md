@@ -632,7 +632,7 @@ ForgePhase fetched = await service.Render(
 ```csharp
 // app
 ForgePhase loaded = await service.Load(
-    "http://localhost:5257/components/label",
+    "http://localhost:5257/catalog/label",
     data,
     page: "show",
     onNavigation: navigation => { },
@@ -654,7 +654,7 @@ Set `Url`, `Data`, and `Page`. `OnNavigation` receives a request to show a page,
 ```csharp
 // app
 new ForgeView()
-    .Url("http://localhost:5257/components/label")
+    .Url("http://localhost:5257/catalog/label")
     .Data(data)
     .Page("show")
     .OnNavigation(navigation =>
@@ -695,15 +695,15 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-`GET /components/{name}` returns one document. A catalog name shows that primitive. `badge` is a component the app registers. The version is `component-{name}`. An unknown name is a 404. The badge document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The route is `GET /{group}/{id}` and the version is `{group}-{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `coalesce`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
-Each other example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The route is `GET /{group}/{id}` and the version is `{group}-{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `coalesce`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example.
+`badge` is `GET /badge`, version `badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`.
 
 Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ForgeMotion.Enable` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. The document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset.
 
 Async is the one document `GET /async`, version `async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 
-The homepage lists the catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+The homepage lists Catalog, then `badge` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
 The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 

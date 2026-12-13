@@ -3,7 +3,7 @@ using ReactorForge.DSL;
 namespace Api.Forge.Properties;
 
 /// <summary>
-/// IndicatorTemplate is a box. Count is 4, so the view draws four boxes. CornerRadius on each box is 8, 0, 8, 0, so the left corners are round and the right corners are square.
+/// ItemsSource is One, Two, Three, and Four. Each indicator is a box. IndicatorColor is muted and SelectedIndicatorColor is the primary color. A tap selects that box.
 /// </summary>
 internal static class Indicator
 {
@@ -11,19 +11,22 @@ internal static class Indicator
 
     internal const string Title = "Indicator";
 
-    internal const string Note = "IndicatorTemplate is a box. Count is 4, so the view draws four boxes. CornerRadius on each box is 8, 0, 8, 0, so the left corners are round and the right corners are square.";
+    internal const string Note = "ItemsSource is One, Two, Three, and Four. Each indicator is a box. IndicatorColor is muted and SelectedIndicatorColor is the primary color. A tap selects that box.";
 
     internal const string Dsl = """
         ForgeDsl
             .IndicatorView()
-            .Count(4)
+            .ItemsSource("One,Two,Three,Four")
+            .IndicatorColor("#8E8E93")
+            .SelectedIndicatorColor("#512BD4")
             .IndicatorTemplate(
                 ForgeDsl
-                    .BoxView()
-                    .Color("#512BD4")
-                    .WidthRequest(12)
-                    .HeightRequest(12)
-                    .CornerRadius(8, 0, 8, 0));
+                    .Border()
+                    .WidthRequest(16)
+                    .HeightRequest(16)
+                    .Padding(0)
+                    .StrokeThickness(0)
+                    .StrokeShape(new RoundRectangle().CornerRadius(8, 0, 8, 0)));
         """;
 
     internal const string App = """
@@ -38,14 +41,17 @@ internal static class Indicator
     {
         return ForgeDsl
             .IndicatorView()
-            .Count(4)
+            .ItemsSource("One,Two,Three,Four")
+            .IndicatorColor(ExampleViews.Muted)
+            .SelectedIndicatorColor(ExampleViews.Primary)
             .IndicatorTemplate(ForgeDsl
-                .BoxView()
-                .Color(ExampleViews.Primary)
-                .WidthRequest(12)
-                .HeightRequest(12)
-                .CornerRadius(8, 0, 8, 0))
-            .HeightRequest(40)
+                .Border()
+                .WidthRequest(16)
+                .HeightRequest(16)
+                .Padding(0)
+                .StrokeThickness(0)
+                .StrokeShape(new RoundRectangle().CornerRadius(8, 0, 8, 0)))
+            .HeightRequest(44)
             .HStart();
     }
 }

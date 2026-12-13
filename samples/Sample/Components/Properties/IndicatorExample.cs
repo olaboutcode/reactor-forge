@@ -1,7 +1,7 @@
 namespace Sample.Components.Properties;
 
 /// <summary>
-/// IndicatorTemplate is a box. Count is 4, so the view draws four boxes. CornerRadius on each box is 8, 0, 8, 0, so the left corners are round and the right corners are square.
+/// ItemsSource is One, Two, Three, and Four. Each indicator is a box. IndicatorColor is muted and SelectedIndicatorColor is the primary color. A tap selects that box.
 /// </summary>
 internal sealed class IndicatorExample : Component
 {
