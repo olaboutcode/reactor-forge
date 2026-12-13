@@ -16,8 +16,24 @@ internal static class Path
 
     internal const string Note = "The dot rises along the curve and returns to the same height on the right. orient is true.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .Path(
+                "M24,120 C24,24 220,24 220,120",
+                orient: true)
+            .WithDuration(1400)
+            .WithEasing("cubicInOut"));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/path");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/path", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionPath");
+        routes.MapGet("/motion/path", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionPath");
 
     private static ComponentNode Body()
     {

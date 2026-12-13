@@ -16,8 +16,25 @@ internal static class ColorStops
 
     internal const string Note = "The color stops are purple, magenta, then the darker purple.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .BackgroundColor(frames => frames
+                .At(0, "#512BD4")
+                .At(0.5, "#D600AA")
+                .At(1, "#2B0B98"))
+            .WithColorSpace(ColorSpace.Rgb)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/color-stops");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionColorStops");
+        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionColorStops");
 
     private static ComponentNode Body()
     {

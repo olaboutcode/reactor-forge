@@ -13,7 +13,19 @@ internal static class Lt
 
     internal const string Note = "Compares the path count with the path limit. count is the number 4. limit is the number 10.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/lt", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsLt");
+    internal const string Dsl = """
+        ForgeDsl.Lt(
+            ForgeDsl.Path("count"),
+            ForgeDsl.Path("limit"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/lt")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/lt", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsLt");
 
     private static ComponentNode Body()
     {

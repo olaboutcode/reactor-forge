@@ -16,8 +16,21 @@ internal static class Corner
 
     internal const string Note = "CornerRadius runs from 0 to 36.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .CornerRadius(0, 36)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/corner");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/corner", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionCorner");
+        routes.MapGet("/motion/corner", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionCorner");
 
     private static ComponentNode Body()
     {

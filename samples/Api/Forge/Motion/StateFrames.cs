@@ -16,8 +16,24 @@ internal static class StateFrames
 
     internal const string Note = "Each whole-state keyframe sets the properties named in that step. Omitted properties hold the last value.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .Keyframes(
+                (0, state => state.Scale(0.8).Opacity(0.2)),
+                (0.45, state => state.Scale(1.15)),
+                (1, state => state.Scale(1).Opacity(1)))
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/state-frames");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/state-frames", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionStateFrames");
+        routes.MapGet("/motion/state-frames", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionStateFrames");
 
     private static ComponentNode Body()
     {

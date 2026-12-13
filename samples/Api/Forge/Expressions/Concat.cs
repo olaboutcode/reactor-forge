@@ -13,7 +13,20 @@ internal static class Concat
 
     internal const string Note = "Joins the path left, a literal space, and the path right. left is the text Good. right is the text morning. The space line looks empty.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/concat", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsConcat");
+    internal const string Dsl = """
+        ForgeDsl.Concat(
+            ForgeDsl.Path("left"),
+            ForgeDsl.Lit(" "),
+            ForgeDsl.Path("right"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/concat")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/concat", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsConcat");
 
     private static ComponentNode Body()
     {

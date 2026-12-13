@@ -16,8 +16,30 @@ internal static class Timeline
 
     internal const string Note = "The timeline default is 700 milliseconds and cubicOut, and it waits 200 milliseconds. Add places the fade and the slide. Then places the scale.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl
+            .Timeline(duration: 700, easing: "cubicOut", delay: 200)
+            .Add(
+                ForgeMotionDsl.Define(motion => motion
+                    .FadeIn()
+                    .SlideIn(SlideFrom.Left, 48)),
+                id: "intro")
+            .Then(
+                ForgeMotionDsl.Define(motion => motion
+                    .Scale(1, 1.12)
+                    .WithDuration(240)),
+                "pulse");
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/timeline");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/timeline", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionTimeline");
+        routes.MapGet("/motion/timeline", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTimeline");
 
     private static ComponentNode Body()
     {

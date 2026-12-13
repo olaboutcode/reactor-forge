@@ -16,8 +16,22 @@ internal static class FadeOut
 
     internal const string Note = "FadeOut waits 600 milliseconds, then runs opacity to 0.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .FadeOut()
+            .WithDelay(600)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/fade-out");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/fade-out", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionFadeOut");
+        routes.MapGet("/motion/fade-out", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionFadeOut");
 
     private static ComponentNode Body()
     {

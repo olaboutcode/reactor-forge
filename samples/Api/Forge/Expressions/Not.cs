@@ -13,7 +13,18 @@ internal static class Not
 
     internal const string Note = "Flips the path ready. ready is the boolean true.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsNot");
+    internal const string Dsl = """
+        ForgeDsl.Not(
+            ForgeDsl.Path("ready"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/not")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsNot");
 
     private static ComponentNode Body()
     {

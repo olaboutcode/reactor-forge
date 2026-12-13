@@ -16,8 +16,21 @@ internal static class HeightToContent
 
     internal const string Note = "HeightToContent starts at 20. The wrapped label has a width of 140.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .HeightToContent(20)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/height-to-content");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/height-to-content", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionHeightToContent");
+        routes.MapGet("/motion/height-to-content", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionHeightToContent");
 
     private static ComponentNode Body()
     {

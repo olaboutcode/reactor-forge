@@ -16,8 +16,26 @@ internal static class Target
 
     internal const string Note = "The recipe is on the stack. target is the child id title, so the child fades and slides.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl
+            .Player(
+                "target",
+                ForgeMotionDsl.Define(motion => motion
+                    .FadeIn()
+                    .SlideIn(SlideFrom.Left, 48)
+                    .WithDuration(900)))
+            .Target("title");
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/target");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/target", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionTarget");
+        routes.MapGet("/motion/target", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTarget");
 
     private static ComponentNode Body()
     {

@@ -16,8 +16,24 @@ internal static class RadiusStops
 
     internal const string Note = "The radius stops are square, then 8, then a wide top-left and bottom-left.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .CornerRadius(frames => frames
+                .At(0, Radius.Uniform(0))
+                .At(0.5, Radius.Uniform(8))
+                .At(1, new Radius(28, 4, 28, 4)))
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/radius-stops");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/radius-stops", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionRadiusStops");
+        routes.MapGet("/motion/radius-stops", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRadiusStops");
 
     private static ComponentNode Body()
     {

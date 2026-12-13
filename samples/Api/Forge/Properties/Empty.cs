@@ -13,7 +13,24 @@ internal static class Empty
 
     internal const string Note = "The items path is none. The data document sets none to an empty array. EmptyView is the label None, so that label is what the collection shows.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetPropertiesEmpty");
+    internal const string Dsl = """
+        ForgeDsl
+            .CollectionView(
+                "none",
+                ForgeDsl.Label("title").FontSize(22))
+            .EmptyView(
+                ForgeDsl
+                    .Label(ForgeDsl.Lit("None"))
+                    .FontSize(22));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/properties/empty")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesEmpty");
 
     private static ComponentNode Body()
     {

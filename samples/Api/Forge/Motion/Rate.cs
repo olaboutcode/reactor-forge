@@ -18,8 +18,26 @@ internal static class Rate
 
     internal const string Note = "Both squares travel 140 points. The second sets withRate to 2, so that travel takes half the time.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .TranslateX(0, 140)
+            .WithDuration(1200));
+
+        ForgeMotionDsl.Define(motion => motion
+            .TranslateX(0, 140)
+            .WithDuration(1200)
+            .WithRate(2));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/rate");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rate", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionRate");
+        routes.MapGet("/motion/rate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRate");
 
     private static ComponentNode Body()
     {

@@ -18,6 +18,7 @@ internal static class GroupList
                     NavigationBar.BackNavigation(title).GridRow(0),
                     Component.ScrollView(list)
                         .VerticalScrollBarVisibility(ScrollBarVisibility.Never)
+                        .VFill()
                         .GridRow(1)))
             .HideNavigationBar();
     }

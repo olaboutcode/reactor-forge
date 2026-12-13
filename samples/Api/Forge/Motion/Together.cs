@@ -16,8 +16,23 @@ internal static class Together
 
     internal const string Note = "And plays the fade and the slide from the bottom in one recipe.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .FadeIn()
+            .And(ForgeMotionDsl.Define(slide => slide
+                .SlideIn(SlideFrom.Bottom, 36)))
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/together");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/together", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionTogether");
+        routes.MapGet("/motion/together", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTogether");
 
     private static ComponentNode Body()
     {

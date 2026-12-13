@@ -13,7 +13,42 @@ internal static class Clip
 
     internal const string Note = "Each box is 88 by 64. The first clip is an ellipse. Center is 44, 32. RadiusX is 44 and RadiusY is 32. The second clip is a round rectangle. Rect is 0, 0, 88, 64 and CornerRadius is 28, 0, 28, 0. The third clip is a rectangle. Rect is 16, 12, 56, 40, so the painted area sits inside the box.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/clip", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetPropertiesClip");
+    internal const string Dsl = """
+        ForgeDsl
+            .BoxView()
+            .WidthRequest(88)
+            .HeightRequest(64)
+            .Clip(
+                new EllipseGeometry()
+                    .Center(44, 32)
+                    .RadiusX(44)
+                    .RadiusY(32));
+
+        ForgeDsl
+            .BoxView()
+            .WidthRequest(88)
+            .HeightRequest(64)
+            .Clip(
+                new RoundRectangleGeometry()
+                    .Rect(0, 0, 88, 64)
+                    .CornerRadius(28, 0, 28, 0));
+
+        ForgeDsl
+            .BoxView()
+            .WidthRequest(88)
+            .HeightRequest(64)
+            .Clip(
+                new RectangleGeometry()
+                    .Rect(16, 12, 56, 40));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/properties/clip")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/clip", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesClip");
 
     private static ComponentNode Body()
     {

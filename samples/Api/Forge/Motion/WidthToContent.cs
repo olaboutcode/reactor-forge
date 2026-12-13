@@ -16,8 +16,21 @@ internal static class WidthToContent
 
     internal const string Note = "WidthToContent starts at 20 and measures the label.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .WidthToContent(20)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/width-to-content");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/width-to-content", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionWidthToContent");
+        routes.MapGet("/motion/width-to-content", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionWidthToContent");
 
     private static ComponentNode Body()
     {

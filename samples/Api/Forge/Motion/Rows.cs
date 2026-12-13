@@ -21,8 +21,29 @@ internal static class Rows
 
     internal const string Note = "One fades in. Two slides in from the left. Three scales up from 0.4. Each row binds its own recipe.";
 
+    internal const string Dsl = """
+        ForgeDsl
+            .Label(ForgeDsl.Path("title"))
+            .Motion(ForgeMotionDsl.Player(
+                "row-one",
+                ForgeMotionDsl.Define(motion => motion
+                    .FadeIn()
+                    .WithDuration(900))))
+            .When(ForgeDsl.Eq(
+                ForgeDsl.Path("title"),
+                ForgeDsl.Lit("One")));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/rows")
+            .Data(data);
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rows", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionRows");
+        routes.MapGet("/motion/rows", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRows");
 
     private static ComponentNode Body() =>
         ForgeDsl.VStack(

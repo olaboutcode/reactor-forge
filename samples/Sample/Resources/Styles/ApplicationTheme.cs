@@ -1,16 +1,23 @@
 namespace Sample.Resources.Styles;
 
 /// <summary>
-/// Page chrome and the Lexend type. A document still sets the other properties.
+/// Page chrome and the Lexend type. Code examples use JetBrains Mono. A document still sets the other properties.
 /// </summary>
 internal sealed class ApplicationTheme : Theme
 {
     internal const string FontFamily = "Lexend";
 
+    internal const string CodeFontFamily = "JetBrains Mono";
+
     const string FontFile = "Lexend-Regular.ttf";
 
+    const string CodeFontFile = "JetBrainsMono-Regular.ttf";
+
     internal static void RegisterFonts(IFontCollection fonts)
-        => fonts.AddFont(FontFile, FontFamily);
+    {
+        fonts.AddFont(FontFile, FontFamily);
+        fonts.AddFont(CodeFontFile, CodeFontFamily);
+    }
 
     internal static class TouchTarget
     {

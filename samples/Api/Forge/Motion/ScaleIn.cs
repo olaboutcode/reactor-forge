@@ -16,8 +16,21 @@ internal static class ScaleIn
 
     internal const string Note = "ScaleIn starts at 0.6.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .ScaleIn(0.6)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/scale-in");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/scale-in", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionScaleIn");
+        routes.MapGet("/motion/scale-in", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionScaleIn");
 
     private static ComponentNode Body()
     {

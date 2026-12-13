@@ -13,7 +13,19 @@ internal static class FontSize
 
     internal const string Note = "FontSize on the large label is the path size, not a literal. The data document sets size to the number 28. The line under this sentence is that path.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/font-size", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetPropertiesFontSize");
+    internal const string Dsl = """
+        ForgeDsl
+            .Label(ForgeDsl.Lit("Drawn at the path size."))
+            .FontSize(ForgeDsl.Path("size"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/properties/font-size")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/font-size", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesFontSize");
 
     private static ComponentNode Body()
     {

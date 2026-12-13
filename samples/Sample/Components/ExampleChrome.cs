@@ -62,7 +62,10 @@ internal sealed partial class ExampleChrome : Component
                     "auto,*",
                     "*",
                     NavigationBar.BackNavigation(heading).GridRow(0),
-                    Body().GridRow(1)))
+                    ScrollView(Body())
+                        .VerticalScrollBarVisibility(ScrollBarVisibility.Never)
+                        .VFill()
+                        .GridRow(1)))
             .HideNavigationBar();
         return string.IsNullOrEmpty(applied) ? page : page.Title(applied);
     }
@@ -75,7 +78,8 @@ internal sealed partial class ExampleChrome : Component
                     .TextColor(Theme.IsDarkTheme ? Colors.White : Colors.Black)
                     .Margin(24, 28, 24, 0),
                 Body())
-            .Spacing(4);
+            .Spacing(4)
+            .VStart();
     }
 
     private VisualNode Body()

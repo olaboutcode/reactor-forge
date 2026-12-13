@@ -35,7 +35,10 @@ internal sealed class ComponentPage : ComponentWithProps<ComponentPage.Component
                     "auto,*",
                     "*",
                     NavigationBar.BackNavigation(name).GridRow(0),
-                    Document().GridRow(1)))
+                    ScrollView(Document())
+                        .VerticalScrollBarVisibility(ScrollBarVisibility.Never)
+                        .VFill()
+                        .GridRow(1)))
             .HideNavigationBar();
         return string.IsNullOrEmpty(_title) ? page : page.Title(_title);
     }

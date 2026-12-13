@@ -16,6 +16,21 @@ internal static class Anchor
 
     internal const string Note = "AnchorX 0 and AnchorY 1 keep the bottom-left corner still while Scale runs from 1 to 1.6.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .AnchorX(0)
+            .AnchorY(1)
+            .Scale(1, 1.6)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/anchor");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
         routes
             .MapGet("/motion/anchor", Handle)
@@ -24,7 +39,7 @@ internal static class Anchor
     private static IResult Handle(HttpRequest request)
     {
         var origin = $"{request.Scheme}://{request.Host}";
-        return MotionPage.Serve(Version, Title, Note, Body(origin));
+        return MotionPage.Serve(Version, Title, Note, Dsl, App, Body(origin));
     }
 
     private static ComponentNode Body(string origin)

@@ -13,7 +13,33 @@ internal static class Path
 
     internal const string Note = "Each button calls Navigate with the path href from that row. The caption is title, then href. One's href is https://example.com/one. Two's href is https://example.com/two. No presentation is set.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Version, Title, Note, Body())).WithName("GetUrlsPath");
+    internal const string Dsl = """
+        ForgeDsl
+            .VStack(
+                ForgeDsl
+                    .Button(ForgeDsl.Concat(
+                        ForgeDsl.Path("title"),
+                        ForgeDsl.Lit(" · "),
+                        ForgeDsl.Path("href")))
+                    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"))))
+            .Items("rows")
+            .Spacing(12);
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/urls/path")
+            .Data(data)
+            .OnNavigation(navigation =>
+            {
+                if (navigation is OpenUrl open)
+                {
+                    Report(open.Url);
+                }
+            });
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Version, Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
 
     private static ComponentNode Body() => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);
 

@@ -13,6 +13,38 @@ internal static class Rows
 
     internal const string Note = "Define stores line and row. line is a label of the path title. row is a vStack of Use(line) and a label of the path note. The vStack below sets items to rows, and its only child is Use(row). Inside a row, title and note come from that row. Alpha's note is From the row template. Beta's note is Same template.";
 
+    internal const string Dsl = """
+        ForgeDsl
+            .Document("templates-rows")
+            .Define(
+                "line",
+                ForgeDsl
+                    .Label("title")
+                    .FontSize(22))
+            .Define(
+                "row",
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl.Use("line"),
+                        ForgeDsl
+                            .Label("note")
+                            .FontSize(16))
+                    .Spacing(4))
+            .Page(
+                "show",
+                ForgeDsl
+                    .VStack(ForgeDsl.Use("row"))
+                    .Items("rows")
+                    .Spacing(16),
+                "Rows");
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/templates/rows")
+            .Data(data);
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/templates/rows", Handle).WithName("GetTemplatesRows");
 
     private static IResult Handle()
@@ -24,7 +56,10 @@ internal static class Rows
                 .Define("row", Row())
                 .Page(
                     "show",
-                    ExampleViews.Stack(ExampleViews.Note(Note), Uses()),
+                    ExampleViews.Stack(
+                        ExampleViews.Note(Note),
+                        ExampleViews.Code(Dsl, App),
+                        Uses()),
                     Title));
     }
 

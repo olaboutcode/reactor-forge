@@ -21,9 +21,44 @@ internal static class ExampleViews
 
     internal const string White = "#FFFFFF";
 
+    internal const string CodeFont = "JetBrains Mono";
+
     internal static ComponentNode Stack(params ComponentNode[] children) => ForgeDsl.VStack(children).Spacing(16).Padding(24).VStart();
 
     internal static ComponentNode Note(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(16).TextColor(Muted);
+
+    internal static ComponentNode Code(string dsl, string app)
+    {
+        return ForgeDsl
+            .VStack(
+                Caption("DSL"),
+                Block(dsl),
+                Caption("App"),
+                Block(app))
+            .Spacing(8)
+            .HFill();
+    }
+
+    private static ComponentNode Caption(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(13).TextColor(Muted);
+
+    private static ComponentNode Block(string text)
+    {
+        return ForgeDsl
+            .Border(
+                ForgeDsl
+                    .Label(ForgeDsl.Lit(text))
+                    .FontFamily(CodeFont)
+                    .FontSize(10)
+                    .TextColor(Ink)
+                    .LineBreakMode(LineBreakMode.WordWrap)
+                    .HFill())
+            .BackgroundColor(Paper)
+            .Padding(12)
+            .Stroke(Muted)
+            .StrokeThickness(1)
+            .StrokeCornerRadius(8)
+            .HFill();
+    }
 
     internal static ComponentNode Heading(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(16).TextColor(Ink);
 

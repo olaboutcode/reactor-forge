@@ -13,7 +13,19 @@ internal static class Sub
 
     internal const string Note = "Subtracts the path count from the path limit. limit is the number 10. count is the number 4.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsSub");
+    internal const string Dsl = """
+        ForgeDsl.Sub(
+            ForgeDsl.Path("limit"),
+            ForgeDsl.Path("count"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/sub")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsSub");
 
     private static ComponentNode Body()
     {

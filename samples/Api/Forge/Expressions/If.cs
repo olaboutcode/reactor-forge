@@ -13,7 +13,20 @@ internal static class If
 
     internal const string Note = "Reads the path ready and returns one of two literals. ready is the boolean true, so the result is the literal Yes. The other literal is No.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsIf");
+    internal const string Dsl = """
+        ForgeDsl.If(
+            ForgeDsl.Path("ready"),
+            ForgeDsl.Lit("Yes"),
+            ForgeDsl.Lit("No"));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/if")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsIf");
 
     private static ComponentNode Body()
     {

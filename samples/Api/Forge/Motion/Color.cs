@@ -16,8 +16,22 @@ internal static class Color
 
     internal const string Note = "BackgroundColor runs from the purple to the magenta in RGB.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .BackgroundColor("#512BD4", "#D600AA")
+            .WithColorSpace(ColorSpace.Rgb)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/color");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/color", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionColor");
+        routes.MapGet("/motion/color", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionColor");
 
     private static ComponentNode Body()
     {

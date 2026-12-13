@@ -16,8 +16,21 @@ internal static class Translate
 
     internal const string Note = "Translate moves 48 points right and 24 points down.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .Translate(0, 0, 48, 24)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/translate");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/translate", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionTranslate");
+        routes.MapGet("/motion/translate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTranslate");
 
     private static ComponentNode Body()
     {

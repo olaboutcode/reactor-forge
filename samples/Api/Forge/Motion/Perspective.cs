@@ -16,8 +16,22 @@ internal static class Perspective
 
     internal const string Note = "Perspective is 0.004. RotateY runs from 0 to 70 degrees.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .Perspective(0.004)
+            .RotateY(0, 70)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/perspective");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/perspective", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionPerspective");
+        routes.MapGet("/motion/perspective", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionPerspective");
 
     private static ComponentNode Body()
     {

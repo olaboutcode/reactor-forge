@@ -13,7 +13,19 @@ internal static class Gt
 
     internal const string Note = "Compares the path count with the literal 2. count is the number 4.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsGt");
+    internal const string Dsl = """
+        ForgeDsl.Gt(
+            ForgeDsl.Path("count"),
+            ForgeDsl.Lit(2));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/gt")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsGt");
 
     private static ComponentNode Body()
     {

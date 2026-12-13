@@ -16,8 +16,22 @@ internal static class SlideOut
 
     internal const string Note = "SlideOut leaves toward the right after 600 milliseconds.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .SlideOut(SlideFrom.Right, 96)
+            .WithDelay(600)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/slide-out");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/slide-out", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionSlideOut");
+        routes.MapGet("/motion/slide-out", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSlideOut");
 
     private static ComponentNode Body()
     {

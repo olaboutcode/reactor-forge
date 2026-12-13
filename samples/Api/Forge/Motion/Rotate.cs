@@ -16,8 +16,21 @@ internal static class Rotate
 
     internal const string Note = "Rotate runs from 0 to 180 degrees.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .Rotate(0, 180)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/rotate");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rotate", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionRotate");
+        routes.MapGet("/motion/rotate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRotate");
 
     private static ComponentNode Body()
     {

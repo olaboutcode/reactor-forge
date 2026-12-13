@@ -16,8 +16,22 @@ internal static class FadeIn
 
     internal const string Note = "FadeIn runs opacity from 0 to 1 over 900 milliseconds, on cubicOut.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .FadeIn()
+            .WithDuration(900)
+            .WithEasing("cubicOut"));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/fade-in");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/fade-in", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionFadeIn");
+        routes.MapGet("/motion/fade-in", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionFadeIn");
 
     private static ComponentNode Body()
     {

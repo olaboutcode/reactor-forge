@@ -16,8 +16,22 @@ internal static class Bounce
 
     internal const string Note = "SlideIn uses bounceOut and travels 80 points from the left.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .SlideIn(SlideFrom.Left, 80)
+            .WithEasing("bounceOut")
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/bounce");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/bounce", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionBounce");
+        routes.MapGet("/motion/bounce", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionBounce");
 
     private static ComponentNode Body()
     {

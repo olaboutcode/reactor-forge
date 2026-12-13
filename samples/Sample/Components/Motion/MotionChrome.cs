@@ -15,7 +15,10 @@ internal static class MotionChrome
                     "auto,*",
                     "*",
                     NavigationBar.BackNavigation(title).GridRow(0),
-                    View(path, data).GridRow(1)))
+                    Component.ScrollView(View(path, data))
+                        .VerticalScrollBarVisibility(ScrollBarVisibility.Never)
+                        .VFill()
+                        .GridRow(1)))
             .HideNavigationBar();
     }
 

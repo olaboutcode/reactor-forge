@@ -15,7 +15,7 @@ internal sealed class MotionHome : Component
         return ContentPage(
             Grid("auto,*", "*",
                 NavigationBar.BackNavigation("Motion").GridRow(0),
-                ScrollView(List(ink)).VerticalScrollBarVisibility(ScrollBarVisibility.Never).GridRow(1)
+                ScrollView(List(ink)).VerticalScrollBarVisibility(ScrollBarVisibility.Never).VFill().GridRow(1)
             )
         )
         .HideNavigationBar();

@@ -16,8 +16,22 @@ internal static class SlideIn
 
     internal const string Note = "SlideIn starts 96 points off the left edge.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .SlideIn(SlideFrom.Left, 96)
+            .WithDuration(900)
+            .WithEasing("cubicOut"));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/slide-in");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/slide-in", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionSlideIn");
+        routes.MapGet("/motion/slide-in", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSlideIn");
 
     private static ComponentNode Body()
     {

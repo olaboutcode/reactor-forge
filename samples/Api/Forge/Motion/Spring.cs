@@ -17,8 +17,21 @@ internal static class Spring
 
     internal const string Note = "WithSpring uses the gentle spring. The square moves 120 points on X.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .TranslateX(0, 120)
+            .WithSpring(Spring.Gentle));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/spring");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/spring", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionSpring");
+        routes.MapGet("/motion/spring", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSpring");
 
     private static ComponentNode Body()
     {

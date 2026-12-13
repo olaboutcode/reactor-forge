@@ -17,8 +17,23 @@ internal static class SpringTimeline
 
     internal const string Note = "The timeline spring is snappy, and springVelocity is 2. The beat moves 120 points on X.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Timeline(
+            spring: Spring.Snappy,
+            springVelocity: 2)
+            .Add(ForgeMotionDsl.Define(motion => motion
+                .TranslateX(0, 120)));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/spring-timeline");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/spring-timeline", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionSpringTimeline");
+        routes.MapGet("/motion/spring-timeline", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSpringTimeline");
 
     private static ComponentNode Body()
     {

@@ -13,7 +13,34 @@ internal static class ColumnSpan
 
     internal const string Note = "Each gridColumn, gridRow, and gridColumnSpan below is a literal. The first child is gridColumn 1 and gridRow 0, so it is on the right. The second is gridColumn 0 and gridRow 0, so it is on the left. The third is gridColumn 0, gridRow 1, and gridColumnSpan 2, so it fills both columns. columns is the literal *,* and rows is the literal Auto,Auto. A grid that placed children on its own would put the first child on the left.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/layout/column-span", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetLayoutColumnSpan");
+    internal const string Dsl = """
+        ForgeDsl
+            .Grid(
+                ForgeDsl
+                    .Label(ForgeDsl.Lit("column 1, row 0"))
+                    .GridColumn(1)
+                    .GridRow(0),
+                ForgeDsl
+                    .Label(ForgeDsl.Lit("column 0, row 0"))
+                    .GridColumn(0)
+                    .GridRow(0),
+                ForgeDsl
+                    .Label(ForgeDsl.Lit("column 0, row 1, span 2"))
+                    .GridColumn(0)
+                    .GridRow(1)
+                    .GridColumnSpan(2))
+            .Columns("*,*")
+            .Rows("Auto,Auto")
+            .ColumnSpacing(12)
+            .RowSpacing(12);
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/layout/column-span");
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/layout/column-span", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetLayoutColumnSpan");
 
     private static ComponentNode Body()
     {

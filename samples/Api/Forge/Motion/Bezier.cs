@@ -16,8 +16,22 @@ internal static class Bezier
 
     internal const string Note = "SlideIn uses a cubic bezier and travels 80 points from the left.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .SlideIn(SlideFrom.Left, 80)
+            .WithEasing(0.2, 0.8, 0.2, 1)
+            .WithDuration(900));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/bezier");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/bezier", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionBezier");
+        routes.MapGet("/motion/bezier", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionBezier");
 
     private static ComponentNode Body()
     {

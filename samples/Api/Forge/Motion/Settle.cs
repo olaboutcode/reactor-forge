@@ -17,8 +17,21 @@ internal static class Settle
 
     internal const string Note = "Settle springs the translate that is already on the recipe. The spring is snappy.";
 
+    internal const string Dsl = """
+        ForgeMotionDsl.Define(motion => motion
+            .TranslateX(0, 80)
+            .Settle(Spring.Snappy));
+        """;
+
+    internal const string App = """
+        ForgeMotion.Enable();
+
+        new ForgeView()
+            .Url("http://localhost:5257/motion/settle");
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/settle", () => MotionPage.Serve(Version, Title, Note, Body())).WithName("GetMotionSettle");
+        routes.MapGet("/motion/settle", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSettle");
 
     private static ComponentNode Body()
     {

@@ -13,7 +13,19 @@ internal static class Add
 
     internal const string Note = "Adds the literal 1 to the path count. count is the number 4.";
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Version, Title, Note, Body())).WithName("GetExpressionsAdd");
+    internal const string Dsl = """
+        ForgeDsl.Add(
+            ForgeDsl.Path("count"),
+            ForgeDsl.Lit(1));
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/expressions/add")
+            .Data(data);
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsAdd");
 
     private static ComponentNode Body()
     {
