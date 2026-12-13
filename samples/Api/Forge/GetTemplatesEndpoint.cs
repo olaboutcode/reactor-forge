@@ -8,7 +8,7 @@ public static class GetTemplatesEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Templates.Rows.Map(routes);
-        global::Api.Forge.Templates.Primitive.Map(routes);
+        Templates.Rows.Map(routes);
+        Templates.Primitive.Map(routes);
     }
 }

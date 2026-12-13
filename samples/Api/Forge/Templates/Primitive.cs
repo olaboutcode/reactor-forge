@@ -54,10 +54,8 @@ internal static class Primitive
     }
 
     private static ComponentNode Ignored()
-    {
-        return ForgeDsl
+        => ForgeDsl
             .Label(ForgeDsl.Lit("This template is named label and is not used."))
             .FontSize(22)
             .TextColor(ExampleViews.Ink);
-    }
 }

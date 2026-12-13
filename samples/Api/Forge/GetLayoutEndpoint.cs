@@ -8,9 +8,9 @@ public static class GetLayoutEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Layout.NoCells.Map(routes);
-        global::Api.Forge.Layout.ColumnSpan.Map(routes);
-        global::Api.Forge.Layout.RowSpan.Map(routes);
-        global::Api.Forge.Layout.Flags.Map(routes);
+        Layout.NoCells.Map(routes);
+        Layout.ColumnSpan.Map(routes);
+        Layout.RowSpan.Map(routes);
+        Layout.Flags.Map(routes);
     }
 }

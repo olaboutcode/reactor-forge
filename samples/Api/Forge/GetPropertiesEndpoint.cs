@@ -8,18 +8,18 @@ public static class GetPropertiesEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Properties.FontSize.Map(routes);
-        global::Api.Forge.Properties.TextColor.Map(routes);
-        global::Api.Forge.Properties.IsVisible.Map(routes);
-        global::Api.Forge.Properties.CornerRadius.Map(routes);
-        global::Api.Forge.Properties.Picker.Map(routes);
-        global::Api.Forge.Properties.Collection.Map(routes);
-        global::Api.Forge.Properties.Empty.Map(routes);
-        global::Api.Forge.Properties.Indicator.Map(routes);
-        global::Api.Forge.Properties.Stroke.Map(routes);
-        global::Api.Forge.Properties.Clip.Map(routes);
-        global::Api.Forge.Properties.ContentLayout.Map(routes);
-        global::Api.Forge.Properties.ItemsLayout.Map(routes);
-        global::Api.Forge.Properties.SafeArea.Map(routes);
+        Properties.FontSize.Map(routes);
+        Properties.TextColor.Map(routes);
+        Properties.IsVisible.Map(routes);
+        Properties.CornerRadius.Map(routes);
+        Properties.Picker.Map(routes);
+        Properties.Collection.Map(routes);
+        Properties.Empty.Map(routes);
+        Properties.Indicator.Map(routes);
+        Properties.Stroke.Map(routes);
+        Properties.Clip.Map(routes);
+        Properties.ContentLayout.Map(routes);
+        Properties.ItemsLayout.Map(routes);
+        Properties.SafeArea.Map(routes);
     }
 }

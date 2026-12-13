@@ -8,7 +8,7 @@ public static class GetFormsEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Forms.EveryField.Map(routes);
-        global::Api.Forge.Forms.Completed.Map(routes);
+        Forms.EveryField.Map(routes);
+        Forms.Completed.Map(routes);
     }
 }

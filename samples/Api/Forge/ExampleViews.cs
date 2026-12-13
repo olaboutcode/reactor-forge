@@ -23,13 +23,21 @@ internal static class ExampleViews
 
     internal const string CodeFont = "JetBrains Mono";
 
-    internal static ComponentNode Stack(params ComponentNode[] children) => ForgeDsl.VStack(children).Spacing(16).Padding(24).VStart();
+    internal static ComponentNode Stack(params ComponentNode[] children)
+        => ForgeDsl
+            .VStack(children)
+            .Spacing(16)
+            .Padding(24)
+            .VStart();
 
-    internal static ComponentNode Note(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(16).TextColor(Muted);
+    internal static ComponentNode Note(string text)
+        => ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(16)
+            .TextColor(Muted);
 
     internal static ComponentNode Code(string dsl, string app)
-    {
-        return ForgeDsl
+        => ForgeDsl
             .VStack(
                 Caption("DSL"),
                 Block(dsl),
@@ -37,13 +45,15 @@ internal static class ExampleViews
                 Block(app))
             .Spacing(8)
             .HFill();
-    }
 
-    private static ComponentNode Caption(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(13).TextColor(Muted);
+    private static ComponentNode Caption(string text)
+        => ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(13)
+            .TextColor(Muted);
 
     private static ComponentNode Block(string text)
-    {
-        return ForgeDsl
+        => ForgeDsl
             .Border(
                 ForgeDsl
                     .Label(ForgeDsl.Lit(text))
@@ -58,27 +68,35 @@ internal static class ExampleViews
             .StrokeThickness(1)
             .StrokeCornerRadius(8)
             .HFill();
-    }
 
-    internal static ComponentNode Heading(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(16).TextColor(Ink);
+    internal static ComponentNode Heading(string text)
+        => ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(16)
+            .TextColor(Ink);
 
-    internal static ComponentNode Value(string path) => ForgeDsl.Label(path).FontSize(22).TextColor(Ink);
+    internal static ComponentNode Value(string path)
+        => ForgeDsl
+            .Label(path)
+            .FontSize(22)
+            .TextColor(Ink);
 
-    internal static ComponentNode Literal(string text) => ForgeDsl.Label(ForgeDsl.Lit(text)).FontSize(22).TextColor(Ink);
+    internal static ComponentNode Literal(string text)
+        => ForgeDsl
+            .Label(ForgeDsl.Lit(text))
+            .FontSize(22)
+            .TextColor(Ink);
 
     internal static ComponentNode Button(string caption)
-    {
-        return ForgeDsl
+        => ForgeDsl
             .Button(ForgeDsl.Lit(caption))
             .TextColor(White)
             .BackgroundColor(Primary)
             .MinimumHeightRequest(44)
             .CornerRadius(12);
-    }
 
     internal static ComponentNode Field(ComponentNode input)
-    {
-        return ForgeDsl
+        => ForgeDsl
             .Border(input)
             .Stroke(Muted)
             .StrokeThickness(1)
@@ -86,5 +104,4 @@ internal static class ExampleViews
             .Padding(12, 8)
             .BackgroundColor(White)
             .VStart();
-    }
 }

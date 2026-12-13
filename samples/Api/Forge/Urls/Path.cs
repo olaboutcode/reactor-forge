@@ -41,11 +41,11 @@ internal static class Path
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Version, Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
 
-    private static ComponentNode Body() => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);
+    private static ComponentNode Body()
+        => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);
 
     private static ComponentNode Row()
-    {
-        return ForgeDsl
+        => ForgeDsl
             .Button(ForgeDsl.Concat(
                 ForgeDsl.Path("title"),
                 ForgeDsl.Lit(" · "),
@@ -55,5 +55,4 @@ internal static class Path
             .MinimumHeightRequest(44)
             .CornerRadius(12)
             .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href")));
-    }
 }

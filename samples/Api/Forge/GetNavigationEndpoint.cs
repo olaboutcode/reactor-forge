@@ -8,7 +8,7 @@ public static class GetNavigationEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Navigation.Push.Map(routes);
-        global::Api.Forge.Navigation.Sheet.Map(routes);
+        Navigation.Push.Map(routes);
+        Navigation.Sheet.Map(routes);
     }
 }

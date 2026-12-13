@@ -8,19 +8,19 @@ public static class GetExpressionsEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Expressions.Eq.Map(routes);
-        global::Api.Forge.Expressions.Ne.Map(routes);
-        global::Api.Forge.Expressions.Lt.Map(routes);
-        global::Api.Forge.Expressions.Gt.Map(routes);
-        global::Api.Forge.Expressions.And.Map(routes);
-        global::Api.Forge.Expressions.Or.Map(routes);
-        global::Api.Forge.Expressions.Not.Map(routes);
-        global::Api.Forge.Expressions.Add.Map(routes);
-        global::Api.Forge.Expressions.Sub.Map(routes);
-        global::Api.Forge.Expressions.Mul.Map(routes);
-        global::Api.Forge.Expressions.Div.Map(routes);
-        global::Api.Forge.Expressions.Concat.Map(routes);
-        global::Api.Forge.Expressions.If.Map(routes);
-        global::Api.Forge.Expressions.Coalesce.Map(routes);
+        Expressions.Eq.Map(routes);
+        Expressions.Ne.Map(routes);
+        Expressions.Lt.Map(routes);
+        Expressions.Gt.Map(routes);
+        Expressions.And.Map(routes);
+        Expressions.Or.Map(routes);
+        Expressions.Not.Map(routes);
+        Expressions.Add.Map(routes);
+        Expressions.Sub.Map(routes);
+        Expressions.Mul.Map(routes);
+        Expressions.Div.Map(routes);
+        Expressions.Concat.Map(routes);
+        Expressions.If.Map(routes);
+        Expressions.Coalesce.Map(routes);
     }
 }

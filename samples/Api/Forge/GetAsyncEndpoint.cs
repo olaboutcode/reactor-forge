@@ -8,6 +8,6 @@ public static class GetAsyncEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        global::Api.Forge.Async.Callback.Map(routes);
+        Async.Callback.Map(routes);
     }
 }
