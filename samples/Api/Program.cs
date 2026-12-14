@@ -1,4 +1,5 @@
 using Api.Forge;
+using Api.Forge.CustomComponents;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,8 +16,8 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 GetCatalogEndpoint.Map(app);
-GetBadgeEndpoint.Map(app);
-GetIndicatorEndpoint.Map(app);
+BadgeEndpoint.Map(app);
+IndicatorEndpoint.Map(app);
 GetNavigationEndpoint.Map(app);
 GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);

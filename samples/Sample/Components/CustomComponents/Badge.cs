@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using ReactorForge;
 
-namespace Sample.Components;
+namespace Sample.Components.CustomComponents;
 
 /// <summary>
 /// A component the app draws. The document supplies <c>featured</c>, <c>count</c>, <c>note</c>, <c>caption</c>, <c>margin</c>, and <c>shadow</c>.

@@ -1,4 +1,4 @@
-namespace Sample.Components;
+namespace Sample.Components.CustomComponents;
 
 /// <summary>
 /// The app registers indicator. The value is models, and the data document supplies the four slides. A dot or a swipe selects that slide.

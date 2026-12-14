@@ -177,9 +177,9 @@ internal sealed class HomePage : Component
 
     private static void OpenCatalog() => PageNavigation.Push<Catalog.CatalogHome>();
 
-    private static void OpenBadge() => PageNavigation.Push<BadgeExample>();
+    private static void OpenBadge() => PageNavigation.Push<CustomComponents.BadgeExample>();
 
-    private static void OpenIndicator() => PageNavigation.Push<IndicatorExample>();
+    private static void OpenIndicator() => PageNavigation.Push<CustomComponents.IndicatorExample>();
 
     private static void OpenNavigation() => PageNavigation.Push<Navigation.NavigationHome>();
 

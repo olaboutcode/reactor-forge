@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using ReactorForge;
 using ReactorForge.Motion;
 using Sample.Components;
+using Sample.Components.CustomComponents;
 
 namespace Sample;
 

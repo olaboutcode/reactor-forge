@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using ReactorForge;
 
-namespace Sample.Components;
+namespace Sample.Components.CustomComponents;
 
 /// <summary>
 /// A component the app draws. The value is the slides. A carousel or a dot selects one.

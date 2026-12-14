@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Sample.Components;
+namespace Sample.Components.CustomComponents;
 
 /// <summary>
 /// models are the four slides. Each slide has a title, a subTitle, and a description.
