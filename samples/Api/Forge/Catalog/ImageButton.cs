@@ -3,7 +3,7 @@ using ReactorForge.DSL;
 namespace Api.Forge.Catalog;
 
 /// <summary>
-/// ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88.
+/// ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.
 /// </summary>
 internal static class ImageButton
 {
@@ -11,17 +11,26 @@ internal static class ImageButton
 
     internal const string Title = "Image button";
 
-    internal const string Note = "ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88.";
+    internal const string Note = "ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.";
 
     internal const string Dsl = """
         ForgeDsl
-            .ImageButton(ForgeDsl.Lit("http://localhost:5257/images/gallery_disc.jpg"))
-            .Aspect(Aspect.AspectFit)
-            .HeightRequest(88)
-            .WidthRequest(88)
-            .Margin(24)
-            .HStart()
-            .VStart();
+            .HStack(
+                ForgeDsl
+                    .ImageButton(ForgeDsl.Lit("http://localhost:5257/images/gallery_disc.jpg"))
+                    .Aspect(Aspect.AspectFit)
+                    .HeightRequest(88)
+                    .WidthRequest(88)
+                    .Margin(24)
+                    .HStart()
+                    .VStart()
+                    .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked"))),
+                ForgeDsl
+                    .Label(ForgeDsl.Path("state.pressed"))
+                    .FontSize(22)
+                    .VCenter())
+            .Spacing(12)
+            .State("pressed", "Waiting");
         """;
 
     internal const string App = """
@@ -31,11 +40,25 @@ internal static class ImageButton
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/image-button", Handle).WithName("GetCatalogImageButton");
 
-    private static IResult Handle(HttpRequest request) => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body(Origin(request)));
+    private static IResult Handle(HttpRequest request)
+    {
+        var page = ExampleViews
+            .Stack(
+                ExampleViews.Note(Note),
+                ExampleViews.Code(Dsl, App),
+                ForgeDsl.HStack(
+                    Control(Origin(request)),
+                    ExampleViews.Value("state.pressed").VCenter()
+                )
+                .Spacing(12)
+            )
+            .State("pressed", "Waiting");
+        return ExamplePage.Show(Version, Title, page);
+    }
 
     private static string Origin(HttpRequest request) => $"{request.Scheme}://{request.Host}";
 
-    private static ComponentNode Body(string origin)
+    private static ComponentNode Control(string origin)
     {
         return ForgeDsl
             .ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg"))
@@ -44,6 +67,7 @@ internal static class ImageButton
             .WidthRequest(88)
             .Margin(24)
             .HStart()
-            .VStart();
+            .VStart()
+            .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked")));
     }
 }

@@ -281,7 +281,7 @@ new ForgeView()
 
 `On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, or `Popup`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
 
-A source of `tap` is a tap. A missing source is a tap. A button uses its click. Any other view, including an image button, uses a tap. An entry completion uses `submit`. A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. `ForgeView` reports that navigation and keeps no history.
+A source of `tap` is a tap. A missing source is a tap. A button and an image button use their click. Any other view uses a tap. An entry completion uses `submit`. A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. `ForgeView` reports that navigation and keeps no history.
 
 `Navigate(string)` names a page in this document. `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one. JSON writes `push` or `sheet`. The server type is `ReactorForge.DSL.Presentation`. The host receives `ReactorForge.Presentation`.
 

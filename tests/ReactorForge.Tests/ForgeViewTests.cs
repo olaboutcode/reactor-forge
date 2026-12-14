@@ -530,6 +530,41 @@ public sealed class ForgeViewTests
         Assert.Equal(1, handler.Count);
     }
 
+    [Fact]
+    public async Task An_image_button_click_keeps_the_screen_state_and_renders_again()
+    {
+        Forge.ClearComponents();
+        var handler = new CountingHandler("""
+            {
+              "version": "view-image-button-set",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "pressed": "Waiting" },
+                  "children": [
+                    { "name": "label", "value": "state.pressed" },
+                    {
+                      "name": "imageButton",
+                      "value": { "lit": "cover.png" },
+                      "actions": [ { "source": "tap", "set": { "pressed": "Clicked" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge").Page("home");
+        Mount(view);
+        await Done(view);
+        var first = view.Render();
+
+        ClickImage(Nodes(first)[1]);
+
+        Assert.Equal("Clicked", Value(Nodes(view.Render())[0]));
+        Assert.Equal(1, handler.Count);
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
@@ -555,6 +590,13 @@ public sealed class ForgeViewTests
     private static void Click(VisualNode node)
     {
         var command = ((MauiReactor.IButton)node).ClickedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, EventArgs.Empty);
+    }
+
+    private static void ClickImage(VisualNode node)
+    {
+        var command = ((MauiReactor.IImageButton)node).ClickedEvent;
         Assert.NotNull(command);
         command.Execute(null, EventArgs.Empty);
     }

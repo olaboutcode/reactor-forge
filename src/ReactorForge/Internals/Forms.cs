@@ -5,7 +5,7 @@ using MauiReactor;
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Sends a form snapshot when a button is clicked or an entry is completed.
+/// Sends a form snapshot when a button or an image button is clicked, or an entry is completed.
 /// The values are screen state. The app performs the submit.
 /// </summary>
 internal static class Forms
@@ -26,7 +26,7 @@ internal static class Forms
         ScreenState state,
         IReadOnlyList<string> inputs)
     {
-        if (!HasSubmit(actions) || visual is not (MauiReactor.Button or MauiReactor.Entry))
+        if (!HasSubmit(actions) || visual is not (MauiReactor.Button or MauiReactor.ImageButton or MauiReactor.Entry))
         {
             return;
         }
@@ -71,6 +71,17 @@ internal static class Forms
         {
             var previous = ((MauiReactor.IButton)button).ClickedEvent;
             button.OnClicked(() =>
+            {
+                previous?.Execute(null, EventArgs.Empty);
+                Run(pending, item, state, inputs);
+            });
+            return;
+        }
+
+        if (visual is MauiReactor.ImageButton imageButton)
+        {
+            var previous = ((MauiReactor.IImageButton)imageButton).ClickedEvent;
+            imageButton.OnClicked(() =>
             {
                 previous?.Execute(null, EventArgs.Empty);
                 Run(pending, item, state, inputs);

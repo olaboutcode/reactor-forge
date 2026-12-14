@@ -29,10 +29,16 @@ internal static class Navigation
             return;
         }
 
-        // A button keeps the touch, so a gesture recognizer on it never runs.
+        // A button and an image button keep the touch, so a gesture recognizer on either never runs.
         if (visual is MauiReactor.Button button)
         {
             button.OnClicked(() => Run(actions, scope, state, link));
+            return;
+        }
+
+        if (visual is MauiReactor.ImageButton imageButton)
+        {
+            imageButton.OnClicked(() => Run(actions, scope, state, link));
             return;
         }
 

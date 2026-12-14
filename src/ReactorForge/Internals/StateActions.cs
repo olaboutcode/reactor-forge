@@ -30,6 +30,17 @@ internal static class StateActions
             return;
         }
 
+        if (visual is MauiReactor.ImageButton imageButton)
+        {
+            var previous = ((MauiReactor.IImageButton)imageButton).ClickedEvent;
+            imageButton.OnClicked(() =>
+            {
+                previous?.Execute(null, EventArgs.Empty);
+                Run(actions, scope, state, imageButton);
+            });
+            return;
+        }
+
         view.OnTapped(() => Run(actions, scope, state, visual));
     }
 

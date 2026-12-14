@@ -1,7 +1,7 @@
 namespace Sample.Components.Catalog;
 
 /// <summary>
-/// ImageSource is phosphor_plus_circle. The text is Add. ContentLayout puts the image on top with spacing 8.
+/// ImageSource is phosphor_plus_circle. The text is Add. ContentLayout puts the image on the left with spacing 8. A tap writes Clicked. The label reads state.pressed.
 /// </summary>
 internal sealed class ButtonExample : Component
 {
