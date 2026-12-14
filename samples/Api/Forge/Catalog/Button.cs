@@ -3,7 +3,7 @@ using ReactorForge.DSL;
 namespace Api.Forge.Catalog;
 
 /// <summary>
-/// ImageSource is gallery_mark.jpg. ContentLayout puts the image on top with spacing 8.
+/// ImageSource is phosphor_plus_circle. The text is Add. ContentLayout puts the image on top with spacing 8.
 /// </summary>
 internal static class Button
 {
@@ -11,17 +11,17 @@ internal static class Button
 
     internal const string Title = "Button";
 
-    internal const string Note = "ImageSource is gallery_mark.jpg. ContentLayout puts the image on top with spacing 8.";
+    internal const string Note = "ImageSource is phosphor_plus_circle. The text is Add. ContentLayout puts the image on top with spacing 8.";
 
     internal const string Dsl = """
         ForgeDsl
-            .Button(ForgeDsl.Lit("button"))
-            .ImageSource("http://localhost:5257/images/gallery_mark.jpg")
+            .Button(ForgeDsl.Lit("Add"))
+            .ImageSource("phosphor_plus_circle")
             .ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8))
             .TextColor("#FFFFFF")
             .BackgroundColor("#512BD4")
-            .Margin(24, 8)
-            .MinimumHeightRequest(88)
+            .Margin(8)
+            .HeightRequest(44)
             .CornerRadius(12)
             .HStart()
             .VCenter();
@@ -32,22 +32,18 @@ internal static class Button
             .Url("http://localhost:5257/catalog/button");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/button", Handle).WithName("GetCatalogButton");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/button", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogButton");
 
-    private static IResult Handle(HttpRequest request) => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body(Origin(request)));
-
-    private static string Origin(HttpRequest request) => $"{request.Scheme}://{request.Host}";
-
-    private static ComponentNode Body(string origin)
+    private static ComponentNode Body()
     {
         return ForgeDsl
-            .Button(ForgeDsl.Lit("button"))
-            .ImageSource(origin + "/images/gallery_mark.jpg")
+            .Button(ForgeDsl.Lit("Add"))
+            .ImageSource("phosphor_plus_circle")
             .ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8))
             .TextColor(ExampleViews.White)
             .BackgroundColor(ExampleViews.Primary)
-            .Margin(24, 8)
-            .MinimumHeightRequest(88)
+            .Margin(8)
+            .HeightRequest(44)
             .CornerRadius(12)
             .HStart()
             .VCenter();
