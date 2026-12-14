@@ -1,13 +1,49 @@
+using System.Text.Json.Nodes;
 using ReactorForge;
 
 namespace Sample.Components;
 
 /// <summary>
-/// A component the app draws. It owns the four slides and selects one with the carousel or a dot.
+/// A component the app draws. The value is the slides. A carousel or a dot selects one.
 /// </summary>
 internal static class Indicator
 {
-    public static void Register() => Forge.Component("indicator", (_, _, _) => new Custom());
+    public static void Register() => Forge.Component("indicator", (value, _, _) => new Custom().Models(Slides(value)));
+
+    private static List<TestModel> Slides(JsonNode? value)
+    {
+        if (value is not JsonArray rows)
+        {
+            throw new FormatException("The indicator value must be an array.");
+        }
+
+        var slides = new List<TestModel>(rows.Count);
+        foreach (var row in rows)
+        {
+            slides.Add(Model(row));
+        }
+
+        return slides;
+    }
+
+    private static TestModel Model(JsonNode? row)
+    {
+        return row is JsonObject slide
+            ? new TestModel
+            {
+                Title = Text(slide, "title"),
+                SubTitle = Text(slide, "subTitle"),
+                Description = Text(slide, "description"),
+            }
+            : throw new FormatException("An indicator slide must be an object.");
+    }
+
+    private static string Text(JsonObject slide, string name)
+    {
+        return slide[name] is JsonValue value && value.TryGetValue<string>(out var text) && text is not null
+            ? text
+            : throw new FormatException($"An indicator slide {name} must be text.");
+    }
 
     private sealed class TestModel
     {
@@ -22,65 +58,70 @@ internal static class Indicator
     {
         public List<TestModel> Models { get; set; } = [];
 
-        public TestModel? SelectedModel { get; set; }
+        public int Selected { get; set; }
     }
 
     private sealed class Custom : Component<CustomState>
     {
+        private IReadOnlyList<TestModel> _models = [];
+
         private MauiControls.CarouselView? _carouselView;
 
-        protected override void OnMounted()
+        public Custom Models(IReadOnlyList<TestModel> models)
         {
-            State.Models =
-            [
-                new TestModel
-                {
-                    Title = "Lorem Ipsum Dolor Sit Amet",
-                    SubTitle = "Consectetur Adipiscing Elit",
-                    Description = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed in libero non quam accumsan sodales vel vel nunc.",
-                },
-                new TestModel
-                {
-                    Title = "Praesent Euismod Tristique",
-                    SubTitle = "Vestibulum Fringilla Egestas",
-                    Description = "Praesent euismod tristique vestibulum. Vivamus vestibulum justo in massa aliquam, id facilisis odio feugiat. Duis euismod massa id elit imperdiet.",
-                },
-                new TestModel
-                {
-                    Title = "Aliquam Erat Volutpat",
-                    SubTitle = "Aenean Feugiat In Mollis",
-                    Description = "Aliquam erat volutpat. Aenean feugiat in mollis ac. Nullam eget justo ut orci dictum auctor.",
-                },
-                new TestModel
-                {
-                    Title = "Suspendisse Tincidunt",
-                    SubTitle = "Faucibus Ligula Quis",
-                    Description = "Suspendisse tincidunt, arcu eget auctor efficitur, nulla justo tristique neque, et fermentum orci ante eget nunc.",
-                },
-            ];
-            State.SelectedModel = State.Models[0];
-            base.OnMounted();
+            _models = models;
+            return this;
+        }
+
+        protected override void OnMountedOrPropsChanged()
+        {
+            var index = State.Selected;
+            State.Models = [.. _models];
+            State.Selected = State.Models.Count == 0 ? 0 : Math.Clamp(index, 0, State.Models.Count - 1);
+            base.OnMountedOrPropsChanged();
         }
 
         public override VisualNode Render()
         {
+            var carousel = new MauiReactor.CarouselView(view => _carouselView = view)
+                .HeightRequest(200)
+                .HorizontalScrollBarVisibility(ScrollBarVisibility.Never)
+                .ItemsSource(State.Models, Slide);
+            if (State.Models.Count > 0)
+            {
+                carousel = carousel
+                    .CurrentItem(() => State.Models[State.Selected])
+                    .OnCurrentItemChanged((_, args) => Select(args.CurrentItem));
+            }
+
             return VStack(
                     Grid(
                         "*,40",
                         "*",
-                        new MauiReactor.CarouselView(view => _carouselView = view)
-                            .HeightRequest(200)
-                            .HorizontalScrollBarVisibility(ScrollBarVisibility.Never)
-                            .ItemsSource(State.Models, Slide)
-                            .CurrentItem(() => State.SelectedModel!)
-                            .OnCurrentItemChanged((sender, args) => SetState(state => state.SelectedModel = (TestModel)args.CurrentItem)),
-                        HStack([.. State.Models.Select(Dot)])
+                        carousel,
+                        HStack([.. State.Models.Select((_, index) => Dot(index))])
                             .Spacing(5)
                             .HCenter()
                             .VCenter()
                             .GridRow(1)))
                 .Padding(8, 0)
                 .VCenter();
+        }
+
+        private void Select(object? current)
+        {
+            if (current is not TestModel model)
+            {
+                return;
+            }
+
+            var index = State.Models.IndexOf(model);
+            if (index < 0 || index == State.Selected)
+            {
+                return;
+            }
+
+            SetState(state => state.Selected = index);
         }
 
         private static MauiReactor.Grid Slide(TestModel model)
@@ -97,12 +138,12 @@ internal static class Indicator
                         .Margin(0, 8)));
         }
 
-        private MauiReactor.Image Dot(TestModel item)
+        private MauiReactor.Image Dot(int index)
         {
-            return new MauiReactor.Image(ReferenceEquals(State.SelectedModel, item) ? "sun.png" : "circle.png")
+            return new MauiReactor.Image(index == State.Selected ? "sun.png" : "circle.png")
                 .WidthRequest(20)
                 .HeightRequest(20)
-                .OnTapped(() => SetState(state => state.SelectedModel = item, false));
+                .OnTapped(() => SetState(state => state.Selected = index, false));
         }
     }
 }

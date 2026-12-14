@@ -8,6 +8,6 @@ public static class GetIndicatorEndpoint
     public static void Map(IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        Indicator.Map(routes);
+        IndicatorEndpoint.Map(routes);
     }
 }
