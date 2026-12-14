@@ -3,7 +3,7 @@ using ReactorForge.DSL;
 namespace Api.Forge.Catalog;
 
 /// <summary>
-/// ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.
+/// ImageSource is gallery_disc.jpg. Aspect is AspectFill. CornerRadius is 44. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.
 /// </summary>
 internal static class ImageButton
 {
@@ -11,14 +11,15 @@ internal static class ImageButton
 
     internal const string Title = "Image button";
 
-    internal const string Note = "ImageSource is gallery_disc.jpg. Aspect is AspectFit. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.";
+    internal const string Note = "ImageSource is gallery_disc.jpg. Aspect is AspectFill. CornerRadius is 44. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.";
 
     internal const string Dsl = """
         ForgeDsl
             .HStack(
                 ForgeDsl
                     .ImageButton(ForgeDsl.Lit("http://localhost:5257/images/gallery_disc.jpg"))
-                    .Aspect(Aspect.AspectFit)
+                    .Aspect(Aspect.AspectFill)
+                    .CornerRadius(44)
                     .HeightRequest(88)
                     .WidthRequest(88)
                     .Margin(24)
@@ -62,7 +63,8 @@ internal static class ImageButton
     {
         return ForgeDsl
             .ImageButton(ForgeDsl.Lit(origin + "/images/gallery_disc.jpg"))
-            .Aspect(Aspect.AspectFit)
+            .Aspect(Aspect.AspectFill)
+            .CornerRadius(44)
             .HeightRequest(88)
             .WidthRequest(88)
             .Margin(24)
