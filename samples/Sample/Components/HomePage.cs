@@ -33,6 +33,10 @@ internal sealed class HomePage : Component
                     "badge",
                     OpenBadge,
                     ink),
+                Row(
+                    "indicator",
+                    OpenIndicator,
+                    ink),
                 Examples(ink))
             .Spacing(0)
             .Padding(16);
@@ -174,6 +178,8 @@ internal sealed class HomePage : Component
     private static void OpenCatalog() => PageNavigation.Push<Catalog.CatalogHome>();
 
     private static void OpenBadge() => PageNavigation.Push<BadgeExample>();
+
+    private static void OpenIndicator() => PageNavigation.Push<IndicatorExample>();
 
     private static void OpenNavigation() => PageNavigation.Push<Navigation.NavigationHome>();
 

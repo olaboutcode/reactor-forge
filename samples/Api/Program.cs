@@ -16,6 +16,7 @@ app.UseHttpsRedirection();
 
 GetCatalogEndpoint.Map(app);
 GetBadgeEndpoint.Map(app);
+GetIndicatorEndpoint.Map(app);
 GetNavigationEndpoint.Map(app);
 GetCommandsEndpoint.Map(app);
 GetExpressionsEndpoint.Map(app);
