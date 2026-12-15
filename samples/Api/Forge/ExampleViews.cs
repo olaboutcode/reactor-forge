@@ -27,7 +27,7 @@ internal static class ExampleViews
         => ForgeDsl
             .VStack(children)
             .Spacing(16)
-            .Padding(24)
+            .Padding(16)
             .VStart();
 
     internal static ComponentNode Note(string text)
@@ -56,18 +56,33 @@ internal static class ExampleViews
         => ForgeDsl
             .Border(
                 ForgeDsl
-                    .Label(ForgeDsl.Lit(text))
-                    .FontFamily(CodeFont)
-                    .FontSize(10)
-                    .TextColor(Ink)
-                    .LineBreakMode(LineBreakMode.WordWrap)
-                    .HFill())
+                .HScrollView(Lines(text))
+                .Padding(0, 12)
+            )
             .BackgroundColor(Paper)
             .Padding(12)
             .Stroke(Muted)
             .StrokeThickness(1)
             .StrokeCornerRadius(8)
             .HFill();
+
+    private static ComponentNode Lines(string text)
+    {
+        var rows = text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Split('\n');
+        var lines = new ComponentNode[rows.Length];
+        for (var index = 0; index < rows.Length; index++)
+        {
+            var line = rows[index];
+            lines[index] = ForgeDsl
+                .Label(ForgeDsl.Lit(line.Length == 0 ? " " : line))
+                .FontFamily(CodeFont)
+                .FontSize(12)
+                .TextColor(Ink)
+                .LineBreakMode(LineBreakMode.NoWrap);
+        }
+
+        return ForgeDsl.VStack(lines).Spacing(0);
+    }
 
     internal static ComponentNode Heading(string text)
         => ForgeDsl

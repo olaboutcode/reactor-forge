@@ -66,7 +66,7 @@ internal static class Template
                     ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
                     ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
                     .Spacing(16)
-                    .Padding(24)
+                    .Padding(16)
                     .VStart(),
                 Title);
         return Results.Text(ForgeMotionDsl.Write(document), "application/json");

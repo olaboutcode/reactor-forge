@@ -19,7 +19,7 @@ internal static class MotionPage
             .Document(version)
             .Page(
                 "show",
-                ForgeDsl.VStack(children).Spacing(16).Padding(24).VStart(),
+                ForgeDsl.VStack(children).Spacing(16).Padding(16).VStart(),
                 title);
     }
 }
