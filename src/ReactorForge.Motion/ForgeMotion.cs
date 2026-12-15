@@ -1,4 +1,3 @@
-using ReactorForge.DSL;
 using ReactorForge.Internals;
 using MotionPlayer = Reactor.Motion.MotionPlayer;
 
@@ -6,7 +5,7 @@ namespace ReactorForge.Motion;
 
 /// <summary>
 /// Binds Reactor.Motion recipes carried on a Reactor.Forge document.
-/// Call <see cref="Enable"/> before the first <c>Forge.Parse</c> of a document that carries motions.
+/// An app installs playback with <see cref="ForgeBuilderExtensions.ConfigureMotion"/> on <c>UseReactorForge</c>.
 /// <c>Forge.Render</c> binds each recipe with <c>BindMotion</c> and does not start it.
 /// Keep the <see cref="MotionPlayer"/> from <see cref="OnBind"/>, or put <c>Forward</c>, <c>Reverse</c>, <c>Pause</c>, <c>Reset</c>, or <c>Resume</c> on a button.
 /// The page still receives only that visual.
@@ -14,8 +13,6 @@ namespace ReactorForge.Motion;
 public static class ForgeMotion
 {
     private static Action<string?, MotionPlayer>? _onBind;
-
-    static ForgeMotion() => Install();
 
     /// <summary>
     /// Receives each <see cref="MotionPlayer"/> when its view loads.
@@ -29,20 +26,7 @@ public static class ForgeMotion
     /// <summary>
     /// Installs playback so a later <c>Forge.Parse</c> keeps the <c>motions</c> array.
     /// </summary>
-    public static void Enable() => Install();
-
-    /// <summary>
-    /// Reads <paramref name="json"/> the way <c>Forge.Parse</c> does, and keeps the <c>motions</c> array and each <c>player</c> call.
-    /// An unknown motion call throws <see cref="System.Text.Json.JsonException"/>.
-    /// </summary>
-    public static ForgeDocument Parse(string json)
-    {
-        ArgumentNullException.ThrowIfNull(json);
-        var document = Forge.Parse(json);
-        return Playback.Attach(document, json);
-    }
-
-    private static void Install()
+    internal static void Install()
     {
         MotionHook.Attach = Playback.Attach;
         MotionHook.Push = Playback.Push;

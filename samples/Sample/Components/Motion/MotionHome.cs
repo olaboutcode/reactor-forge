@@ -46,7 +46,9 @@ internal sealed class MotionHome : Component
             Section("Path"),
             Row("Path", () => PageNavigation.Push<PathExample>(), ink),
             Frames(ink),
-            Place(ink))
+            Place(ink),
+            Section("Player"),
+            Row("On bind", () => PageNavigation.Push<OnBindExample>(), ink))
         .Spacing(0)
         .Padding(24, 8);
 

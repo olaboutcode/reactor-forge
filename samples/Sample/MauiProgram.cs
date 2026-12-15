@@ -11,13 +11,16 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        ForgeMotion.Enable();
-        Badge.Register();
-        Indicator.Register();
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiReactorApp<App>(app =>
         {
             app.UseTheme<ApplicationTheme>();
+        });
+        builder.UseReactorForge(forge =>
+        {
+            forge.ConfigureMotion();
+            Badge.Register(forge);
+            Indicator.Register(forge);
         });
 #if DEBUG
         builder.UseMauiReactorHotReload();

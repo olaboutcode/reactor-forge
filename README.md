@@ -139,7 +139,7 @@ new ForgeView()
     .Page("show");
 ```
 
-A registered name is left as that primitive. `Forge.Component` adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
+A registered name is left as that primitive. `Component` on the `UseReactorForge` builder adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
 
 ### Values
 
@@ -373,7 +373,7 @@ new ForgeView()
 
 A page can hold initial literals under `state`. A path that starts with `state` reads that bag. A `set` action writes one key. An `entry` with an `id` uses that id as a key. The parsed document stays cached. The bag lives with the render, so a counter or a field can change while the structure stays put. `State` on the page root is what `ScreenState.From` copies.
 
-Put `State` on the page root. `Set` writes the bag on tap, and the mounted view renders again. `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand. An entry seeds the key from `value` when the bag does not hold it. Keystrokes write the key and render again only when another node reads that key. An editor id is the node id. Replacing `entry` with `Forge.Component` skips the seed and the keystrokes.
+Put `State` on the page root. `Set` writes the bag on tap, and the mounted view renders again. `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand. An entry seeds the key from `value` when the bag does not hold it. Keystrokes write the key and render again only when another node reads that key. An editor id is the node id. Replacing `entry` on that builder skips the seed and the keystrokes.
 
 ```csharp
 // server
@@ -432,7 +432,7 @@ new ForgeView()
     });
 ```
 
-`graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Register one with `Forge.Component` when the app owns that canvas, browser, or bridge.
+`graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Register one on the `UseReactorForge` builder when the app owns that canvas, browser, or bridge.
 
 ### Placement
 
@@ -487,24 +487,27 @@ new ForgeView()
 
 ### Custom components
 
-A custom component is a name the app draws. `Forge.Component` adds a factory for that name, or replaces one. The factory receives the resolved value and the child nodes. A second overload also receives the evaluated properties. The catalog covers the primitives. A badge, a canvas, a browser, or a bridge is a custom component. A catalog name still applies its packed properties and passes an empty map. A custom component receives the map.
+A custom component is a name the app draws. `Component` on the `UseReactorForge` builder adds a factory for that name, or replaces one. A `ComponentPropertiesFactory` receives `value`, `children`, and `properties`. A `ComponentFactory` receives `value` and `children`. The catalog covers the primitives. A badge, a canvas, a browser, or a bridge is a custom component. A catalog name still applies its packed properties and passes an empty map. A custom component receives the map.
 
-Register the factory before render. The two-argument factory drops the properties map. A replacement for `entry` does not seed screen state or record keystrokes.
+Register the factory before render. `ComponentFactory` drops the properties map. A replacement for `entry` does not seed screen state or record keystrokes.
 
 ```csharp
 // app
-Forge.Component(
-    "badge",
-    (JsonNode? value, IReadOnlyList<VisualNode> children, IReadOnlyDictionary<string, JsonNode?> properties) =>
-    {
-        var tag = value is JsonValue text && text.TryGetValue<string>(out var title) ? title : "";
-        var caption = properties.TryGetValue("caption", out var found)
-            && found is JsonValue cap
-            && cap.TryGetValue<string>(out var written)
-            ? written
-            : tag;
-        return new MauiReactor.Label().Text(caption);
-    });
+builder.UseReactorForge(forge => forge.Component("badge", Draw));
+
+static VisualNode Draw(
+    JsonNode? value,
+    IReadOnlyList<VisualNode> children,
+    IReadOnlyDictionary<string, JsonNode?> properties)
+{
+    var tag = value is JsonValue text && text.TryGetValue<string>(out var title) ? title : "";
+    var caption = properties.TryGetValue("caption", out var found)
+        && found is JsonValue cap
+        && cap.TryGetValue<string>(out var written)
+        ? written
+        : tag;
+    return new MauiReactor.Label().Text(caption);
+}
 
 new ForgeView()
     .Url("http://localhost:5257/home")
@@ -516,7 +519,7 @@ The server side of that badge is the `Object` property in [Properties](#properti
 
 ## Motion
 
-Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. `Forge.Parse` leaves a `motions` array unread until the app has called `ForgeMotion.Enable`. `ForgeMotion.Parse` does that read itself. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. Binding does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. A button can carry a `player` object with one call, `forward`, `reverse`, `pause`, `reset`, or `resume`, whose value is that id. The tap looks the player up. A tap before the view loads does nothing. `Forward` on a finished player does nothing until `Reset`. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `Enable` runs before that view loads.
+Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. The app registers the client with `UseReactorForge`. `ConfigureMotion` on that callback installs playback, so a later `Forge.Parse` keeps a `motions` array. Motion documents are written with `ForgeMotionDsl.Write`. An app that skips it leaves the array unread. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. Binding does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. A button can carry a `player` object with one call, `forward`, `reverse`, `pause`, `reset`, or `resume`, whose value is that id. The tap looks the player up. A tap before the view loads does nothing. `Forward` on a finished player does nothing until `Reset`. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `ConfigureMotion` runs before that view loads.
 
 A motion is one recipe. `id` on that object names its `MotionPlayer`. A beat `id` is a different name. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
 
@@ -560,7 +563,7 @@ ForgeMotion.OnBind((id, bound) =>
     }
 });
 
-ForgeMotion.Enable();
+builder.UseReactorForge(c => c.ConfigureMotion());
 var document = Forge.Parse(json);
 var visual = Forge.Render(document, "show", JsonNode.Parse("""{ "title": "One", "note": "Two" }""")!);
 player?.Forward();
@@ -697,9 +700,9 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 
 Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}` and the version is `{group}-{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `coalesce`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
-`badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`, version `badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`, version `indicator`. The app registers that name. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
+`badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`, version `badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`, version `indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 
-Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ForgeMotion.Enable` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. The document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset.
+Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
 
 Async is the one document `GET /async`, version `async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 

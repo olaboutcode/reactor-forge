@@ -23,7 +23,7 @@ public static class Forge
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web);
 
-    static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, IReadOnlyDictionary<string, JsonNode?>, VisualNode>> Registry = [with(StringComparer.Ordinal)];
+    static readonly Dictionary<string, ComponentPropertiesFactory> Registry = [with(StringComparer.Ordinal)];
 
     static readonly Dictionary<string, JsonNode?> NoProperties = [with(StringComparer.Ordinal)];
 
@@ -253,9 +253,7 @@ public static class Forge
     /// It does not receive the properties map.
     /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
     /// </summary>
-    public static void Component(
-        string name,
-        Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode> factory)
+    internal static void Component(string name, ComponentFactory factory)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(factory);
@@ -269,9 +267,7 @@ public static class Forge
     /// A name that is not a catalog primitive receives the map and is not packed.
     /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
     /// </summary>
-    public static void Component(
-        string name,
-        Func<JsonNode?, IReadOnlyList<VisualNode>, IReadOnlyDictionary<string, JsonNode?>, VisualNode> factory)
+    internal static void Component(string name, ComponentPropertiesFactory factory)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(factory);

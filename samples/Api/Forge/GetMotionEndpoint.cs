@@ -45,5 +45,6 @@ public static class GetMotionEndpoint
         Target.Map(routes);
         Template.Map(routes);
         Rows.Map(routes);
+        OnBind.Map(routes);
     }
 }

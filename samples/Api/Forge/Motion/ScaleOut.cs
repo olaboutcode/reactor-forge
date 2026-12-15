@@ -24,7 +24,7 @@ internal static class ScaleOut
         """;
 
     internal const string App = """
-        ForgeMotion.Enable();
+        builder.UseReactorForge(c => c.ConfigureMotion());
 
         new ForgeView()
             .Url("http://localhost:5257/motion/scale-out");

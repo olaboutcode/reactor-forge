@@ -32,7 +32,7 @@ internal static class Timeline
         """;
 
     internal const string App = """
-        ForgeMotion.Enable();
+        builder.UseReactorForge(c => c.ConfigureMotion());
 
         new ForgeView()
             .Url("http://localhost:5257/motion/timeline");

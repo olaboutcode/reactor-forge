@@ -12,7 +12,7 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 - `src/ReactorForge.Motion` is the packable motion client. Namespace `ReactorForge.Motion`. Assembly and package id `Reactor.Forge.Motion`. It targets `net11.0`. It references `Reactor.Forge`, `Reactor.Forge.Motion.DSL`, and the `Reactor.Motion` NuGet package. `InternalsVisibleTo` is `ReactorForge.Motion.Tests`.
 - `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs` and `PropertyEnums.cs` against that walk. Pass `update` as the generator's last argument to rewrite both files. It is not a package and it is not in the solution.
 - `samples/Api` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
-- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ForgeMotion.Enable` before the first parse. It is not a warning gate.
+- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ConfigureMotion` through `UseReactorForge` before the first parse. It is not a warning gate.
 - `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Motion.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.
@@ -39,7 +39,7 @@ The structure document carries no domain text. Data is a second JSON document. A
 
 One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout and lists are fields on that node. Motion is not a field on it.
 
-A complex component is a named template of smaller nodes in the document's `components` map. `prayer-card` is that template. `Render` expands a template before it consults the registry. A template cannot replace a registered primitive. `Forge.Component` adds a name or replaces one, including a built-in.
+A complex component is a named template of smaller nodes in the document's `components` map. `prayer-card` is that template. `Render` expands a template before it consults the registry. A template cannot replace a registered primitive. `Component` on the `UseReactorForge` builder adds a name or replaces one, including a built-in.
 
 Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property on a catalog primitive fails at `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 

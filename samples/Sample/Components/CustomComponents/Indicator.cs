@@ -8,7 +8,8 @@ namespace Sample.Components.CustomComponents;
 /// </summary>
 internal static class Indicator
 {
-    public static void Register() => Forge.Component("indicator", (value, _, _) => new Custom().Models(Slides(value)));
+    public static void Register(ForgeBuilder forge) =>
+        forge.Component("indicator", (value, _) => new CustomIndicator().Models(Slides(value)));
 
     private static List<TestModel> Slides(JsonNode? value)
     {
@@ -54,20 +55,20 @@ internal static class Indicator
         public string Description { get; set; } = "";
     }
 
-    private sealed class CustomState
+    private sealed class CustomIndicatorState
     {
         public List<TestModel> Models { get; set; } = [];
 
         public int Selected { get; set; }
     }
 
-    private sealed class Custom : Component<CustomState>
+    private sealed class CustomIndicator : Component<CustomIndicatorState>
     {
         private IReadOnlyList<TestModel> _models = [];
 
         private MauiControls.CarouselView? _carouselView;
 
-        public Custom Models(IReadOnlyList<TestModel> models)
+        public CustomIndicator Models(IReadOnlyList<TestModel> models)
         {
             _models = models;
             return this;

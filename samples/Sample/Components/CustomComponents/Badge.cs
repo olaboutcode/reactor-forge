@@ -15,7 +15,7 @@ internal static class Badge
 
     static readonly Color Mark = Color.FromArgb("#512BD4");
 
-    public static void Register() => Forge.Component("badge", Draw);
+    public static void Register(ForgeBuilder forge) => forge.Component("badge", Draw);
 
     private static VisualNode Draw(
         JsonNode? value,

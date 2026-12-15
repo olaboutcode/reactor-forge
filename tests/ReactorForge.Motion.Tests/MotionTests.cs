@@ -9,10 +9,12 @@ namespace ReactorForge.Motion.Tests;
 
 public sealed class MotionTests
 {
+    static MotionTests() => ForgeMotion.Install();
+
     [Fact]
     public void Render_plays_a_recipe_on_the_named_child()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-child",
               "pages": {
@@ -50,7 +52,7 @@ public sealed class MotionTests
     [Fact]
     public void Render_plays_a_recipe_on_the_carrying_node()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-self",
               "pages": {
@@ -74,7 +76,7 @@ public sealed class MotionTests
     [Fact]
     public void Render_plays_a_recipe_on_a_template_child()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-template",
               "components": {
@@ -103,7 +105,7 @@ public sealed class MotionTests
     [Fact]
     public void Render_keeps_the_recipe_delay_on_each_row()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-rows",
               "pages": {
@@ -146,7 +148,7 @@ public sealed class MotionTests
             .FadeIn()
             .WithDuration(280)
             .Then(MotionRecipe.Define(next => next.Scale(1, 1.12).WithDuration(200)), id: "pulse"));
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-then",
               "pages": {
@@ -183,7 +185,7 @@ public sealed class MotionTests
     [Fact]
     public void Render_uses_the_named_easing()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-easing",
               "pages": {
@@ -204,7 +206,7 @@ public sealed class MotionTests
     [Fact]
     public void Render_rejects_a_missing_child()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-missing-child",
               "pages": {
@@ -229,7 +231,7 @@ public sealed class MotionTests
         var expected = MotionRecipe.Timeline(duration: 280, easing: Microsoft.Maui.Easing.CubicOut, delay: 300)
             .Add(MotionRecipe.Define(motion => motion.FadeIn().SlideIn(Reactor.Motion.SlideFrom.Left, 48)), id: "intro")
             .Then(MotionRecipe.Define(motion => motion.Scale(1, 1.12).WithDuration(200)), "pulse");
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-timeline",
               "pages": {
@@ -279,7 +281,7 @@ public sealed class MotionTests
             .Then(motion => motion.Scale(1, 1.12).WithDuration(200), "pulse")
             .WithDuration(280)
             .WithEasing(Microsoft.Maui.Easing.CubicOut);
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-timeline-beat",
               "pages": {
@@ -332,7 +334,7 @@ public sealed class MotionTests
             .CornerRadius(8)
             .WithPose()
             .WithDuration(900));
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-path",
               "pages": {
@@ -369,7 +371,7 @@ public sealed class MotionTests
     {
         var expected = MotionRecipe.Timeline(spring: Reactor.Motion.Spring.Gentle, springVelocity: 2)
             .Add(MotionRecipe.Define(motion => motion.TranslateX(0, 80).Scale(1, 1.12)));
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-spring",
               "pages": {
@@ -413,7 +415,7 @@ public sealed class MotionTests
                 (0.40, state => state.Scale(1.14)),
                 (1.00, state => state.Opacity(1).Scale(1)))
             .WithDuration(280));
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-frames",
               "pages": {
@@ -461,7 +463,7 @@ public sealed class MotionTests
     [Fact]
     public void A_button_calls_the_player_before_the_view_loads()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-player",
               "pages": {
@@ -491,7 +493,7 @@ public sealed class MotionTests
     [Fact]
     public void A_button_without_a_recipe_still_calls_the_player()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-player-button",
               "pages": {
@@ -510,7 +512,7 @@ public sealed class MotionTests
     [Fact]
     public void A_label_tap_calls_the_player_before_the_view_loads()
     {
-        var document = ForgeMotion.Parse("""
+        var document = Forge.Parse("""
             {
               "version": "motion-player-tap",
               "pages": {

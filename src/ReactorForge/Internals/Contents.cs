@@ -6,7 +6,7 @@ namespace ReactorForge.Internals;
 
 /// <summary>
 /// Content factories registered before the app starts.
-/// An app uses these names without calling <c>Forge.Component</c>.
+/// An app uses these names without registering a factory.
 /// </summary>
 internal static class Contents
 {
