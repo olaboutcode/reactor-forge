@@ -12,7 +12,7 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 - `src/ReactorForge.Motion` is the packable motion client. Namespace `ReactorForge.Motion`. Assembly and package id `Reactor.Forge.Motion`. It targets `net11.0`. It references `Reactor.Forge`, `Reactor.Forge.Motion.DSL`, and the `Reactor.Motion` NuGet package. `InternalsVisibleTo` is `ReactorForge.Motion.Tests`.
 - `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs` and `PropertyEnums.cs` against that walk. Pass `update` as the generator's last argument to rewrite both files. It is not a package and it is not in the solution.
 - `samples/Api` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
-- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ConfigureMotion` through `UseReactorForge` before the first parse. It is not a warning gate.
+- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ConfigureMotion` through `UseReactorForge` before the first parse. That call registers `IForgeService` with a 10 second timeout. It is not a warning gate.
 - `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Motion.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.

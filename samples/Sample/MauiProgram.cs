@@ -27,8 +27,6 @@ public static class MauiProgram
 #endif
         builder.ConfigureFonts(ApplicationTheme.RegisterFonts);
 
-        builder.Services.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
-
 #if DEBUG
         builder.Logging.AddDebug();
 #endif

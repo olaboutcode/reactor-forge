@@ -588,14 +588,17 @@ var page = ForgeDsl.VStack(
 
 `IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation. `Render` uses JSON the caller already has. It also accepts a callback that returns the data document, and that call returns a `Task`. The service awaits the callback, then renders against the node. A callback that returns null renders against an empty object. A cancelled call throws `OperationCanceledException`. Any other exception from the callback becomes `Failed`. `Load` fetches the structure from a URL and still takes the node the caller already has.
 
-The app owns the `HttpClient`, so auth, timeout, and disposal stay in the app. The service does not keep the document, the data, or the phase. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
+`UseReactorForge` registers one `IForgeService` singleton. It creates the `HttpClient` with a timeout of 10 seconds and passes it to `ForgeService`. `ConfigureClient` overrides that client, or sets the base address and the default headers. The service does not dispose the client. A message handler is supplied by constructing `ForgeService` directly.
 
-Register one singleton with the client the app created. The service does not dispose that client.
+The service does not keep the document, the data, or the phase. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
 
 ```csharp
 // app
-builder.Services.AddSingleton<IForgeService>(_ =>
-    new ForgeService(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }));
+builder.UseReactorForge(forge => forge.ConfigureClient(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.BaseAddress = new Uri("http://localhost:5257/");
+}));
 ```
 
 ```csharp
@@ -702,7 +705,7 @@ Each example is its own document. Under the note, the page shows the DSL definit
 
 `badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`, version `badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`, version `indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 
-Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
+Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The document client times out after 10 seconds. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
 
 Async is the one document `GET /async`, version `async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 

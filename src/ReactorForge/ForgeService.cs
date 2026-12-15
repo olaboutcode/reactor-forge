@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace ReactorForge;
 
 /// <summary>
-/// Implements <see cref="IForgeService"/> with the <see cref="HttpClient"/> the app registered.
+/// Implements <see cref="IForgeService"/> with the <see cref="HttpClient"/> from <c>UseReactorForge</c>.
 /// The service does not dispose that client.
 /// It does not keep the document, the data, or the phase.
 /// </summary>
@@ -20,6 +20,11 @@ public sealed class ForgeService : IForgeService
         ArgumentNullException.ThrowIfNull(client);
         _client = client;
     }
+
+    /// <summary>
+    /// The client <see cref="Load"/> uses.
+    /// </summary>
+    internal HttpClient Client => _client;
 
     /// <inheritdoc />
     public ForgePhase Render(

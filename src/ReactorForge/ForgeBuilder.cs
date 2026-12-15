@@ -3,12 +3,26 @@ namespace ReactorForge;
 /// <summary>
 /// Configuration for an app that renders Reactor.Forge documents.
 /// The catalog primitives are already registered. The callback adds the app's components.
+/// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
 public sealed class ForgeBuilder
 {
+    private Action<HttpClient>? _configureClient;
+
     internal ForgeBuilder()
     {
+    }
+
+    /// <summary>
+    /// Overrides the client <c>UseReactorForge</c> creates, or sets its base address and default headers.
+    /// That client already times out after 10 seconds. A later call replaces this action.
+    /// </summary>
+    public ForgeBuilder ConfigureClient(Action<HttpClient> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        _configureClient = configure;
+        return this;
     }
 
     /// <summary>
@@ -31,4 +45,6 @@ public sealed class ForgeBuilder
         Forge.Component(name, factory);
         return this;
     }
+
+    internal void ApplyClient(HttpClient client) => _configureClient?.Invoke(client);
 }

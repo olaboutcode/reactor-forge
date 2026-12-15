@@ -9,7 +9,9 @@ namespace ReactorForge;
 /// Load fetches that structure from a URL and takes the node the caller already has.
 /// A render returns <see cref="Rendered"/> or <see cref="Failed"/>.
 /// <see cref="Loading"/> is only a caller's starting phase.
-/// The app registers this service with its own <see cref="HttpClient"/>.
+/// <c>UseReactorForge</c> registers one singleton. The client times out after 10 seconds.
+/// <c>ConfigureClient</c> overrides that client, or sets its base address and default headers.
+/// The service does not dispose the client.
 /// </summary>
 public interface IForgeService
 {
