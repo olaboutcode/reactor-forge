@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Hosting;
+using Microsoft.Maui.Storage;
 
 namespace ReactorForge;
 
@@ -17,17 +18,30 @@ public static class MauiAppBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
         var forge = new ForgeBuilder();
         configure?.Invoke(forge);
-        builder.Services.AddSingleton<IForgeService>(_ => CreateService(forge));
+        builder.Services.AddSingleton<IForgeService>(services => CreateService(forge, services));
         return builder;
     }
 
-    private static ForgeService CreateService(ForgeBuilder forge)
+    private static ForgeService CreateService(ForgeBuilder forge, IServiceProvider services)
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
         try
         {
             forge.ApplyClient(client);
-            return new ForgeService(client);
+            var settings = forge.CacheSettings;
+            if (settings is null)
+            {
+                return new ForgeService(client);
+            }
+
+            var store = settings.Resolve(services);
+            var policy = settings.PolicyValue;
+            if (store is null && policy.Kind != ForgeCachePolicy.CacheKind.None)
+            {
+                store = new ForgeFileCacheStore(System.IO.Path.Combine(FileSystem.Current.CacheDirectory, "reactor-forge"));
+            }
+
+            return new ForgeService(client, store, policy, settings.ScopeValue, TimeProvider.System);
         }
         catch
         {

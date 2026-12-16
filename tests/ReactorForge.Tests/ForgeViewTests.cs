@@ -565,6 +565,43 @@ public sealed class ForgeViewTests
         Assert.Equal(1, handler.Count);
     }
 
+    [Fact]
+    public async Task Cache_first_shows_the_stored_document_before_the_fetch_finishes()
+    {
+        const string url = "http://localhost/forge";
+        const string stored = """
+            {
+              "version": "view-cache-old",
+              "pages": { "home": { "name": "label", "value": { "lit": "One" } } }
+            }
+            """;
+        const string fetched = """
+            {
+              "version": "view-cache-new",
+              "pages": { "home": { "name": "label", "value": { "lit": "Two" } } }
+            }
+            """;
+        var store = new DictionaryCacheStore();
+        await store.WriteAsync(string.Empty, url, stored, DateTimeOffset.UtcNow);
+        var handler = new GateHandler(fetched);
+        using var services = new ServiceContext(collection => collection.AddSingleton<IForgeService>(_ =>
+            new ForgeService(new HttpClient(handler), store, ForgeCachePolicy.None, string.Empty, TimeProvider.System)));
+        var view = new ForgeView().Url(url).Cache(ForgeCachePolicy.CacheFirst());
+        Mount(view);
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (view.State.Phase is not Rendered && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal("One", Text(view.Render()));
+        handler.Release();
+        await Done(view);
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 

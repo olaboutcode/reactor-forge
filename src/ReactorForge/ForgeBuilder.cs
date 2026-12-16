@@ -4,11 +4,14 @@ namespace ReactorForge;
 /// Configuration for an app that renders Reactor.Forge documents.
 /// The catalog primitives are already registered. The callback adds the app's components.
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
+/// <see cref="Cache"/> sets the document store and the policy for <c>Load</c>.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
 public sealed class ForgeBuilder
 {
     private Action<HttpClient>? _configureClient;
+
+    private ForgeCache? _cache;
 
     internal ForgeBuilder()
     {
@@ -22,6 +25,20 @@ public sealed class ForgeBuilder
     {
         ArgumentNullException.ThrowIfNull(configure);
         _configureClient = configure;
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the document cache. The callback receives one <see cref="ForgeCache"/> and each call returns that same instance.
+    /// A later call replaces this configuration. The policy starts at <see cref="ForgeCachePolicy.None"/>.
+    /// A policy other than <see cref="ForgeCachePolicy.None"/> with no store uses <see cref="ForgeFileCacheStore"/> under the MAUI cache directory.
+    /// </summary>
+    public ForgeBuilder Cache(Action<ForgeCache> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var cache = new ForgeCache();
+        configure(cache);
+        _cache = cache;
         return this;
     }
 
@@ -47,4 +64,6 @@ public sealed class ForgeBuilder
     }
 
     internal void ApplyClient(HttpClient client) => _configureClient?.Invoke(client);
+
+    internal ForgeCache? CacheSettings => _cache;
 }

@@ -16,6 +16,7 @@ namespace ReactorForge;
 /// A callback that returns null renders against an empty object.
 /// The view awaits the callback and passes that node to <c>Load</c>.
 /// A new <c>Url</c> cancels the previous load.
+/// <c>Cache</c> selects the policy for this view. The store and the scope stay on the builder.
 /// A navigation calls <c>OnNavigation</c>. A popup calls <c>OnIntent</c>, and the view does not open it.
 /// The view does not load the next document and does not keep a history.
 /// </summary>
@@ -26,6 +27,8 @@ public partial class ForgeView : Component<ForgeViewState>
 
     [Prop]
     string? _url;
+
+    ForgeCachePolicy? _cache;
 
     [Prop]
     JsonNode? _data;
@@ -56,6 +59,17 @@ public partial class ForgeView : Component<ForgeViewState>
     Func<string, VisualNode>? _failed;
 
     /// <summary>
+    /// Uses <paramref name="cache"/> for this view. A null policy uses the one from <c>Cache</c> on <c>UseReactorForge</c>.
+    /// The store and the scope stay on the builder.
+    /// </summary>
+    /// <param name="cache">The policy for this view, or null to use the builder policy.</param>
+    public ForgeView Cache(ForgeCachePolicy? cache)
+    {
+        _cache = cache;
+        return this;
+    }
+
+    /// <summary>
     /// Loads the data document when the view is shown.
     /// The view stays on <see cref="Loading"/> until the callback completes, then renders with that node.
     /// A new callback cancels the one still running.
@@ -75,6 +89,8 @@ public partial class ForgeView : Component<ForgeViewState>
     }
 
     string? _propUrl;
+
+    ForgeCachePolicy? _propCache;
 
     JsonNode? _propData;
 
@@ -113,25 +129,27 @@ public partial class ForgeView : Component<ForgeViewState>
     }
 
     /// <summary>
-    /// Renders again when data, the page, or a host handler changes, and loads again when the URL changes.
+    /// Renders again when data, the page, or a host handler changes, and loads again when the URL or the cache policy changes.
     /// A new data callback loads that node. A loaded page keeps its screen state.
     /// </summary>
     protected override void OnPropsChanged()
     {
         var callback = DataCallback();
         var urlChanged = !string.Equals(_propUrl, _url, StringComparison.Ordinal);
+        var cacheChanged = !Equals(_propCache, _cache);
         var callbackChanged = !ReferenceEquals(_propLoad, callback);
         var dataChanged = callback is null && !ReferenceEquals(_propData, _data);
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
         var navigationChanged = !ReferenceEquals(_propNavigation, _onNavigation);
         var intentChanged = !ReferenceEquals(_propIntent, _onIntent);
         _propUrl = _url;
+        _propCache = _cache;
         _propData = _data;
         _propPage = _page;
         _propNavigation = _onNavigation;
         _propIntent = _onIntent;
         _propLoad = callback;
-        if (urlChanged)
+        if (urlChanged || cacheChanged)
         {
             State.Url = _url;
             State.Data = callback is null ? _data : null;
@@ -184,6 +202,7 @@ public partial class ForgeView : Component<ForgeViewState>
         }
 
         next._propUrl = _propUrl;
+        next._propCache = _propCache;
         next._propData = _propData;
         next._propPage = _propPage;
         next._propNavigation = _propNavigation;
@@ -205,6 +224,7 @@ public partial class ForgeView : Component<ForgeViewState>
     {
         var callback = DataCallback();
         _propUrl = _url;
+        _propCache = _cache;
         _propData = _data;
         _propPage = _page;
         _propNavigation = _onNavigation;
@@ -319,8 +339,30 @@ public partial class ForgeView : Component<ForgeViewState>
                 return;
             }
 
-            var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, source.Token).ConfigureAwait(false);
+            var showed = false;
+            if (_service is ForgeService service)
+            {
+                var cached = await service.ReadCache(url, _cache, source.Token).ConfigureAwait(false);
+                if (!Current(source))
+                {
+                    return;
+                }
+
+                showed = cached is not null && ShowCached(source, cached);
+            }
+
+            var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, _cache, source.Token).ConfigureAwait(false);
             if (!Current(source))
+            {
+                return;
+            }
+
+            if (showed && phase is Failed)
+            {
+                return;
+            }
+
+            if (showed && phase is Rendered rendered && SameVersion(State.Structure, rendered.Structure))
             {
                 return;
             }
@@ -376,6 +418,45 @@ public partial class ForgeView : Component<ForgeViewState>
         node ??= new JsonObject();
         State.Data = node;
         return node;
+    }
+
+    private bool ShowCached(CancellationTokenSource source, string structure)
+    {
+        var phase = Show(structure);
+        if (phase is not ReactorForge.Rendered)
+        {
+            return false;
+        }
+
+        Commit(phase, state =>
+        {
+            state.Structure = structure;
+            state.Phase = phase;
+        });
+        return Current(source);
+    }
+
+    private static bool SameVersion(string? current, string? next)
+    {
+        if (current is null || next is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var first = Forge.Parse(current);
+            var second = Forge.Parse(next);
+            return string.Equals(first.Version, second.Version, StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private void Publish(CancellationTokenSource source, ForgePhase phase)

@@ -4,14 +4,15 @@ namespace ReactorForge;
 
 /// <summary>
 /// Fetches a UI document and renders one page.
-/// It does not keep the document, the data, or the phase.
+/// It does not keep the data or the phase. A <c>Cache</c> configuration keeps the structure JSON in the store the app supplies.
 /// Render uses structure JSON the caller already has, or awaits a callback that returns the data.
 /// Load fetches that structure from a URL and takes the node the caller already has.
+/// <see cref="ForgeCachePolicy.None"/> is the policy when the caller omits one and the builder sets none.
 /// A render returns <see cref="Rendered"/> or <see cref="Failed"/>.
 /// <see cref="Loading"/> is only a caller's starting phase.
 /// <c>UseReactorForge</c> registers one singleton. The client times out after 10 seconds.
 /// <c>ConfigureClient</c> overrides that client, or sets its base address and default headers.
-/// The service does not dispose the client.
+/// The service does not dispose the client or the store.
 /// </summary>
 public interface IForgeService
 {
@@ -55,6 +56,11 @@ public interface IForgeService
 
     /// <summary>
     /// Fetches the UI document at <paramref name="url"/> and renders it against <paramref name="data"/>.
+    /// <paramref name="cache"/> selects the policy. A null policy uses the one from <c>Cache</c> on <c>UseReactorForge</c>.
+    /// <see cref="ForgeCachePolicy.None"/> fetches and leaves the store unread.
+    /// <see cref="ForgeCachePolicy.NetworkFirst(System.TimeSpan?)"/> writes a body that parses, and a failed request renders a fresh stored body.
+    /// <see cref="ForgeCachePolicy.CacheFirst(System.TimeSpan?)"/> fetches, and a failed request renders the stored body, including an expired one.
+    /// <see cref="ForgeCachePolicy.CacheOnly()"/> renders the stored body and sends no request. A missing body fails.
     /// A cancelled <paramref name="cancellation"/> throws <see cref="OperationCanceledException"/>.
     /// A navigation calls <paramref name="onNavigation"/>. A url is resolved against <paramref name="url"/> first.
     /// A popup calls <paramref name="onIntent"/>. The view does not open the popup.
@@ -66,5 +72,6 @@ public interface IForgeService
         string? page = null,
         System.Action<ForgeNavigation>? onNavigation = null,
         System.Action<ForgeIntent>? onIntent = null,
+        ForgeCachePolicy? cache = null,
         CancellationToken cancellation = default);
 }

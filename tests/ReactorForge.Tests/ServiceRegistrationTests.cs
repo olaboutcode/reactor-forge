@@ -34,6 +34,83 @@ public sealed class ServiceRegistrationTests
         Assert.Equal("configure", error.ParamName);
     }
 
+    [Fact]
+    public void Cache_rejects_a_null_action()
+    {
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            MauiApp.CreateBuilder().UseReactorForge(forge => forge.Cache(null!)));
+        Assert.Equal("configure", error.ParamName);
+    }
+
+    [Fact]
+    public void Cache_resolves_the_store_when_the_service_is_created()
+    {
+        var store = new DictionaryCacheStore();
+        var resolved = false;
+        using var provider = Provider(forge => forge.Cache(fc => fc
+            .Policy(ForgeCachePolicy.CacheFirst(TimeSpan.FromHours(1)))
+            .Scope("ada")
+            .Store(services =>
+            {
+                resolved = services is not null;
+                return store;
+            })));
+
+        Assert.False(resolved);
+        var service = Assert.IsType<ForgeService>(provider.GetRequiredService<IForgeService>());
+
+        Assert.True(resolved);
+        Assert.Same(store, service.Store);
+        Assert.Equal("ada", service.Scope);
+        Assert.Equal(ForgeCachePolicy.CacheFirst(TimeSpan.FromHours(1)), service.Policy);
+    }
+
+    [Fact]
+    public void A_later_cache_call_replaces_the_configuration()
+    {
+        var first = new DictionaryCacheStore();
+        var second = new DictionaryCacheStore();
+        using var provider = Provider(forge => forge
+            .Cache(cache => cache.Policy(ForgeCachePolicy.CacheOnly()).Scope("one").Store(first))
+            .Cache(cache => cache.Policy(ForgeCachePolicy.NetworkFirst()).Scope("two").Store(second)));
+        var service = Assert.IsType<ForgeService>(provider.GetRequiredService<IForgeService>());
+
+        Assert.Same(second, service.Store);
+        Assert.Equal("two", service.Scope);
+        Assert.Equal(ForgeCachePolicy.NetworkFirst(), service.Policy);
+    }
+
+    [Fact]
+    public void Cache_rejects_a_store_delegate_that_returns_null()
+    {
+        using var provider = Provider(forge => forge.Cache(cache => cache.Store(_ => null!)));
+
+        var error = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IForgeService>());
+
+        Assert.Equal("The cache store is missing.", error.Message);
+    }
+
+    [Fact]
+    public void Cache_without_a_store_reads_the_maui_cache_directory()
+    {
+        using var provider = Provider(forge => forge.Cache(cache => cache.Policy(ForgeCachePolicy.CacheOnly())));
+
+        var error = Record.Exception(() => provider.GetRequiredService<IForgeService>());
+
+        Assert.NotNull(error);
+        Assert.Equal("NotImplementedInReferenceAssemblyException", error.GetType().Name);
+    }
+
+    [Fact]
+    public void Cache_none_without_a_store_leaves_the_store_empty()
+    {
+        using var provider = Provider(forge => forge.Cache(cache => cache.Policy(ForgeCachePolicy.None)));
+        var service = Assert.IsType<ForgeService>(provider.GetRequiredService<IForgeService>());
+
+        Assert.Null(service.Store);
+        Assert.Equal(ForgeCachePolicy.None, service.Policy);
+    }
+
     private static ServiceProvider Provider(Action<ForgeBuilder>? configure = null)
     {
         var builder = MauiApp.CreateBuilder();

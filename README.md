@@ -590,7 +590,7 @@ var page = ForgeDsl.VStack(
 
 `UseReactorForge` registers one `IForgeService` singleton. It creates the `HttpClient` with a timeout of 10 seconds and passes it to `ForgeService`. `ConfigureClient` overrides that client, or sets the base address and the default headers. The service does not dispose the client. A message handler is supplied by constructing `ForgeService` directly.
 
-The service does not keep the document, the data, or the phase. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
+The service does not keep the data or the phase. A `Cache` configuration keeps the structure JSON. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
 
 ```csharp
 // app
@@ -642,10 +642,53 @@ ForgePhase loaded = await service.Load(
     data,
     page: "show",
     onNavigation: navigation => { },
-    cancellation);
+    cancellation: cancellation);
 ```
 
 `Load` renders with an empty object when data is omitted. A relative url on a tap resolves against that load url. A cancelled load throws `OperationCanceledException`. `HttpRequestException` and `TaskCanceledException` become `Failed`. `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`. An empty page is `Failed` with the message `The page is empty.`
+
+## Document cache
+
+`Cache` on `UseReactorForge` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Forge.Parse` still keeps a lowered document for one `version`.
+
+```csharp
+// app
+builder.UseReactorForge(forge => forge.Cache(fc => fc
+    .Policy(ForgeCachePolicy.CacheFirst(TimeSpan.FromHours(1)))
+    .Scope(userId)
+    .Store(services => services.GetRequiredService<SqliteForgeCacheStore>())));
+```
+
+`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `Cache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
+
+`maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
+
+`Scope` is the app's label for whose copy of a URL is stored. The default is an empty string. `ClearAsync(null)` removes every label. `ClearAsync(scope)` removes one.
+
+`Store` takes an `IForgeCacheStore`, or a delegate the service calls when it is created. The service does not dispose the store. A policy other than `None` with no store uses `ForgeFileCacheStore` under the MAUI cache directory, in a `reactor-forge` folder. The folder name is the ordinal SHA-256 of the scope. The file name is the ordinal SHA-256 of the URL. The file is the timestamp the service passed, then the structure JSON. A body that fails `Parse` is removed.
+
+`new ForgeService(client)` keeps no store.
+
+An app that uses SQLite implements `IForgeCacheStore`. The key is the scope and the URL.
+
+```sql
+CREATE TABLE IF NOT EXISTS ForgeDocument (
+    Scope TEXT NOT NULL,
+    Url TEXT NOT NULL,
+    Json TEXT NOT NULL,
+    StoredAt TEXT NOT NULL,
+    PRIMARY KEY (Scope, Url)
+);
+```
+
+A screen passes a policy to `Load` or to `ForgeView`. The store and the scope stay on the builder.
+
+```csharp
+// app
+new ForgeView()
+    .Url("http://localhost:5257/catalog/label")
+    .Cache(ForgeCachePolicy.CacheOnly());
+```
 
 The screen-state bag for a page that the user edits lives on `ForgeView`.
 
@@ -653,9 +696,9 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack.
 
-A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document. The view stays on `Loading` until the callback completes, then renders with that node. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object. The view awaits the callback and passes that node to `Load`. A new `Url` cancels the previous load.
+A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document. The view stays on `Loading` until the callback completes, then renders with that node. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object. The view awaits the callback and passes that node to `Load`. A new `Url`, and a new `Cache`, cancel the previous load.
 
-Set `Url`, `Data`, and `Page`. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+Set `Url`, `Data`, `Page`, and `Cache`. `Cache` selects the policy for this view. The store and the scope stay on the builder. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
 
 ```csharp
 // app
