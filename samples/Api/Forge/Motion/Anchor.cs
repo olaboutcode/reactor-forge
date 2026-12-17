@@ -68,15 +68,19 @@ internal static class Anchor
             .StrokeThickness(1);
 
         return ForgeDsl.VStack(
-            MotionViews.Square(MotionViews.Primary).Motion(player),
-            ForgeDsl.Grid(
-                controlButton("play_fill.svg").GridColumn(0).Forward(Id),
-                controlButton("rewind_fill.svg").GridColumn(1).Reverse(Id)
-            )
-            .ColumnSpacing(16)
-            .Columns("auto,auto")
-            .Rows("*")
-            .HCenter()
+            ForgeDsl
+                .Grid(
+                    controlButton("play_fill.svg").GridColumn(0).Forward(Id),
+                    controlButton("rewind_fill.svg").GridColumn(1).Reverse(Id)
+                )
+                .ColumnSpacing(16)
+                .Columns("auto,auto")
+                .Rows("*")
+                .HStart(),
+
+            MotionViews
+                .Square(MotionViews.Primary)
+                .Motion(player)
         )
         .MinimumHeightRequest(400)
         .Spacing(16);
