@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class RefreshView
 {
-    internal const string Version = "catalog-refresh-view";
-
     internal const string Title = "Refresh view";
 
     internal const string Note = "The refresh view is 280 tall. A pull does not call an action.";
@@ -65,7 +63,7 @@ internal static class RefreshView
             .Url("http://localhost:5257/catalog/refresh-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/refresh-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogRefreshView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/refresh-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogRefreshView");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class If
 {
-    internal const string Version = "expressions-if";
-
     internal const string Title = "If";
 
     internal const string Note = "Reads the path ready and returns one of two literals. ready is the boolean true, so the result is the literal Yes. The other literal is No.";
@@ -26,7 +24,7 @@ internal static class If
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsIf");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsIf");
 
     private static ComponentNode Body()
     {

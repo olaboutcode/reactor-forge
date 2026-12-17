@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class CheckBox
 {
-    internal const string Version = "catalog-check-box";
-
     internal const string Title = "Check box";
 
     internal const string Note = "The check box is checked. Color is the primary color.";
@@ -27,7 +25,7 @@ internal static class CheckBox
             .Url("http://localhost:5257/catalog/check-box");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/check-box", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogCheckBox");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/check-box", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogCheckBox");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class Collection
 {
-    internal const string Version = "properties-collection";
-
     internal const string Title = "Collection";
 
     internal const string Note = "Header is the label Rows. Footer is the label End. The items path is rows. The data document sets rows to One, Two, and Three. Each row shows that title.";
@@ -28,7 +26,7 @@ internal static class Collection
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/collection", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesCollection");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/collection", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesCollection");
 
     private static ComponentNode Body()
     {

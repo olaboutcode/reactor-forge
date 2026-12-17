@@ -7,11 +7,9 @@ namespace Api.Forge.Navigation;
 /// </summary>
 internal static class Push
 {
-    internal const string Version = "navigation-push";
-
     internal const string Dsl = """
         ForgeDsl
-            .Document("navigation-push")
+            .Document()
             .Page(
                 "show",
                 ForgeDsl
@@ -51,7 +49,7 @@ internal static class Push
     {
         return ExamplePage.Ok(
             ForgeDsl
-                .Document(Version)
+                .Document()
                 .Page("show", Show(), "Push")
                 .Page("pushed", Arrived("This page was pushed."), "Pushed"));
     }

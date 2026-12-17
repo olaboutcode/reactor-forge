@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Or
 {
-    internal const string Version = "expressions-or";
-
     internal const string Title = "Or";
 
     internal const string Note = "True when either side is true. The path ready is the boolean true. The other side compares the path title with the literal Two. title is the text One, so that comparison is false.";
@@ -27,7 +25,7 @@ internal static class Or
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/or", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsOr");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/or", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsOr");
 
     private static ComponentNode Body()
     {

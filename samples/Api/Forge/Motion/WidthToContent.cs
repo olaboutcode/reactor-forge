@@ -10,8 +10,6 @@ internal static class WidthToContent
 {
     internal const string Id = "width-to-content";
 
-    internal const string Version = "motion-width-to-content";
-
     internal const string Title = "Width to content";
 
     internal const string Note = "WidthToContent starts at 20 and measures the label.";
@@ -30,7 +28,7 @@ internal static class WidthToContent
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/width-to-content", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionWidthToContent");
+        routes.MapGet("/motion/width-to-content", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionWidthToContent");
 
     private static ComponentNode Body()
     {

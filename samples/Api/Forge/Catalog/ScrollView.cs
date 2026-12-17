@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class ScrollView
 {
-    internal const string Version = "catalog-scroll-view";
-
     internal const string Title = "Scroll view";
 
     internal const string Note = "The scroll view is 240 tall. The column inside is taller, so the column scrolls.";
@@ -95,7 +93,7 @@ internal static class ScrollView
             .Url("http://localhost:5257/catalog/scroll-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/scroll-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogScrollView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/scroll-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogScrollView");
 
     private static ComponentNode Body()
     {

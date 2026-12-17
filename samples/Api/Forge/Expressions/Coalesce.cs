@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Coalesce
 {
-    internal const string Version = "expressions-coalesce";
-
     internal const string Title = "Coalesce";
 
     internal const string Note = "Reads the path note and uses the literal Fallback when that path is missing. note is not in the data document, so its line is empty.";
@@ -25,7 +23,7 @@ internal static class Coalesce
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/coalesce", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsCoalesce");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/coalesce", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsCoalesce");
 
     private static ComponentNode Body()
     {

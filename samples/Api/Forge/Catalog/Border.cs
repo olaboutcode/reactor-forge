@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Border
 {
-    internal const string Version = "catalog-border";
-
     internal const string Title = "Border";
 
     internal const string Note = "Stroke is the primary color, 1 thick, with a round rectangle of radius 16 and a dash of 8, 4.";
@@ -89,7 +87,7 @@ internal static class Border
             .Url("http://localhost:5257/catalog/border");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/border", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogBorder");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/border", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogBorder");
 
     private static ComponentNode Body()
     {

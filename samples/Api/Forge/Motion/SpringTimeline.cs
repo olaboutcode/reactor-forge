@@ -11,8 +11,6 @@ internal static class SpringTimeline
 {
     internal const string Id = "spring-timeline";
 
-    internal const string Version = "motion-spring-timeline";
-
     internal const string Title = "Snappy spring";
 
     internal const string Note = "The timeline spring is snappy, and springVelocity is 2. The beat moves 120 points on X.";
@@ -33,7 +31,7 @@ internal static class SpringTimeline
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/spring-timeline", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSpringTimeline");
+        routes.MapGet("/motion/spring-timeline", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSpringTimeline");
 
     private static ComponentNode Body()
     {

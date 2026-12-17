@@ -10,8 +10,6 @@ internal static class Anchor
 {
     internal const string Id = "anchor";
 
-    internal const string Version = "motion-anchor-2";
-
     internal const string Title = "Anchor";
 
     internal const string Note = "AnchorX 0 and AnchorY 1 keep the bottom-left corner still while Scale runs from 1 to 1.6.";
@@ -39,7 +37,7 @@ internal static class Anchor
     private static IResult Handle(HttpRequest request)
     {
         var origin = $"{request.Scheme}://{request.Host}";
-        return MotionPage.Serve(Version, Title, Note, Dsl, App, Body(origin));
+        return MotionPage.Serve(Title, Note, Dsl, App, Body(origin));
     }
 
     private static ComponentNode Body(string origin)

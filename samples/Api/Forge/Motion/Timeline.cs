@@ -10,8 +10,6 @@ internal static class Timeline
 {
     internal const string Id = "timeline";
 
-    internal const string Version = "motion-timeline";
-
     internal const string Title = "Timeline";
 
     internal const string Note = "The timeline default is 700 milliseconds and cubicOut, and it waits 200 milliseconds. Add places the fade and the slide. Then places the scale.";
@@ -39,7 +37,7 @@ internal static class Timeline
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/timeline", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTimeline");
+        routes.MapGet("/motion/timeline", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTimeline");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Urls;
 /// </summary>
 internal static class Path
 {
-    internal const string Version = "urls-path";
-
     internal const string Title = "Path";
 
     internal const string Note = "Each button calls Navigate with the path href from that row. The caption is title, then href. One's href is https://example.com/one. Two's href is https://example.com/two. No presentation is set.";
@@ -39,7 +37,7 @@ internal static class Path
             });
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Version, Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
 
     private static ComponentNode Body()
         => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);

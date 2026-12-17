@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class TextColor
 {
-    internal const string Version = "properties-text-color";
-
     internal const string Title = "Text color";
 
     internal const string Note = "TextColor on the colored label is the path ink, not a literal. The data document sets ink to the text #512BD4. The line under this sentence is that path.";
@@ -26,7 +24,7 @@ internal static class TextColor
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/text-color", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesTextColor");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/text-color", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesTextColor");
 
     private static ComponentNode Body()
     {

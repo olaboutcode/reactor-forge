@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class Empty
 {
-    internal const string Version = "properties-empty";
-
     internal const string Title = "Empty";
 
     internal const string Note = "The items path is none. The data document sets none to an empty array. EmptyView is the label None, so that label is what the collection shows.";
@@ -30,7 +28,7 @@ internal static class Empty
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesEmpty");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesEmpty");
 
     private static ComponentNode Body()
     {

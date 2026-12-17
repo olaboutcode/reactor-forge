@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class CollectionView
 {
-    internal const string Version = "catalog-collection-view";
-
     internal const string Title = "Collection view";
 
     internal const string Note = "Items are rows. Header is Rows and footer is End. ItemsLayout is a vertical grid with span 2. The data document sets rows to One through Four.";
@@ -57,7 +55,7 @@ internal static class CollectionView
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/collection-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogCollectionView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/collection-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogCollectionView");
 
     private static ComponentNode Body()
     {

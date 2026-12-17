@@ -38,7 +38,7 @@ Serialize the document with `JsonSerializerOptions.Web` and serve that JSON. Poi
 using System.Text.Json;
 using ReactorForge.DSL;
 
-var document = ForgeDsl.Document("home")
+var document = ForgeDsl.Document()
     .Page(
         "show",
         ForgeDsl.VStack(
@@ -78,11 +78,11 @@ new ForgeView()
 
 A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
 
-`Document` takes the version. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
+`Document` starts a document. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name. The writer sets `version` to the ordinal SHA-256 hex of the components and pages, and that field is left out of the hash. The same structure keeps the same hex. A changed node produces a new one, and `CacheFirst` replaces the open page when it does. A payload keeps the `version` string it carries.
 
 ```csharp
 // server
-var document = ForgeDsl.Document("home")
+var document = ForgeDsl.Document()
     .Define("line", ForgeDsl.Label("title"))
     .Page("show", ForgeDsl.Use("line"), "Home");
 ```
@@ -121,7 +121,7 @@ A template is a named node in `components`. `Use` places it. `Render` expands th
 
 ```csharp
 // server
-var document = ForgeDsl.Document("home")
+var document = ForgeDsl.Document()
     .Define(
         "row",
         ForgeDsl.VStack(
@@ -527,7 +527,7 @@ A motion is one recipe. `id` on that object names its `MotionPlayer`. A beat `id
 
 `Transform`, `OnBeat`, and the other recipe callbacks are not document calls. `Property` needs a bindable property, so it is not a call either. Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app. `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
 
-Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call. `ForgeMotionDsl.Write` emits the `motions` array and the `player` object. The core serializer leaves both out.
+Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call. `ForgeMotionDsl.Write` emits the `motions` array and the `player` object, and sets `version` from that JSON. The core serializer leaves both out, and its `version` is the hash of the components and pages. A document with no motions has the same hex either way. A changed motion changes the hex `Write` returns.
 
 ```csharp
 // server
@@ -544,7 +544,7 @@ var card = ForgeDsl.VStack(
             .Then(ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(200)), "pulse")
             .Target("note"));
 
-var json = ForgeMotionDsl.Write(ForgeDsl.Document("home").Page("show", card));
+var json = ForgeMotionDsl.Write(ForgeDsl.Document().Page("show", card));
 ```
 
 ```csharp
@@ -744,13 +744,13 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}` and the version is `{group}-{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `coalesce`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `coalesce`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
-`badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`, version `badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`, version `indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
+`badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 
-Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`, and its version is `motion-{id}`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The document client times out after 10 seconds. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
+Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The document client times out after 10 seconds. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
 
-Async is the one document `GET /async`, version `async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
+Async is the one document `GET /async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 
 The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 

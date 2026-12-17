@@ -10,8 +10,6 @@ internal static class ColorStops
 {
     internal const string Id = "color-stops";
 
-    internal const string Version = "motion-color-stops";
-
     internal const string Title = "Color stops";
 
     internal const string Note = "The color stops are purple, magenta, then the darker purple.";
@@ -34,7 +32,7 @@ internal static class ColorStops
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionColorStops");
+        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionColorStops");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Forms;
 /// </summary>
 internal static class EveryField
 {
-    internal const string Version = "forms-every-field";
-
     internal const string Title = "Every field";
 
     internal const string Note = "Submit takes only the form name profile, so the field list is omitted. The snapshot is every entry id on this page. name starts as Ada and city starts as Kigali. Editing an entry writes that id. The label mark has an id and is not an entry, so it is left out.";
@@ -39,7 +37,7 @@ internal static class EveryField
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/every-field", () => ExamplePage.Stack(Version, Title, Note, Dsl, App, Body())).WithName("GetFormsEveryField");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/every-field", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetFormsEveryField");
 
     private static ComponentNode Body()
     {

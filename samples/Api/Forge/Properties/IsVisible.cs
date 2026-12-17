@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class IsVisible
 {
-    internal const string Version = "properties-is-visible";
-
     internal const string Title = "Is visible";
 
     internal const string Note = "IsVisible on the last label is the path state.shown. State stores shown as the boolean true. Set writes Not of that path. The first tap stores false and hides the label. The next tap stores true and shows it again.";
@@ -50,6 +48,6 @@ internal static class IsVisible
                     .TextColor(ExampleViews.Ink)
                     .IsVisible(ForgeDsl.Path("state.shown")))
             .State("shown", true);
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 }

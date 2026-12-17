@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Editor
 {
-    internal const string Version = "catalog-editor";
-
     internal const string Title = "Editor";
 
     internal const string Note = "The editor text is editor. The editor is 120 tall.";
@@ -24,7 +22,7 @@ internal static class Editor
             .Url("http://localhost:5257/catalog/editor");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/editor", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogEditor");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/editor", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogEditor");
 
     private static ComponentNode Body()
     {

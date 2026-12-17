@@ -10,8 +10,6 @@ internal static class ScaleOut
 {
     internal const string Id = "scale-out";
 
-    internal const string Version = "motion-scale-out";
-
     internal const string Title = "Scale out";
 
     internal const string Note = "ScaleOut ends at 0.6 after 600 milliseconds.";
@@ -31,7 +29,7 @@ internal static class ScaleOut
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/scale-out", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionScaleOut");
+        routes.MapGet("/motion/scale-out", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionScaleOut");
 
     private static ComponentNode Body()
     {

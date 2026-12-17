@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class RadioButton
 {
-    internal const string Version = "catalog-radio-button";
-
     internal const string Title = "Radio button";
 
     internal const string Note = "The radio button shows the literal radioButton.";
@@ -26,7 +24,7 @@ internal static class RadioButton
             .Url("http://localhost:5257/catalog/radio-button");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/radio-button", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogRadioButton");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/radio-button", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogRadioButton");
 
     private static ComponentNode Body()
     {

@@ -20,11 +20,8 @@ internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStartObject();
-        writer.WriteString("version", value.Version);
-        WriteMap(writer, "components", value.Components, options);
-        WriteMap(writer, "pages", value.Pages, options);
-        writer.WriteEndObject();
+        ArgumentNullException.ThrowIfNull(options);
+        writer.WriteRawValue(value.ToJson(), skipInputValidation: true);
     }
 
     private static ForgeDocument ReadObject(JsonElement element, JsonSerializerOptions options)
@@ -49,9 +46,11 @@ internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
         }
 
         return new ForgeDocument(
-            version,
             components ?? [with(StringComparer.Ordinal)],
-            pages ?? [with(StringComparer.Ordinal)]);
+            pages ?? [with(StringComparer.Ordinal)])
+        {
+            AssignedVersion = version,
+        };
     }
 
     private static string ReadVersion(JsonElement element)
@@ -85,27 +84,5 @@ internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
         }
 
         return map;
-    }
-
-    private static void WriteMap(
-        Utf8JsonWriter writer,
-        string name,
-        IReadOnlyDictionary<string, ComponentNode>? map,
-        JsonSerializerOptions options)
-    {
-        if (map is null || map.Count == 0)
-        {
-            return;
-        }
-
-        writer.WritePropertyName(name);
-        writer.WriteStartObject();
-        foreach (var entry in map)
-        {
-            writer.WritePropertyName(entry.Key);
-            JsonSerializer.Serialize(writer, entry.Value, options);
-        }
-
-        writer.WriteEndObject();
     }
 }

@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class Indicator
 {
-    internal const string Version = "properties-indicator";
-
     internal const string Title = "Indicator";
 
     internal const string Note = "IndicatorTemplate is a box. Count is 4, so the view draws four boxes. CornerRadius on each box is 8, 0, 8, 0, so the left corners are round and the right corners are square. On iOS the view does not show. That is a MAUI issue. Open indicator under Custom.";
@@ -32,7 +30,7 @@ internal static class Indicator
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/indicator", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesIndicator");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/indicator", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesIndicator");
 
     private static ComponentNode Body()
     {

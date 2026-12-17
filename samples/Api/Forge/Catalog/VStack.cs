@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class VStack
 {
-    internal const string Version = "catalog-v-stack";
-
     internal const string Title = "Vertical stack";
 
     internal const string Note = "Spacing puts each child on its own row. SafeAreaEdges is Container.";
@@ -88,7 +86,7 @@ internal static class VStack
             .Url("http://localhost:5257/catalog/v-stack");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/v-stack", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogVStack");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/v-stack", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogVStack");
 
     private static ComponentNode Body()
     {

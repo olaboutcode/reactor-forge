@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class BoxView
 {
-    internal const string Version = "catalog-box-view";
-
     internal const string Title = "Box view";
 
     internal const string Note = "Color is the primary color. The box is 120 by 80. CornerRadius is 28, 0, 0, 28.";
@@ -31,7 +29,7 @@ internal static class BoxView
             .Url("http://localhost:5257/catalog/box-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/box-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogBoxView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/box-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogBoxView");
 
     private static ComponentNode Body()
     {

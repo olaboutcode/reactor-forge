@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Ne
 {
-    internal const string Version = "expressions-ne";
-
     internal const string Title = "Ne";
 
     internal const string Note = "Compares the path title with the path other. title is the text One. other is the text Two.";
@@ -25,7 +23,7 @@ internal static class Ne
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/ne", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsNe");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/ne", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsNe");
 
     private static ComponentNode Body()
     {

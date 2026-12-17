@@ -7,8 +7,6 @@ namespace Api.Forge.When;
 /// </summary>
 internal static class Matched
 {
-    internal const string Version = "when-matched";
-
     internal const string Title = "Matched";
 
     internal const string Note = "This vStack sets items to rows, so its children are prototypes. The first when that is true builds the row. A child with no when matches the rows that remain. One is kind article and uses the first child. Two is kind audio and uses the second. Three is kind other, so it uses the child with no when.";
@@ -53,7 +51,7 @@ internal static class Matched
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/matched", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetWhenMatched");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/matched", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenMatched");
 
     private static ComponentNode Body()
     {

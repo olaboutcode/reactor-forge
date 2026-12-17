@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class ProgressBar
 {
-    internal const string Version = "catalog-progress-bar";
-
     internal const string Title = "Progress bar";
 
     internal const string Note = "Progress is 0.6. ProgressColor is the primary color.";
@@ -26,7 +24,7 @@ internal static class ProgressBar
             .Url("http://localhost:5257/catalog/progress-bar");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/progress-bar", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogProgressBar");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/progress-bar", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogProgressBar");
 
     private static ComponentNode Body()
     {

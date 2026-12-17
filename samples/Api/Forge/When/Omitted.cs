@@ -7,8 +7,6 @@ namespace Api.Forge.When;
 /// </summary>
 internal static class Omitted
 {
-    internal const string Version = "when-omitted";
-
     internal const string Title = "Omitted";
 
     internal const string Note = "Every child below has a when. One matches the literal article. Two matches the literal audio. Three is kind other, so it matches neither when and that row is omitted.";
@@ -46,7 +44,7 @@ internal static class Omitted
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/omitted", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetWhenOmitted");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/omitted", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenOmitted");
 
     private static ComponentNode Body()
     {

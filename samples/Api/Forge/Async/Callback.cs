@@ -7,8 +7,6 @@ namespace Api.Forge.Async;
 /// </summary>
 internal static class Callback
 {
-    internal const string Version = "async";
-
     internal const string Title = "Async";
 
     internal const string Note = "Data on this page is a callback. The view stays on Loading until the callback returns. The callback reads the data document at /async/data. title is the text One. city is the text Kigali. note is the text Returned by the callback.";
@@ -45,7 +43,7 @@ internal static class Callback
 
     internal static void Map(IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/async", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetAsync");
+        routes.MapGet("/async", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetAsync");
         routes.MapGet("/async/data", () => Results.Text(Data, "application/json")).WithName("GetAsyncData");
     }
 

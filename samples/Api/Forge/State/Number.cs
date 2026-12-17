@@ -7,8 +7,6 @@ namespace Api.Forge.State;
 /// </summary>
 internal static class Number
 {
-    internal const string Version = "state-number";
-
     internal const string Title = "Number";
 
     internal const string Note = "State stores count as the number 1. The label reads the path state.count. Set writes Add of that path and the literal 1, so each tap stores the next number.";
@@ -47,6 +45,6 @@ internal static class Number
                 ExampleViews.Value("state.count"),
                 ExampleViews.Button("Add 1").On("tap", ForgeDsl.Set("count", ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1)))))
             .State("count", 1.0);
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 }

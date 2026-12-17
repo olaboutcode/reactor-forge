@@ -7,8 +7,6 @@ namespace Api.Forge.When;
 /// </summary>
 internal static class HiddenStack
 {
-    internal const string Version = "when-hidden-stack";
-
     internal const string Title = "Hidden stack";
 
     internal const string Note = "This stack compares the path kind with the literal audio. kind is article, so the stack is hidden. The child has no when, and it is hidden with the stack.";
@@ -30,7 +28,7 @@ internal static class HiddenStack
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden-stack", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetWhenHiddenStack");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden-stack", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenHiddenStack");
 
     private static ComponentNode Body()
     {

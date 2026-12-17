@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class CarouselView
 {
-    internal const string Version = "catalog-carousel-view";
-
     internal const string Title = "Carousel view";
 
     internal const string Note = "Items are rows. The carousel is 88 tall. The data document sets rows to One through Four.";
@@ -44,7 +42,7 @@ internal static class CarouselView
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogCarouselView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogCarouselView");
 
     private static ComponentNode Body()
     {

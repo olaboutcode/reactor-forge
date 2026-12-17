@@ -10,8 +10,6 @@ internal static class Together
 {
     internal const string Id = "together";
 
-    internal const string Version = "motion-together";
-
     internal const string Title = "Together";
 
     internal const string Note = "And plays the fade and the slide from the bottom in one recipe.";
@@ -32,7 +30,7 @@ internal static class Together
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/together", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTogether");
+        routes.MapGet("/motion/together", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTogether");
 
     private static ComponentNode Body()
     {

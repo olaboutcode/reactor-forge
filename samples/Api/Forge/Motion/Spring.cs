@@ -11,8 +11,6 @@ internal static class Spring
 {
     internal const string Id = "spring";
 
-    internal const string Version = "motion-spring";
-
     internal const string Title = "Gentle spring";
 
     internal const string Note = "WithSpring uses the gentle spring. The square moves 120 points on X.";
@@ -31,7 +29,7 @@ internal static class Spring
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/spring", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSpring");
+        routes.MapGet("/motion/spring", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSpring");
 
     private static ComponentNode Body()
     {

@@ -10,8 +10,6 @@ internal static class FadeOut
 {
     internal const string Id = "fade-out";
 
-    internal const string Version = "motion-fade-out";
-
     internal const string Title = "Fade out";
 
     internal const string Note = "FadeOut waits 600 milliseconds, then runs opacity to 0.";
@@ -31,7 +29,7 @@ internal static class FadeOut
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/fade-out", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionFadeOut");
+        routes.MapGet("/motion/fade-out", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionFadeOut");
 
     private static ComponentNode Body()
     {

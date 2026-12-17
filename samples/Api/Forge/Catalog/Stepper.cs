@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Stepper
 {
-    internal const string Version = "catalog-stepper";
-
     internal const string Title = "Stepper";
 
     internal const string Note = "The stepper value is 2.";
@@ -26,7 +24,7 @@ internal static class Stepper
             .Url("http://localhost:5257/catalog/stepper");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/stepper", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogStepper");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/stepper", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogStepper");
 
     private static ComponentNode Body()
     {

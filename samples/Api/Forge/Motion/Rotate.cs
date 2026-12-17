@@ -10,8 +10,6 @@ internal static class Rotate
 {
     internal const string Id = "rotate";
 
-    internal const string Version = "motion-rotate";
-
     internal const string Title = "Rotate";
 
     internal const string Note = "Rotate runs from 0 to 180 degrees.";
@@ -30,7 +28,7 @@ internal static class Rotate
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rotate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRotate");
+        routes.MapGet("/motion/rotate", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRotate");
 
     private static ComponentNode Body()
     {

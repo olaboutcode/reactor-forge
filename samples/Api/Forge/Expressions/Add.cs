@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Add
 {
-    internal const string Version = "expressions-add";
-
     internal const string Title = "Add";
 
     internal const string Note = "Adds the literal 1 to the path count. count is the number 4.";
@@ -25,7 +23,7 @@ internal static class Add
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsAdd");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsAdd");
 
     private static ComponentNode Body()
     {

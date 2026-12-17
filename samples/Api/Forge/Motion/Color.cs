@@ -10,8 +10,6 @@ internal static class Color
 {
     internal const string Id = "color";
 
-    internal const string Version = "motion-color";
-
     internal const string Title = "Color";
 
     internal const string Note = "BackgroundColor runs from the purple to the magenta in RGB.";
@@ -31,7 +29,7 @@ internal static class Color
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/color", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionColor");
+        routes.MapGet("/motion/color", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionColor");
 
     private static ComponentNode Body()
     {

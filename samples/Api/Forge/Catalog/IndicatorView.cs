@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class IndicatorView
 {
-    internal const string Version = "catalog-indicator-view";
-
     internal const string Title = "Indicator view";
 
     internal const string Note = "IndicatorTemplate is a box. Count is 4, so the view draws four boxes. CornerRadius on each box is 8, 0, 8, 0, so the left corners are round and the right corners are square. On iOS the view does not show. That is a MAUI issue. Open indicator under Custom.";
@@ -35,7 +33,7 @@ internal static class IndicatorView
             .Url("http://localhost:5257/catalog/indicator-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/indicator-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogIndicatorView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/indicator-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogIndicatorView");
 
     private static ComponentNode Body()
     {

@@ -7,15 +7,13 @@ namespace Api.Forge.Templates;
 /// </summary>
 internal static class Primitive
 {
-    internal const string Version = "templates-primitive";
-
     internal const string Title = "Primitive";
 
     internal const string Note = "Define also stores a template named label. Its text would be This template is named label and is not used. label is a registered primitive, so that template is not expanded. The label below reads the path title on the page. That path is the text One.";
 
     internal const string Dsl = """
         ForgeDsl
-            .Document("templates-primitive")
+            .Document()
             .Define(
                 "label",
                 ForgeDsl
@@ -42,7 +40,7 @@ internal static class Primitive
     {
         return ExamplePage.Ok(
             ForgeDsl
-                .Document(Version)
+                .Document()
                 .Define("label", Ignored())
                 .Page(
                     "show",

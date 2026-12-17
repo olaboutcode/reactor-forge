@@ -10,8 +10,6 @@ internal static class Opacity
 {
     internal const string Id = "opacity";
 
-    internal const string Version = "motion-opacity";
-
     internal const string Title = "Opacity";
 
     internal const string Note = "Opacity runs from 1 to 0.25.";
@@ -30,7 +28,7 @@ internal static class Opacity
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/opacity", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionOpacity");
+        routes.MapGet("/motion/opacity", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionOpacity");
 
     private static ComponentNode Body()
     {

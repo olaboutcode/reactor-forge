@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Button
 {
-    internal const string Version = "catalog-button";
-
     internal const string Title = "Button";
 
     internal const string Note = "ImageSource is phosphor_plus_circle. The text is Add. ContentLayout puts the image on the left with spacing 8. A tap writes Clicked. The label reads state.pressed.";
@@ -55,7 +53,7 @@ internal static class Button
                 .Spacing(12)
             )
             .State("pressed", "Waiting");
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 
     private static ComponentNode Control()

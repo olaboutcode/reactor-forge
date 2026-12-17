@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class TimePicker
 {
-    internal const string Version = "catalog-time-picker";
-
     internal const string Title = "Time picker";
 
     internal const string Note = "Time is 09:30:00. The picker is 44 tall.";
@@ -27,7 +25,7 @@ internal static class TimePicker
             .Url("http://localhost:5257/catalog/time-picker");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/time-picker", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogTimePicker");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/time-picker", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogTimePicker");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Not
 {
-    internal const string Version = "expressions-not";
-
     internal const string Title = "Not";
 
     internal const string Note = "Flips the path ready. ready is the boolean true.";
@@ -24,7 +22,7 @@ internal static class Not
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsNot");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsNot");
 
     private static ComponentNode Body()
     {

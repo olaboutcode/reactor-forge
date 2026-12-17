@@ -10,15 +10,13 @@ internal static class Template
 {
     internal const string Id = "chip";
 
-    internal const string Version = "motion-template";
-
     internal const string Title = "Template";
 
     internal const string Note = "The chip template carries FadeIn. Use places that template.";
 
     internal const string Dsl = """
         ForgeDsl
-            .Document("motion-template")
+            .Document()
             .Define(
                 "chip",
                 ForgeDsl
@@ -51,7 +49,7 @@ internal static class Template
     private static IResult Serve()
     {
         var document = ForgeDsl
-            .Document(Version)
+            .Document()
             .Define(
                 "chip",
                 MotionViews.Title("Template").Motion(

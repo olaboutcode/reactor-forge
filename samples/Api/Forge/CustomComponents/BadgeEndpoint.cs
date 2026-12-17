@@ -7,8 +7,6 @@ namespace Api.Forge.CustomComponents;
 /// </summary>
 internal static class BadgeEndpoint
 {
-    internal const string Version = "badge";
-
     internal const string Title = "Badge";
 
     internal const string Note = "The app draws each badge from the properties on that node. The first value is item.tag and featured is true. The second value is the literal Later.";
@@ -60,7 +58,7 @@ internal static class BadgeEndpoint
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/badge", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetBadge");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/badge", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetBadge");
 
     private static ComponentNode Body()
     {

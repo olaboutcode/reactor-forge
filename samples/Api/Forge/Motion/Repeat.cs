@@ -10,8 +10,6 @@ internal static class Repeat
 {
     internal const string Id = "repeat";
 
-    internal const string Version = "motion-repeat";
-
     internal const string Title = "Repeat";
 
     internal const string Note = "TranslateX runs 64 points, then reverses. Repeat is 4, so the square travels forward and back four times.";
@@ -32,7 +30,7 @@ internal static class Repeat
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/repeat", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRepeat");
+        routes.MapGet("/motion/repeat", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRepeat");
 
     private static ComponentNode Body()
     {

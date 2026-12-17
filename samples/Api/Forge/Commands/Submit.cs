@@ -7,8 +7,6 @@ namespace Api.Forge.Commands;
 /// </summary>
 internal static class Submit
 {
-    internal const string Version = "commands-submit";
-
     internal const string Title = "Submit";
 
     internal const string Note = "Submit sends greeting. The entry id is that key, and the label reads it.";
@@ -53,6 +51,6 @@ internal static class Submit
                         .Placeholder("Greeting")),
                 ExampleViews.Button("Submit").On("submit", ForgeDsl.Submit("greeting", "greeting")))
             .State("greeting", "");
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 }

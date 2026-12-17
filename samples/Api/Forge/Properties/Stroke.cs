@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class Stroke
 {
-    internal const string Version = "properties-stroke";
-
     internal const string Title = "Stroke";
 
     internal const string Note = "StrokeShape is a round rectangle. CornerRadius is 16, 0, 16, 0, so the left corners are round and the right corners are square. StrokeDashArray is 8, 4, so the stroke is a dash of 8 and a gap of 4.";
@@ -32,7 +30,7 @@ internal static class Stroke
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/stroke", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesStroke");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/stroke", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesStroke");
 
     private static ComponentNode Body()
     {

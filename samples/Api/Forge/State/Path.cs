@@ -7,8 +7,6 @@ namespace Api.Forge.State;
 /// </summary>
 internal static class Path
 {
-    internal const string Version = "state-path";
-
     internal const string Title = "Path";
 
     internal const string Note = "State stores copied as the text Empty. The data document sets source to the text Copied. Set writes the path source into copied. The label reads the path state.copied.";
@@ -46,6 +44,6 @@ internal static class Path
                 ExampleViews.Value("state.copied"),
                 ExampleViews.Button("Copy source").On("tap", ForgeDsl.Set("copied", ForgeDsl.Path("source"))))
             .State("copied", "Empty");
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 }

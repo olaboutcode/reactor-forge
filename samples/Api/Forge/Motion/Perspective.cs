@@ -10,8 +10,6 @@ internal static class Perspective
 {
     internal const string Id = "perspective";
 
-    internal const string Version = "motion-perspective";
-
     internal const string Title = "Perspective";
 
     internal const string Note = "Perspective is 0.004. RotateY runs from 0 to 70 degrees.";
@@ -31,7 +29,7 @@ internal static class Perspective
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/perspective", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionPerspective");
+        routes.MapGet("/motion/perspective", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionPerspective");
 
     private static ComponentNode Body()
     {

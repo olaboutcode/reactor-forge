@@ -10,8 +10,6 @@ internal static class SlideOut
 {
     internal const string Id = "slide-out";
 
-    internal const string Version = "motion-slide-out";
-
     internal const string Title = "Slide out";
 
     internal const string Note = "SlideOut leaves toward the right after 600 milliseconds.";
@@ -31,7 +29,7 @@ internal static class SlideOut
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/slide-out", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSlideOut");
+        routes.MapGet("/motion/slide-out", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSlideOut");
 
     private static ComponentNode Body()
     {

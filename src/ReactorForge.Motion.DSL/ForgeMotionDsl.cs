@@ -761,7 +761,7 @@ public static class ForgeMotionDsl
     }
 
     /// <summary>
-    /// Writes <paramref name="document"/>, including the <c>motions</c> arrays on its nodes.
+    /// Writes <paramref name="document"/>, including the <c>motions</c> arrays on its nodes. <c>version</c> is the ordinal SHA-256 of that JSON.
     /// </summary>
     public static string Write(ForgeDocument document)
     {

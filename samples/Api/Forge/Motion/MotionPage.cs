@@ -8,15 +8,15 @@ namespace Api.Forge.Motion;
 /// </summary>
 internal static class MotionPage
 {
-    internal static IResult Serve(string version, string title, string note, string dsl, string app, ComponentNode body) =>
+    internal static IResult Serve(string title, string note, string dsl, string app, ComponentNode body) =>
         Results.Text(
-            ForgeMotionDsl.Write(Document(version, title, MotionViews.Note(note), ExampleViews.Code(dsl, app), body)),
+            ForgeMotionDsl.Write(Document(title, MotionViews.Note(note), ExampleViews.Code(dsl, app), body)),
             "application/json");
 
-    internal static ForgeDocument Document(string version, string title, params ComponentNode[] children)
+    internal static ForgeDocument Document(string title, params ComponentNode[] children)
     {
         return ForgeDsl
-            .Document(version)
+            .Document()
             .Page(
                 "show",
                 ForgeDsl.VStack(children).Spacing(16).Padding(16).VStart(),

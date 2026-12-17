@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ReactorForge.DSL;
+using ReactorForge.DSL.Internals;
 
 namespace ReactorForge.Motion.DSL.Internals;
 
@@ -47,10 +48,11 @@ internal static partial class MotionJson
 
     internal static string Write(ForgeDocument document)
     {
-        var root = ParseObject(JsonSerializer.Serialize(document, Json), "A Reactor.Forge document must be a JSON object.");
+        var root = ParseObject(document.StructureJson(), "A Reactor.Forge document must be a JSON object.");
         SpliceMap(document.Components, root["components"] as JsonObject);
         SpliceMap(document.Pages, root["pages"] as JsonObject);
-        return root.ToJsonString(Json);
+        var body = root.ToJsonString(JsonSerializerOptions.Web);
+        return DocumentVersion.WithVersion(DocumentVersion.Hash(body), body);
     }
 
     private static JsonObject ParseObject(string json, string message) =>

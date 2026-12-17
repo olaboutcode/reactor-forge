@@ -10,8 +10,6 @@ internal static class FirstBeat
 {
     internal const string Id = "first-beat";
 
-    internal const string Version = "motion-first-beat";
-
     internal const string Title = "First beat";
 
     internal const string Note = "The first beat is the fade and the slide. Then adds the rotation. withDuration and withEasing apply to the beats that did not set their own.";
@@ -40,7 +38,7 @@ internal static class FirstBeat
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/first-beat", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionFirstBeat");
+        routes.MapGet("/motion/first-beat", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionFirstBeat");
 
     private static ComponentNode Body()
     {

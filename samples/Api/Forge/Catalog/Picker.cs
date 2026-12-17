@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Picker
 {
-    internal const string Version = "catalog-picker";
-
     internal const string Title = "Picker";
 
     internal const string Note = "Items are choices. ItemDisplayBinding is a dot, so each item is text. The value is One. The data document sets choices to One through Four.";
@@ -30,7 +28,7 @@ internal static class Picker
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/picker", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogPicker");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/picker", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogPicker");
 
     private static ComponentNode Body()
     {

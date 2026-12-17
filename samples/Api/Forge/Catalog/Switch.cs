@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Switch
 {
-    internal const string Version = "catalog-switch";
-
     internal const string Title = "Switch";
 
     internal const string Note = "The switch is on. ThumbColor is white.";
@@ -27,7 +25,7 @@ internal static class Switch
             .Url("http://localhost:5257/catalog/switch");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/switch", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogSwitch");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/switch", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogSwitch");
 
     private static ComponentNode Body()
     {

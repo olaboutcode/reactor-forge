@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class ItemsLayout
 {
-    internal const string Version = "properties-items-layout";
-
     internal const string Title = "Items layout";
 
     internal const string Note = "ItemsLayout is a vertical grid with span 2. The items path is rows. One and Two share the first line. Three is alone on the next line.";
@@ -27,7 +25,7 @@ internal static class ItemsLayout
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/items-layout", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesItemsLayout");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/items-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesItemsLayout");
 
     private static ComponentNode Body()
     {

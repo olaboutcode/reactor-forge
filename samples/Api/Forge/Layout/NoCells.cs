@@ -7,8 +7,6 @@ namespace Api.Forge.Layout;
 /// </summary>
 internal static class NoCells
 {
-    internal const string Version = "layout-no-cells";
-
     internal const string Title = "No cells";
 
     internal const string Note = "These four children set no gridColumn and no gridRow. A grid with several children and no cell places them in two columns. The first child is column 0 and row 0. The second is column 1 and row 0. The third is column 0 and row 1. The fourth is column 1 and row 1.";
@@ -29,7 +27,7 @@ internal static class NoCells
             .Url("http://localhost:5257/layout/no-cells");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/layout/no-cells", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetLayoutNoCells");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/layout/no-cells", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetLayoutNoCells");
 
     private static ComponentNode Body()
     {

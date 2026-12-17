@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class ActivityIndicator
 {
-    internal const string Version = "catalog-activity-indicator";
-
     internal const string Title = "Activity indicator";
 
     internal const string Note = "IsRunning is true. Color is the primary color.";
@@ -29,7 +27,7 @@ internal static class ActivityIndicator
             .Url("http://localhost:5257/catalog/activity-indicator");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/activity-indicator", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogActivityIndicator");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/activity-indicator", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogActivityIndicator");
 
     private static ComponentNode Body()
     {

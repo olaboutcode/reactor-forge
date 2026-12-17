@@ -7,8 +7,6 @@ namespace Api.Forge.Commands;
 /// </summary>
 internal static class Navigate
 {
-    internal const string Version = "commands-navigate";
-
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Open arrived"))
@@ -52,7 +50,7 @@ internal static class Navigate
     {
         return ExamplePage.Ok(
             ForgeDsl
-                .Document(Version)
+                .Document()
                 .Page("show", Show(), "Navigate")
                 .Page("arrived", Arrived(), "Arrived"));
     }

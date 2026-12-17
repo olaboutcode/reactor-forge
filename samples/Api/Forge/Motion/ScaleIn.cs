@@ -10,8 +10,6 @@ internal static class ScaleIn
 {
     internal const string Id = "scale-in";
 
-    internal const string Version = "motion-scale-in";
-
     internal const string Title = "Scale in";
 
     internal const string Note = "ScaleIn starts at 0.6.";
@@ -30,7 +28,7 @@ internal static class ScaleIn
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/scale-in", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionScaleIn");
+        routes.MapGet("/motion/scale-in", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionScaleIn");
 
     private static ComponentNode Body()
     {

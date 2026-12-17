@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Sub
 {
-    internal const string Version = "expressions-sub";
-
     internal const string Title = "Sub";
 
     internal const string Note = "Subtracts the path count from the path limit. limit is the number 10. count is the number 4.";
@@ -25,7 +23,7 @@ internal static class Sub
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsSub");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsSub");
 
     private static ComponentNode Body()
     {

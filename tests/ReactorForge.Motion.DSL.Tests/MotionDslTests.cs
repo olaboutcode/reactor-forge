@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ReactorForge.Motion.DSL.Tests;
 
@@ -53,13 +56,41 @@ public sealed class MotionDslTests
     {
         var card = ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()));
         var page = ForgeDsl.Use("card").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()).Target("title"));
-        var document = ForgeDsl.Document("home").Define("card", card).Page("show", page);
+        var document = ForgeDsl.Document().Define("card", card).Page("show", page);
+        var json = ForgeMotionDsl.Write(document);
 
-        var restored = ForgeMotionDsl.ReadDocument(ForgeMotionDsl.Write(document));
+        var restored = ForgeMotionDsl.ReadDocument(json);
 
         Assert.True(Assert.Single(restored.Components["card"].Motions()).Steps[0] is FadeIn);
         Assert.Equal("title", Assert.Single(restored.Pages["show"].Motions()).Target);
-        Assert.Equal("home", restored.Version);
+        Assert.Equal(VersionOf(json), restored.Version, StringComparer.Ordinal);
+        Assert.NotEqual(document.Version, restored.Version, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Version_matches_the_dsl_when_the_document_has_no_motions()
+    {
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var json = ForgeMotionDsl.Write(document);
+
+        Assert.Equal(document.Version, VersionOf(json), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Version_changes_when_a_motion_changes()
+    {
+        var plain = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var faded = ForgeDsl.Document().Page(
+            "home",
+            ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn())));
+        var moved = ForgeDsl.Document().Page(
+            "home",
+            ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeOut())));
+
+        var fadedVersion = VersionOf(ForgeMotionDsl.Write(faded));
+
+        Assert.NotEqual(VersionOf(ForgeMotionDsl.Write(plain)), fadedVersion, StringComparer.Ordinal);
+        Assert.NotEqual(fadedVersion, VersionOf(ForgeMotionDsl.Write(moved)), StringComparer.Ordinal);
     }
 
     [Fact]
@@ -94,7 +125,7 @@ public sealed class MotionDslTests
             Title = "Home",
         };
         body = body.Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()));
-        var document = ForgeDsl.Document("home").Page("show", body);
+        var document = ForgeDsl.Document().Page("show", body);
 
         var restored = ForgeMotionDsl.ReadDocument(ForgeMotionDsl.Write(document));
 
@@ -356,5 +387,17 @@ public sealed class MotionDslTests
             """));
 
         Assert.Contains("player", error.Message, StringComparison.Ordinal);
+    }
+
+    private static string VersionOf(string json)
+    {
+        var root = JsonNode.Parse(json) as JsonObject
+            ?? throw new JsonException("A Reactor.Forge document must be a JSON object.");
+        var written = root["version"]?.GetValue<string>()
+            ?? throw new JsonException("version must be a string.");
+        root.Remove("version");
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root.ToJsonString(JsonSerializerOptions.Web))));
+        Assert.Equal(hash, written, StringComparer.Ordinal);
+        return written;
     }
 }

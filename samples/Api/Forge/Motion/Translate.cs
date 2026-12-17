@@ -10,8 +10,6 @@ internal static class Translate
 {
     internal const string Id = "translate";
 
-    internal const string Version = "motion-translate";
-
     internal const string Title = "Translate";
 
     internal const string Note = "Translate moves 48 points right and 24 points down.";
@@ -30,7 +28,7 @@ internal static class Translate
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/translate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTranslate");
+        routes.MapGet("/motion/translate", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTranslate");
 
     private static ComponentNode Body()
     {

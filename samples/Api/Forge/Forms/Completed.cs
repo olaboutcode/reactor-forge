@@ -7,8 +7,6 @@ namespace Api.Forge.Forms;
 /// </summary>
 internal static class Completed
 {
-    internal const string Version = "forms-completed";
-
     internal const string Title = "Completed";
 
     internal const string Note = "This entry's id is note. note starts as Hello. Finish the entry to submit it. Submit names the field note, so the snapshot is only note.";
@@ -29,7 +27,7 @@ internal static class Completed
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/completed", () => ExamplePage.Stack(Version, Title, Note, Dsl, App, Body())).WithName("GetFormsCompleted");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/completed", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetFormsCompleted");
 
     private static ComponentNode Body()
     {

@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class AbsoluteLayout
 {
-    internal const string Version = "catalog-absolute-layout";
-
     internal const string Title = "Absolute layout";
 
     internal const string Note = "Three boxes sit on the layout by TranslationX and TranslationY. The layout is 180 tall.";
@@ -49,7 +47,7 @@ internal static class AbsoluteLayout
             .Url("http://localhost:5257/catalog/absolute-layout");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/absolute-layout", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogAbsoluteLayout");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/absolute-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogAbsoluteLayout");
 
     private static ComponentNode Body()
     {

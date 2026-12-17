@@ -10,8 +10,6 @@ internal static class RadiusStops
 {
     internal const string Id = "radius-stops";
 
-    internal const string Version = "motion-radius-stops";
-
     internal const string Title = "Radius stops";
 
     internal const string Note = "The radius stops are square, then 8, then a wide top-left and bottom-left.";
@@ -33,7 +31,7 @@ internal static class RadiusStops
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/radius-stops", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRadiusStops");
+        routes.MapGet("/motion/radius-stops", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRadiusStops");
 
     private static ComponentNode Body()
     {

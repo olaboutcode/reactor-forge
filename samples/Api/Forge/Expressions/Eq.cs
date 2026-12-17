@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Eq
 {
-    internal const string Version = "expressions-eq";
-
     internal const string Title = "Eq";
 
     internal const string Note = "Compares the path title with the literal One. The data document sets title to the text One, so both sides are One.";
@@ -25,7 +23,7 @@ internal static class Eq
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/eq", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsEq");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/eq", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsEq");
 
     private static ComponentNode Body()
     {

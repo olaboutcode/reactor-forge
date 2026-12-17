@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ReactorForge.DSL;
 
 namespace Api.Forge;
@@ -7,18 +8,18 @@ namespace Api.Forge;
 /// </summary>
 internal static class ExamplePage
 {
-    internal static IResult Serve(string version, string title, string note, string dsl, string app, ComponentNode body) =>
-        Show(version, title, Content(note, dsl, app, body));
+    internal static IResult Serve(string title, string note, string dsl, string app, ComponentNode body) =>
+        Show(title, Content(note, dsl, app, body));
 
-    internal static IResult Stack(string version, string title, string note, string dsl, string app, ComponentNode body) =>
-        Show(version, title, Content(note, dsl, app, body));
+    internal static IResult Stack(string title, string note, string dsl, string app, ComponentNode body) =>
+        Show(title, Content(note, dsl, app, body));
 
-    internal static IResult Show(string version, string title, ComponentNode page) => Ok(ForgeDsl.Document(version).Page("show", page, title));
+    internal static IResult Show(string title, ComponentNode page) => Ok(ForgeDsl.Document().Page("show", page, title));
 
     internal static IResult Ok(ForgeDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return Results.Ok(GetForgeResponse.From(document));
+        return Results.Json(document, JsonSerializerOptions.Web);
     }
 
     private static ComponentNode Content(string note, string dsl, string app, ComponentNode body) =>

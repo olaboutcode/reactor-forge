@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class ContentView
 {
-    internal const string Version = "catalog-content-view";
-
     internal const string Title = "Content view";
 
     internal const string Note = "ContentView hosts one child.";
@@ -50,7 +48,7 @@ internal static class ContentView
             .Url("http://localhost:5257/catalog/content-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/content-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogContentView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/content-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogContentView");
 
     private static ComponentNode Body()
     {

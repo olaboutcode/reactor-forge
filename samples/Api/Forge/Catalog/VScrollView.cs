@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class VScrollView
 {
-    internal const string Version = "catalog-v-scroll-view";
-
     internal const string Title = "Vertical scroll";
 
     internal const string Note = "The vertical scroll view is 220 tall. Scroll down through the tiles.";
@@ -80,7 +78,7 @@ internal static class VScrollView
             .Url("http://localhost:5257/catalog/v-scroll-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/v-scroll-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogVScrollView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/v-scroll-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogVScrollView");
 
     private static ComponentNode Body()
     {

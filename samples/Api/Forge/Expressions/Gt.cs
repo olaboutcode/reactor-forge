@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class Gt
 {
-    internal const string Version = "expressions-gt";
-
     internal const string Title = "Gt";
 
     internal const string Note = "Compares the path count with the literal 2. count is the number 4.";
@@ -25,7 +23,7 @@ internal static class Gt
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsGt");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsGt");
 
     private static ComponentNode Body()
     {

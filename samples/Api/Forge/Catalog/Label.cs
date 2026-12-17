@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Label
 {
-    internal const string Version = "catalog-label";
-
     internal const string Title = "Label";
 
     internal const string Note = "The label shows the literal label.";
@@ -26,7 +24,7 @@ internal static class Label
             .Url("http://localhost:5257/catalog/label");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/label", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogLabel");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/label", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogLabel");
 
     private static ComponentNode Body()
     {

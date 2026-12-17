@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class ImageButton
 {
-    internal const string Version = "catalog-image-button";
-
     internal const string Title = "Image button";
 
     internal const string Note = "ImageSource is gallery_disc.jpg. Aspect is AspectFill. CornerRadius is 44. The button is 88 by 88. A tap writes Clicked. The label reads state.pressed.";
@@ -54,7 +52,7 @@ internal static class ImageButton
                 .Spacing(12)
             )
             .State("pressed", "Waiting");
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 
     private static string Origin(HttpRequest request) => $"{request.Scheme}://{request.Host}";

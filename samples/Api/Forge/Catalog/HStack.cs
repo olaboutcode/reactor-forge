@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class HStack
 {
-    internal const string Version = "catalog-h-stack";
-
     internal const string Title = "Horizontal stack";
 
     internal const string Note = "Spacing puts each tile in one row.";
@@ -87,7 +85,7 @@ internal static class HStack
             .Url("http://localhost:5257/catalog/h-stack");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/h-stack", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogHStack");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/h-stack", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogHStack");
 
     private static ComponentNode Body()
     {

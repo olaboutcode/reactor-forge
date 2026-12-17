@@ -15,8 +15,6 @@ internal static class Rows
 
     internal const string Three = "row-three";
 
-    internal const string Version = "motion-rows";
-
     internal const string Title = "Rows";
 
     internal const string Note = "One fades in. Two slides in from the left. Three scales up from 0.4. Each row binds its own recipe.";
@@ -43,7 +41,7 @@ internal static class Rows
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rows", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRows");
+        routes.MapGet("/motion/rows", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRows");
 
     private static ComponentNode Body() =>
         ForgeDsl.VStack(

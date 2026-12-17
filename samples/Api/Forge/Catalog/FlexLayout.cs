@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class FlexLayout
 {
-    internal const string Version = "catalog-flex-layout";
-
     internal const string Title = "Flex layout";
 
     internal const string Note = "Direction is Row, Wrap is Wrap, JustifyContent is SpaceBetween, and AlignItems is Center.";
@@ -90,7 +88,7 @@ internal static class FlexLayout
             .Url("http://localhost:5257/catalog/flex-layout");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/flex-layout", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogFlexLayout");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/flex-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogFlexLayout");
 
     private static ComponentNode Body()
     {

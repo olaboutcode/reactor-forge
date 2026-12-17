@@ -16,11 +16,12 @@ public static partial class ForgeDsl
 
     public static ComponentNode Use(string name) => Component(name);
 
-    public static ForgeDocument Document(string version)
+    /// <summary>
+    /// Starts a document. Its version is the ordinal SHA-256 of the components and pages.
+    /// </summary>
+    public static ForgeDocument Document()
     {
-        ArgumentException.ThrowIfNullOrEmpty(version);
         return new ForgeDocument(
-            version,
             new Dictionary<string, ComponentNode>(StringComparer.Ordinal),
             new Dictionary<string, ComponentNode>(StringComparer.Ordinal));
     }
@@ -29,7 +30,12 @@ public static partial class ForgeDsl
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(template);
-        return Add(document, document.Components, name, template, static (document, components) => document with { Components = components });
+        return Add(
+            document,
+            document.Components,
+            name,
+            template,
+            static (document, components) => document with { Components = components, AssignedVersion = null });
     }
 
     /// <summary>
@@ -41,7 +47,12 @@ public static partial class ForgeDsl
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(body);
         var node = string.IsNullOrWhiteSpace(title) ? body : body with { Title = title };
-        return Add(document, document.Pages, name, node, static (document, pages) => document with { Pages = pages });
+        return Add(
+            document,
+            document.Pages,
+            name,
+            node,
+            static (document, pages) => document with { Pages = pages, AssignedVersion = null });
     }
 
     private static ForgeDocument Add(

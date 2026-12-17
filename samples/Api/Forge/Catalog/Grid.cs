@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Grid
 {
-    internal const string Version = "catalog-grid";
-
     internal const string Title = "Grid";
 
     internal const string Note = "ColumnSpacing and RowSpacing separate the tiles. The children set no cell.";
@@ -88,7 +86,7 @@ internal static class Grid
             .Url("http://localhost:5257/catalog/grid");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/grid", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogGrid");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/grid", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogGrid");
 
     private static ComponentNode Body()
     {

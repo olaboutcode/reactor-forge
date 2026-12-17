@@ -10,8 +10,6 @@ internal static class TrackFrames
 {
     internal const string Id = "track-frames";
 
-    internal const string Version = "motion-track-frames";
-
     internal const string Title = "Track frames";
 
     internal const string Note = "Opacity stops at 0, 1, and 1. Scale stops at 0.8, 1.08 on cubicOut, and 1.";
@@ -37,7 +35,7 @@ internal static class TrackFrames
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/track-frames", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTrackFrames");
+        routes.MapGet("/motion/track-frames", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTrackFrames");
 
     private static ComponentNode Body()
     {

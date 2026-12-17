@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ReactorForge.DSL.Tests;
 
@@ -224,9 +227,28 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void Version_matches_when_the_documents_match()
+    {
+        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+
+        Assert.Equal(first.Version, second.Version, StringComparer.Ordinal);
+        Assert.Equal(64, first.Version.Length);
+    }
+
+    [Fact]
+    public void Version_changes_when_a_node_changes()
+    {
+        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label("note"));
+
+        Assert.NotEqual(first.Version, second.Version, StringComparer.Ordinal);
+    }
+
+    [Fact]
     public void Document_parses_two_pages()
     {
-        var document = ForgeDsl.Document("2026-12-04.1")
+        var document = ForgeDsl.Document()
             .Define("title", ForgeDsl.Label("document.title"))
             .Page("home", ForgeDsl.VStack(ForgeDsl.Use("title")), "Home")
             .Page("detail", ForgeDsl.Label(ForgeDsl.Lit("More")), "Detail");
@@ -235,7 +257,8 @@ public sealed class ComponentDslTests
         var restored = JsonSerializer.Deserialize<ForgeDocument>(json, JsonSerializerOptions.Web);
 
         Assert.NotNull(restored);
-        Assert.Equal("2026-12-04.1", restored.Version);
+        Assert.Equal(VersionOf(json), document.Version, StringComparer.Ordinal);
+        Assert.Equal(document.Version, restored.Version, StringComparer.Ordinal);
         Assert.Equal("label", restored.Components["title"].Name);
         Assert.Equal("document.title", AssertPath(restored.Components["title"]));
         Assert.Equal("vStack", restored.Pages["home"].Name);
@@ -255,6 +278,7 @@ public sealed class ComponentDslTests
         var restored = JsonSerializer.Deserialize<ForgeDocument>("""{"version":"1"}""", JsonSerializerOptions.Web);
 
         Assert.NotNull(restored);
+        Assert.Equal("1", restored.Version);
         Assert.Empty(restored.Components);
         Assert.Empty(restored.Pages);
     }
@@ -262,7 +286,7 @@ public sealed class ComponentDslTests
     [Fact]
     public void Define_rejects_a_duplicate_name()
     {
-        var document = ForgeDsl.Document("1").Define("title", ForgeDsl.Label("document.title"));
+        var document = ForgeDsl.Document().Define("title", ForgeDsl.Label("document.title"));
 
         Assert.Throws<ArgumentException>(() => document.Define("title", ForgeDsl.Label("other")));
     }
@@ -439,5 +463,17 @@ public sealed class ComponentDslTests
         return node.Value is Path path
             ? path.Key
             : throw new InvalidOperationException("Expected a path.");
+    }
+
+    private static string VersionOf(string json)
+    {
+        var root = JsonNode.Parse(json) as JsonObject
+            ?? throw new JsonException("A Reactor.Forge document must be a JSON object.");
+        var written = root["version"]?.GetValue<string>()
+            ?? throw new JsonException("version must be a string.");
+        root.Remove("version");
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root.ToJsonString(JsonSerializerOptions.Web))));
+        Assert.Equal(hash, written, StringComparer.Ordinal);
+        return written;
     }
 }

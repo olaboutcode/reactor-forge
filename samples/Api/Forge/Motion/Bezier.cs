@@ -10,8 +10,6 @@ internal static class Bezier
 {
     internal const string Id = "bezier";
 
-    internal const string Version = "motion-bezier";
-
     internal const string Title = "Bezier";
 
     internal const string Note = "SlideIn uses a cubic bezier and travels 80 points from the left.";
@@ -31,7 +29,7 @@ internal static class Bezier
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/bezier", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionBezier");
+        routes.MapGet("/motion/bezier", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionBezier");
 
     private static ComponentNode Body()
     {

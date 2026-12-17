@@ -10,8 +10,6 @@ internal static class Bounce
 {
     internal const string Id = "bounce";
 
-    internal const string Version = "motion-bounce";
-
     internal const string Title = "Bounce";
 
     internal const string Note = "SlideIn uses bounceOut and travels 80 points from the left.";
@@ -31,7 +29,7 @@ internal static class Bounce
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/bounce", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionBounce");
+        routes.MapGet("/motion/bounce", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionBounce");
 
     private static ComponentNode Body()
     {

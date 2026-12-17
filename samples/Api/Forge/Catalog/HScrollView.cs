@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class HScrollView
 {
-    internal const string Version = "catalog-h-scroll-view";
-
     internal const string Title = "Horizontal scroll";
 
     internal const string Note = "The horizontal scroll view is 120 tall. Scroll across the tiles.";
@@ -105,7 +103,7 @@ internal static class HScrollView
             .Url("http://localhost:5257/catalog/h-scroll-view");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/h-scroll-view", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogHScrollView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/h-scroll-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogHScrollView");
 
     private static ComponentNode Body()
     {

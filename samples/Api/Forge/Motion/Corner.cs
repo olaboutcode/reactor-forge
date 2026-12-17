@@ -10,8 +10,6 @@ internal static class Corner
 {
     internal const string Id = "corner";
 
-    internal const string Version = "motion-corner";
-
     internal const string Title = "Corner";
 
     internal const string Note = "CornerRadius runs from 0 to 36.";
@@ -30,7 +28,7 @@ internal static class Corner
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/corner", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionCorner");
+        routes.MapGet("/motion/corner", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionCorner");
 
     private static ComponentNode Body()
     {

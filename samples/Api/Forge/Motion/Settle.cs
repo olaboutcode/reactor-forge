@@ -11,8 +11,6 @@ internal static class Settle
 {
     internal const string Id = "settle";
 
-    internal const string Version = "motion-settle";
-
     internal const string Title = "Settle";
 
     internal const string Note = "Settle springs the translate that is already on the recipe. The spring is snappy.";
@@ -31,7 +29,7 @@ internal static class Settle
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/settle", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSettle");
+        routes.MapGet("/motion/settle", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSettle");
 
     private static ComponentNode Body()
     {

@@ -10,8 +10,6 @@ internal static class SlideIn
 {
     internal const string Id = "slide-in";
 
-    internal const string Version = "motion-slide-in";
-
     internal const string Title = "Slide in";
 
     internal const string Note = "SlideIn starts 96 points off the left edge.";
@@ -31,7 +29,7 @@ internal static class SlideIn
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/slide-in", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSlideIn");
+        routes.MapGet("/motion/slide-in", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSlideIn");
 
     private static ComponentNode Body()
     {

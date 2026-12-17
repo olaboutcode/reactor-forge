@@ -10,8 +10,6 @@ internal static class Path
 {
     internal const string Id = "path";
 
-    internal const string Version = "motion-path";
-
     internal const string Title = "Path";
 
     internal const string Note = "The dot rises along the curve and returns to the same height on the right. orient is true.";
@@ -33,7 +31,7 @@ internal static class Path
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/path", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionPath");
+        routes.MapGet("/motion/path", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionPath");
 
     private static ComponentNode Body()
     {

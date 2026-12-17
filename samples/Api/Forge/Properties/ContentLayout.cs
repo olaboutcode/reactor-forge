@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class ContentLayout
 {
-    internal const string Version = "properties-content-layout";
-
     internal const string Title = "Content layout";
 
     internal const string Note = "ContentLayout puts the image above the text. ImagePosition is Top and the spacing is 8. ImageSource is gallery_mark.jpg.";
@@ -29,7 +27,7 @@ internal static class ContentLayout
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/content-layout", Handle).WithName("GetPropertiesContentLayout");
 
-    private static IResult Handle(HttpRequest request) => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body(Origin(request)));
+    private static IResult Handle(HttpRequest request) => ExamplePage.Serve(Title, Note, Dsl, App, Body(Origin(request)));
 
     private static string Origin(HttpRequest request) => $"{request.Scheme}://{request.Host}";
 

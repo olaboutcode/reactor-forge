@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class SearchBar
 {
-    internal const string Version = "catalog-search-bar";
-
     internal const string Title = "Search bar";
 
     internal const string Note = "The search text is search. Placeholder is searchBar.";
@@ -26,7 +24,7 @@ internal static class SearchBar
             .Url("http://localhost:5257/catalog/search-bar");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/search-bar", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogSearchBar");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/search-bar", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogSearchBar");
 
     private static ComponentNode Body()
     {

@@ -10,8 +10,6 @@ internal static class Size
 {
     internal const string Id = "size";
 
-    internal const string Version = "motion-size";
-
     internal const string Title = "Size";
 
     internal const string Note = "Width runs from 48 to 180. Height runs from 48 to 96.";
@@ -31,7 +29,7 @@ internal static class Size
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/size", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionSize");
+        routes.MapGet("/motion/size", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSize");
 
     private static ComponentNode Body()
     {

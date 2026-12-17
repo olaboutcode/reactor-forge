@@ -7,8 +7,6 @@ namespace Api.Forge.Catalog;
 /// </summary>
 internal static class Slider
 {
-    internal const string Version = "catalog-slider";
-
     internal const string Title = "Slider";
 
     internal const string Note = "The slider value is 0.4. MinimumTrackColor is the primary color.";
@@ -26,7 +24,7 @@ internal static class Slider
             .Url("http://localhost:5257/catalog/slider");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/slider", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetCatalogSlider");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/slider", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogSlider");
 
     private static ComponentNode Body()
     {

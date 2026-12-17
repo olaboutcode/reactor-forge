@@ -7,8 +7,6 @@ namespace Api.Forge.Commands;
 /// </summary>
 internal static class Set
 {
-    internal const string Version = "commands-set";
-
     internal const string Title = "Set";
 
     internal const string Note = "Set writes ready. The label reads state.ready.";
@@ -43,6 +41,6 @@ internal static class Set
                 ExampleViews.Value("state.ready"),
                 ExampleViews.Button("Set ready").On("tap", ForgeDsl.Set("ready", ForgeDsl.Lit("On"))))
             .State("ready", "Off");
-        return ExamplePage.Show(Version, Title, page);
+        return ExamplePage.Show(Title, page);
     }
 }

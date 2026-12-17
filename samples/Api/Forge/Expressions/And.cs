@@ -7,8 +7,6 @@ namespace Api.Forge.Expressions;
 /// </summary>
 internal static class And
 {
-    internal const string Version = "expressions-and";
-
     internal const string Title = "And";
 
     internal const string Note = "True only when both sides are true. The path ready is the boolean true. The other side compares the path title with the literal One. title is the text One.";
@@ -27,7 +25,7 @@ internal static class And
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/and", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetExpressionsAnd");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/and", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsAnd");
 
     private static ComponentNode Body()
     {

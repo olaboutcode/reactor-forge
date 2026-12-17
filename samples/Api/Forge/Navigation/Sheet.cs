@@ -7,11 +7,9 @@ namespace Api.Forge.Navigation;
 /// </summary>
 internal static class Sheet
 {
-    internal const string Version = "navigation-sheet";
-
     internal const string Dsl = """
         ForgeDsl
-            .Document("navigation-sheet")
+            .Document()
             .Page(
                 "show",
                 ForgeDsl
@@ -52,7 +50,7 @@ internal static class Sheet
     {
         return ExamplePage.Ok(
             ForgeDsl
-                .Document(Version)
+                .Document()
                 .Page("show", Show(), "Sheet")
                 .Page("sheet", Arrived(), "Sheet"));
     }

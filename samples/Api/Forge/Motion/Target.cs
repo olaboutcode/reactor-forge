@@ -10,8 +10,6 @@ internal static class Target
 {
     internal const string Id = "target";
 
-    internal const string Version = "motion-target";
-
     internal const string Title = "Target";
 
     internal const string Note = "The recipe is on the stack. target is the child id title, so the child fades and slides.";
@@ -35,7 +33,7 @@ internal static class Target
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/target", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionTarget");
+        routes.MapGet("/motion/target", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTarget");
 
     private static ComponentNode Body()
     {

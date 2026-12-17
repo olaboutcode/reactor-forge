@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class Clip
 {
-    internal const string Version = "properties-clip";
-
     internal const string Title = "Clip";
 
     internal const string Note = "Each box is 88 by 64. The first clip is an ellipse. Center is 44, 32. RadiusX is 44 and RadiusY is 32. The second clip is a round rectangle. Rect is 0, 0, 88, 64 and CornerRadius is 28, 0, 28, 0. The third clip is a rectangle. Rect is 16, 12, 56, 40, so the painted area sits inside the box.";
@@ -48,7 +46,7 @@ internal static class Clip
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/clip", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesClip");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/clip", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesClip");
 
     private static ComponentNode Body()
     {

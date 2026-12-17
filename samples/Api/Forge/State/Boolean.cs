@@ -7,8 +7,6 @@ namespace Api.Forge.State;
 /// </summary>
 internal static class Boolean
 {
-    internal const string Version = "state-boolean";
-
     internal const string Title = "Boolean";
 
     internal const string Note = "State stores ready as the boolean false. The label reads the path state.ready. Set writes Not of that path, so the first tap stores true and the next tap stores false.";
@@ -44,7 +42,7 @@ internal static class Boolean
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.ready"),
                 ExampleViews.Button("Flip ready").On("tap", ForgeDsl.Set("ready", ForgeDsl.Not(ForgeDsl.Path("state.ready")))))
-            .State("ready", false);
-        return ExamplePage.Show(Version, Title, page);
+            .State("ready", value: false);
+        return ExamplePage.Show(Title, page);
     }
 }

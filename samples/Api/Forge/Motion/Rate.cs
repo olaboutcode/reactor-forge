@@ -12,8 +12,6 @@ internal static class Rate
 
     internal const string Fast = "rate-fast";
 
-    internal const string Version = "motion-rate";
-
     internal const string Title = "Rate";
 
     internal const string Note = "Both squares travel 140 points. The second sets withRate to 2, so that travel takes half the time.";
@@ -37,7 +35,7 @@ internal static class Rate
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rate", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionRate");
+        routes.MapGet("/motion/rate", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRate");
 
     private static ComponentNode Body()
     {

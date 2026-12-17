@@ -10,8 +10,6 @@ internal static class StateFrames
 {
     internal const string Id = "state-frames";
 
-    internal const string Version = "motion-state-frames";
-
     internal const string Title = "State frames";
 
     internal const string Note = "Each whole-state keyframe sets the properties named in that step. Omitted properties hold the last value.";
@@ -33,7 +31,7 @@ internal static class StateFrames
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/state-frames", () => MotionPage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetMotionStateFrames");
+        routes.MapGet("/motion/state-frames", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionStateFrames");
 
     private static ComponentNode Body()
     {

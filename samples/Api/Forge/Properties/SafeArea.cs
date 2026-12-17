@@ -7,8 +7,6 @@ namespace Api.Forge.Properties;
 /// </summary>
 internal static class SafeArea
 {
-    internal const string Version = "properties-safe-area";
-
     internal const string Title = "Safe area";
 
     internal const string Note = "SafeAreaEdges sets each edge. Left is None. Top is Container. Right is SoftInput combined with Container. Bottom is All.";
@@ -32,7 +30,7 @@ internal static class SafeArea
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/safe-area", () => ExamplePage.Serve(Version, Title, Note, Dsl, App, Body())).WithName("GetPropertiesSafeArea");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/safe-area", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesSafeArea");
 
     private static ComponentNode Body()
     {
