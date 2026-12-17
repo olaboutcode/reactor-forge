@@ -54,14 +54,14 @@ internal static class Anchor
                 ForgeDsl
                     .Image(ForgeDsl.Lit(origin + "/images/" + image))
                     .Aspect(Aspect.AspectFit)
-                    .HeightRequest(22)
-                    .WidthRequest(22)
+                    .HeightRequest(20)
+                    .WidthRequest(20)
                     .VCenter()
             )
             .BackgroundColor(MotionViews.Ink)
             .StrokeCornerRadius(22)
-            .HeightRequest(44)
-            .WidthRequest(44)
+            .HeightRequest(40)
+            .WidthRequest(40)
             .Stroke("#DEDEDE")
             .StrokeThickness(1);
 
@@ -76,11 +76,13 @@ internal static class Anchor
                 .Rows("*")
                 .HStart(),
 
-            MotionViews
+            ForgeDsl.Grid(
+                MotionViews
                 .Square(MotionViews.Primary)
                 .Motion(player)
+            )
+            .MinimumHeightRequest(300)
         )
-        .MinimumHeightRequest(400)
         .Spacing(16);
     }
 }
