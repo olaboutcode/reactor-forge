@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
+using ReactorForge.Internals;
 
 namespace ReactorForge;
 
@@ -8,6 +9,7 @@ namespace ReactorForge;
 /// Loads a UI document and renders one page.
 /// The view stores the phase, so the page does not keep a document, a data node, and an error.
 /// It keeps the screen state for the current page, and a later render uses that bag.
+/// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
 /// A <c>Data</c> callback stays on <see cref="Loading"/> until it completes, then renders with that node.
 /// A new callback, and a new <c>Url</c>, cancel the one still running.
@@ -157,6 +159,8 @@ public partial class ForgeView : Component<ForgeViewState>
             State.Structure = null;
             State.Bag = null;
             State.BagPage = null;
+            State.Places = null;
+            State.PlacePage = null;
             Apply(state => state.Phase = new Loading());
             Start(refresh: false);
             return;
@@ -265,6 +269,7 @@ public partial class ForgeView : Component<ForgeViewState>
             var document = Forge.Parse(structure);
             var name = Forge.PageName(document, State.Page);
             var bag = BagFor(document, name);
+            PlaceKeep.Use(PlacesFor(name));
             var node = Forge.Render(
                 document,
                 name,
@@ -289,6 +294,23 @@ public partial class ForgeView : Component<ForgeViewState>
         {
             return new Failed(error.Message);
         }
+        finally
+        {
+            PlaceKeep.Clear();
+        }
+    }
+
+    private PlaceTable PlacesFor(string page)
+    {
+        if (State.Places is { } places && string.Equals(State.PlacePage, page, StringComparison.Ordinal))
+        {
+            return places;
+        }
+
+        var created = new PlaceTable();
+        State.Places = created;
+        State.PlacePage = page;
+        return created;
     }
 
     private ScreenState BagFor(ForgeDocument document, string page)

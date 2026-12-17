@@ -20,6 +20,10 @@ public sealed class ForgeViewState
 
     internal string? BagPage { get; set; }
 
+    internal Internals.PlaceTable? Places { get; set; }
+
+    internal string? PlacePage { get; set; }
+
     internal string? Url { get; set; }
 
     internal JsonNode? Data { get; set; }

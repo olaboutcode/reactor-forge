@@ -665,7 +665,7 @@ builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
     .Store(services => services.GetRequiredService<SqliteForgeCacheStore>())));
 ```
 
-`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
+`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
 
 `maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
 
@@ -700,7 +700,7 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack.
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack.
 
 A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document. The view stays on `Loading` until the callback completes, then renders with that node. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object. The view awaits the callback and passes that node to `Load`. A new `Url`, and a new `Cache`, cancel the previous load.
 
@@ -758,7 +758,9 @@ Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `sampl
 
 Async is the one document `GET /async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 
-The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, and Async. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
+KeepPosition is the one document `GET /keep-position`, under `samples/Api/Forge/KeepPosition`. The first response is the caption One, and the sample stores it. Opening the screen again shows that copy at once. The next response waits eight seconds, then the caption switches between One and Two. The collection id is `list`, the entry id is `name`, and the carousel id is `pages`. The sample passes a data document of sixteen titles to `Data`. The KeepPosition row opens that page.
+
+The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, Async, and KeepPosition. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
 The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
 

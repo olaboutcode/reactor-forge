@@ -602,6 +602,57 @@ public sealed class ForgeViewTests
         Assert.Equal(1, handler.Count);
     }
 
+    [Fact]
+    public async Task A_version_change_keeps_the_scroll_offset_focus_and_carousel_index()
+    {
+        const string url = "http://localhost/forge";
+        var store = new DictionaryCacheStore();
+        await store.WriteAsync(string.Empty, url, PlacePage("place-1", "One", "gone"), DateTimeOffset.UtcNow);
+        var handler = new GateHandler(PlacePage("place-2", "Two", "other"));
+        using var services = new ServiceContext(collection => collection.AddSingleton<IForgeService>(_ =>
+            new ForgeService(new HttpClient(handler), store, ForgeCachePolicy.None, string.Empty, TimeProvider.System)));
+        var view = new ForgeView()
+            .Url(url)
+            .Data(Data("""{"rows":[{"name":"Ada"},{"name":"Grace"},{"name":"Lin"}]}"""))
+            .Cache(ForgeCachePolicy.CacheFirst());
+        Mount(view);
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (view.State.Phase is not Rendered && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        var first = Nodes(view.Render());
+        Assert.Equal("One", Value(first[0]));
+        var list = Assert.IsType<MauiReactor.CollectionView>(first[1]);
+        var entry = Assert.IsType<MauiReactor.Entry>(first[2]);
+        var carousel = Assert.IsType<MauiReactor.CarouselView>(first[3]);
+        Assert.Null(Placed(list, PlaceMark.VerticalOffsetProperty));
+        Assert.Null(Placed(entry, PlaceMark.FocusedProperty));
+        Assert.Null(Placed(carousel, Microsoft.Maui.Controls.CarouselView.PositionProperty));
+
+        Scroll(list, 16d, 180d, 2);
+        Focused(entry);
+        Move(carousel, 2);
+        Scroll(Assert.IsType<MauiReactor.CollectionView>(first[4]), 4d, 900d, 5);
+
+        handler.Release();
+        await Done(view);
+        var next = Nodes(view.Render());
+        Assert.Equal("Two", Value(next[0]));
+        var kept = Assert.IsType<MauiReactor.CollectionView>(next[1]);
+        var field = Assert.IsType<MauiReactor.Entry>(next[2]);
+        var pages = Assert.IsType<MauiReactor.CarouselView>(next[3]);
+        var replaced = Assert.IsType<MauiReactor.CollectionView>(next[4]);
+        Assert.Equal(16d, Assert.IsType<double>(Assigned(kept, PlaceMark.HorizontalOffsetProperty)));
+        Assert.Equal(180d, Assert.IsType<double>(Assigned(kept, PlaceMark.VerticalOffsetProperty)));
+        Assert.True(Assert.IsType<bool>(Assigned(field, PlaceMark.FocusedProperty)));
+        Assert.Equal(2, Assert.IsType<int>(Assigned(pages, Microsoft.Maui.Controls.CarouselView.PositionProperty)));
+        Assert.Null(Placed(replaced, PlaceMark.HorizontalOffsetProperty));
+        Assert.Null(Placed(replaced, PlaceMark.VerticalOffsetProperty));
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
@@ -622,6 +673,59 @@ public sealed class ForgeViewTests
         var node = view.Render();
         var children = Nodes(node);
         return children.Length == 0 ? node : Assert.Single(children);
+    }
+
+    private static string PlacePage(string version, string caption, string extraId)
+    {
+        return $$"""
+            {
+              "version": "{{version}}",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "lit": "{{caption}}" } },
+                    { "name": "collectionView", "id": "list", "items": "rows", "children": [ { "name": "label", "value": "name" } ] },
+                    { "name": "entry", "id": "name", "value": { "lit": "Ada" } },
+                    { "name": "carouselView", "id": "pages", "items": "rows", "children": [ { "name": "label", "value": "name" } ] },
+                    { "name": "collectionView", "id": "{{extraId}}", "items": "rows", "children": [ { "name": "label", "value": "name" } ] }
+                  ]
+                }
+              }
+            }
+            """;
+    }
+
+    private static void Scroll(VisualNode node, double horizontal, double vertical, int first)
+    {
+        var command = ((IItemsView)node).ScrolledEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.ItemsViewScrolledEventArgs
+        {
+            HorizontalOffset = horizontal,
+            VerticalOffset = vertical,
+            FirstVisibleItemIndex = first,
+        });
+    }
+
+    private static void Focused(VisualNode node)
+    {
+        var command = ((IVisualElement)node).FocusedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.FocusEventArgs(new Microsoft.Maui.Controls.Entry(), true));
+    }
+
+    private static void Move(VisualNode node, int index)
+    {
+        var command = ((ICarouselView)node).PositionChangedEvent;
+        Assert.NotNull(command);
+        var args = Activator.CreateInstance(
+            typeof(Microsoft.Maui.Controls.PositionChangedEventArgs),
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            args: [0, index],
+            culture: null);
+        command.Execute(null, Assert.IsType<Microsoft.Maui.Controls.PositionChangedEventArgs>(args));
     }
 
     private static void Click(VisualNode node)
@@ -702,6 +806,12 @@ public sealed class ForgeViewTests
 
     private static string Value(VisualNode label) =>
         Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+
+    private static object? Placed(VisualNode node, BindableProperty property)
+    {
+        var field = typeof(VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(node) is IDictionary bag && bag.Contains(property) ? bag[property] : null;
+    }
 
     private static object? Assigned(VisualNode node, BindableProperty property)
     {

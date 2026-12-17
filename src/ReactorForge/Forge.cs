@@ -532,6 +532,7 @@ public static class Forge
         Navigation.Listen(visual, node.Actions, scope, state, link);
         StateActions.Listen(visual, node.Actions, scope, state);
         Forms.Listen(visual, node.Actions, scope, state, inputs);
+        visual = PlaceKeep.Attach(visual, node);
         return ApplyMotion(node.Id, visual, own, pending);
     }
 

@@ -1,7 +1,7 @@
 namespace Sample.Components;
 
 /// <summary>
-/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. The catalog opens a list. Async is one example. A tap opens that row.
+/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. The catalog opens a list. Async and KeepPosition are each one example. A tap opens that row.
 /// </summary>
 internal sealed class HomePage : Component
 {
@@ -118,6 +118,11 @@ internal sealed class HomePage : Component
                 Row(
                     "A callback",
                     OpenAsync,
+                    ink),
+                Section("KeepPosition"),
+                Row(
+                    "Scroll, focus, and index",
+                    OpenKeepPosition,
                     ink))
             .Spacing(0);
     }
@@ -204,4 +209,6 @@ internal sealed class HomePage : Component
     private static void OpenMotion() => PageNavigation.Push<Motion.MotionHome>();
 
     private static void OpenAsync() => PageNavigation.Push<Async.CallbackExample>();
+
+    private static void OpenKeepPosition() => PageNavigation.Push<KeepPosition.KeepPositionExample>();
 }

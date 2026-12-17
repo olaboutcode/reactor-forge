@@ -30,5 +30,6 @@ GetFormsEndpoint.Map(app);
 GetLayoutEndpoint.Map(app);
 GetMotionEndpoint.Map(app);
 GetAsyncEndpoint.Map(app);
+GetKeepPositionEndpoint.Map(app);
 
 app.Run();
