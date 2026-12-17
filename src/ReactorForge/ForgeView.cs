@@ -59,7 +59,7 @@ public partial class ForgeView : Component<ForgeViewState>
     Func<string, VisualNode>? _failed;
 
     /// <summary>
-    /// Uses <paramref name="cache"/> for this view. A null policy uses the one from <c>Cache</c> on <c>UseReactorForge</c>.
+    /// Uses <paramref name="cache"/> for this view. A null policy uses the one from <c>ConfigureCache</c> on <c>UseReactorForge</c>.
     /// The store and the scope stay on the builder.
     /// </summary>
     /// <param name="cache">The policy for this view, or null to use the builder policy.</param>

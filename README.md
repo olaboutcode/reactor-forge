@@ -590,7 +590,7 @@ var page = ForgeDsl.VStack(
 
 `UseReactorForge` registers one `IForgeService` singleton. It creates the `HttpClient` with a timeout of 10 seconds and passes it to `ForgeService`. `ConfigureClient` overrides that client, or sets the base address and the default headers. The service does not dispose the client. A message handler is supplied by constructing `ForgeService` directly.
 
-The service does not keep the data or the phase. A `Cache` configuration keeps the structure JSON. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
+The service does not keep the data or the phase. A `ConfigureCache` configuration keeps the structure JSON. Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
 
 ```csharp
 // app
@@ -649,17 +649,17 @@ ForgePhase loaded = await service.Load(
 
 ## Document cache
 
-`Cache` on `UseReactorForge` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Forge.Parse` still keeps a lowered document for one `version`.
+`ConfigureCache` on `UseReactorForge` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Forge.Parse` still keeps a lowered document for one `version`.
 
 ```csharp
 // app
-builder.UseReactorForge(forge => forge.Cache(fc => fc
+builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
     .Policy(ForgeCachePolicy.CacheFirst(TimeSpan.FromHours(1)))
     .Scope(userId)
     .Store(services => services.GetRequiredService<SqliteForgeCacheStore>())));
 ```
 
-`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `Cache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
+`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
 
 `maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
 
@@ -669,7 +669,7 @@ builder.UseReactorForge(forge => forge.Cache(fc => fc
 
 `new ForgeService(client)` keeps no store.
 
-An app that uses SQLite implements `IForgeCacheStore`. The key is the scope and the URL.
+An app that uses SQLite implements `IForgeCacheStore`. The key is the scope and the URL. The sample does this with `SqliteForgeCacheStore` in the app data directory. Its policy is `CacheFirst`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS ForgeDocument (

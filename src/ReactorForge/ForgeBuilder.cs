@@ -4,7 +4,7 @@ namespace ReactorForge;
 /// Configuration for an app that renders Reactor.Forge documents.
 /// The catalog primitives are already registered. The callback adds the app's components.
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
-/// <see cref="Cache"/> sets the document store and the policy for <c>Load</c>.
+/// <see cref="ConfigureCache"/> sets the document store and the policy for <c>Load</c>.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
 public sealed class ForgeBuilder
@@ -33,7 +33,7 @@ public sealed class ForgeBuilder
     /// A later call replaces this configuration. The policy starts at <see cref="ForgeCachePolicy.None"/>.
     /// A policy other than <see cref="ForgeCachePolicy.None"/> with no store uses <see cref="ForgeFileCacheStore"/> under the MAUI cache directory.
     /// </summary>
-    public ForgeBuilder Cache(Action<ForgeCache> configure)
+    public ForgeBuilder ConfigureCache(Action<ForgeCache> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
         var cache = new ForgeCache();

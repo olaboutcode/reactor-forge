@@ -4,7 +4,7 @@ namespace ReactorForge;
 
 /// <summary>
 /// Fetches a UI document and renders one page.
-/// It does not keep the data or the phase. A <c>Cache</c> configuration keeps the structure JSON in the store the app supplies.
+/// It does not keep the data or the phase. A <c>ConfigureCache</c> configuration keeps the structure JSON in the store the app supplies.
 /// Render uses structure JSON the caller already has, or awaits a callback that returns the data.
 /// Load fetches that structure from a URL and takes the node the caller already has.
 /// <see cref="ForgeCachePolicy.None"/> is the policy when the caller omits one and the builder sets none.
@@ -56,7 +56,7 @@ public interface IForgeService
 
     /// <summary>
     /// Fetches the UI document at <paramref name="url"/> and renders it against <paramref name="data"/>.
-    /// <paramref name="cache"/> selects the policy. A null policy uses the one from <c>Cache</c> on <c>UseReactorForge</c>.
+    /// <paramref name="cache"/> selects the policy. A null policy uses the one from <c>ConfigureCache</c> on <c>UseReactorForge</c>.
     /// <see cref="ForgeCachePolicy.None"/> fetches and leaves the store unread.
     /// <see cref="ForgeCachePolicy.NetworkFirst(System.TimeSpan?)"/> writes a body that parses, and a failed request renders a fresh stored body.
     /// <see cref="ForgeCachePolicy.CacheFirst(System.TimeSpan?)"/> fetches, and a failed request renders the stored body, including an expired one.

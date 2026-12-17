@@ -38,7 +38,7 @@ public sealed class ServiceRegistrationTests
     public void Cache_rejects_a_null_action()
     {
         var error = Assert.Throws<ArgumentNullException>(() =>
-            MauiApp.CreateBuilder().UseReactorForge(forge => forge.Cache(null!)));
+            MauiApp.CreateBuilder().UseReactorForge(forge => forge.ConfigureCache(null!)));
         Assert.Equal("configure", error.ParamName);
     }
 
@@ -47,7 +47,7 @@ public sealed class ServiceRegistrationTests
     {
         var store = new DictionaryCacheStore();
         var resolved = false;
-        using var provider = Provider(forge => forge.Cache(fc => fc
+        using var provider = Provider(forge => forge.ConfigureCache(fc => fc
             .Policy(ForgeCachePolicy.CacheFirst(TimeSpan.FromHours(1)))
             .Scope("ada")
             .Store(services =>
@@ -71,8 +71,8 @@ public sealed class ServiceRegistrationTests
         var first = new DictionaryCacheStore();
         var second = new DictionaryCacheStore();
         using var provider = Provider(forge => forge
-            .Cache(cache => cache.Policy(ForgeCachePolicy.CacheOnly()).Scope("one").Store(first))
-            .Cache(cache => cache.Policy(ForgeCachePolicy.NetworkFirst()).Scope("two").Store(second)));
+            .ConfigureCache(cache => cache.Policy(ForgeCachePolicy.CacheOnly()).Scope("one").Store(first))
+            .ConfigureCache(cache => cache.Policy(ForgeCachePolicy.NetworkFirst()).Scope("two").Store(second)));
         var service = Assert.IsType<ForgeService>(provider.GetRequiredService<IForgeService>());
 
         Assert.Same(second, service.Store);
@@ -83,7 +83,7 @@ public sealed class ServiceRegistrationTests
     [Fact]
     public void Cache_rejects_a_store_delegate_that_returns_null()
     {
-        using var provider = Provider(forge => forge.Cache(cache => cache.Store(_ => null!)));
+        using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Store(_ => null!)));
 
         var error = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IForgeService>());
 
@@ -93,7 +93,7 @@ public sealed class ServiceRegistrationTests
     [Fact]
     public void Cache_without_a_store_reads_the_maui_cache_directory()
     {
-        using var provider = Provider(forge => forge.Cache(cache => cache.Policy(ForgeCachePolicy.CacheOnly())));
+        using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Policy(ForgeCachePolicy.CacheOnly())));
 
         var error = Record.Exception(() => provider.GetRequiredService<IForgeService>());
 
@@ -104,7 +104,7 @@ public sealed class ServiceRegistrationTests
     [Fact]
     public void Cache_none_without_a_store_leaves_the_store_empty()
     {
-        using var provider = Provider(forge => forge.Cache(cache => cache.Policy(ForgeCachePolicy.None)));
+        using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Policy(ForgeCachePolicy.None)));
         var service = Assert.IsType<ForgeService>(provider.GetRequiredService<IForgeService>());
 
         Assert.Null(service.Store);

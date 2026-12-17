@@ -16,9 +16,13 @@ public static class MauiProgram
         {
             app.UseTheme<ApplicationTheme>();
         });
+        builder.Services.AddSingleton(_ => SqliteForgeCacheStore.Create());
         builder.UseReactorForge(forge =>
         {
             forge.ConfigureMotion();
+            forge.ConfigureCache(cache => cache
+                .Policy(ForgeCachePolicy.CacheFirst())
+                .Store(services => services.GetRequiredService<SqliteForgeCacheStore>()));
             Badge.Register(forge);
             Indicator.Register(forge);
         });

@@ -2,8 +2,8 @@ namespace ReactorForge;
 
 /// <summary>
 /// The policy, the scope, and the store for document loads.
-/// <see cref="ForgeBuilder.Cache"/> passes one instance to the configuration callback.
-/// Each call returns that same instance. A later <c>Cache</c> call replaces the whole configuration.
+/// <see cref="ForgeBuilder.ConfigureCache"/> passes one instance to the configuration callback.
+/// Each call returns that same instance. A later <c>ConfigureCache</c> call replaces the whole configuration.
 /// </summary>
 public sealed class ForgeCache
 {

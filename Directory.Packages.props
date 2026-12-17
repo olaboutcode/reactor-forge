@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.10" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Reactor.Maui" Version="5.0.0-beta.2" />
     <PackageVersion Include="Svg.Skia" Version="5.2.5" />
