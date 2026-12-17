@@ -34,13 +34,13 @@ internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
             switch (property.Name)
             {
                 case "version":
-                    version = ReadVersion(property.Value);
+                    version = DocumentPath.Read("version", () => ReadVersion(property.Value));
                     break;
                 case "components":
-                    components = ReadMap(property.Value, options);
+                    components = DocumentPath.Read("components", () => ReadMap(property.Value, options));
                     break;
                 case "pages":
-                    pages = ReadMap(property.Value, options);
+                    pages = DocumentPath.Read("pages", () => ReadMap(property.Value, options));
                     break;
             }
         }
@@ -70,17 +70,20 @@ internal sealed class ForgeDocumentJsonConverter : JsonConverter<ForgeDocument>
         var map = new Dictionary<string, ComponentNode>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            if (property.Value.ValueKind is not JsonValueKind.Object)
+            DocumentPath.Read(property.Name, () =>
             {
-                throw new JsonException("A document entry must be a JSON object.");
-            }
+                if (property.Value.ValueKind is not JsonValueKind.Object)
+                {
+                    throw new JsonException("A document entry must be a JSON object.");
+                }
 
-            var node = JsonSerializer.Deserialize<ComponentNode>(property.Value, options)
-                ?? throw new JsonException("A document entry must be a component.");
-            if (!map.TryAdd(property.Name, node))
-            {
-                throw new JsonException($"Document entry '{property.Name}' is duplicated.");
-            }
+                var node = JsonSerializer.Deserialize<ComponentNode>(property.Value, options)
+                    ?? throw new JsonException("A document entry must be a component.");
+                if (!map.TryAdd(property.Name, node))
+                {
+                    throw new JsonException($"Document entry '{property.Name}' is duplicated.");
+                }
+            });
         }
 
         return map;

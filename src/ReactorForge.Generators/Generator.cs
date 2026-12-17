@@ -32,10 +32,13 @@ internal static class Generator
             if (args.Length >= 4)
             {
                 Console.WriteLine($"DSL properties: {model.Members.Count} setters.");
-                var enumsPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[3]))!, "PropertyEnums.cs");
+                var directory = Path.GetDirectoryName(Path.GetFullPath(args[3]))!;
+                var enumsPath = Path.Combine(directory, "PropertyEnums.cs");
+                var catalogPath = Path.Combine(directory, "Internals", "PropertyCatalog.cs");
                 var propertiesMatch = WriteDsl(args[3], DslEmitter.Write(model), mode);
                 var enumsMatch = WriteDsl(enumsPath, DslEmitter.WriteEnums(model), mode);
-                if (!propertiesMatch || !enumsMatch)
+                var catalogMatch = WriteDsl(catalogPath, DslEmitter.WriteCatalog(model), mode);
+                if (!propertiesMatch || !enumsMatch || !catalogMatch)
                 {
                     return 2;
                 }
@@ -59,7 +62,7 @@ internal static class Generator
 
         if (!string.Equals(mode, "update", StringComparison.Ordinal))
         {
-            Console.Error.WriteLine($"ForgeDsl properties differ from the MauiReactor setters. Update {path} by running the generator with update.");
+            Console.Error.WriteLine($"{path} differs from the MauiReactor setters. Run the generator with update.");
             return false;
         }
 

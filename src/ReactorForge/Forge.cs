@@ -32,6 +32,7 @@ public static class Forge
     /// <summary>
     /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
     /// An unknown property on a catalog primitive throws <see cref="FormatException"/>.
+    /// The message starts with the node path, the same text <see cref="ForgeDsl.Check"/> throws.
     /// A name that is not a catalog primitive keeps its properties for the factory.
     /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
     /// Screen state is not stored.
@@ -45,18 +46,9 @@ public static class Forge
             return cached;
         }
 
-        var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json);
-        if (document is null || string.IsNullOrWhiteSpace(document.Version))
-        {
-            throw new FormatException("A Reactor.Forge document needs a version.");
-        }
-
-        RequireNamed(document.Components);
-        RequireNamed(document.Pages);
-        if (document.Pages.Count == 0)
-        {
-            throw new FormatException("A Reactor.Forge document needs a page.");
-        }
+        var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json)
+            ?? throw new FormatException(DocumentCheck.MissingVersion);
+        ForgeDsl.Check(document);
         var lowered = Lower(document);
         if (MotionHook.Attach is { } attach)
         {
@@ -82,17 +74,17 @@ public static class Forge
 
         if (!json.RootElement.TryGetProperty("version", out var version))
         {
-            throw new FormatException("A Reactor.Forge document needs a version.");
+            throw new FormatException(DocumentCheck.MissingVersion);
         }
 
         if (version.ValueKind is not JsonValueKind.String)
         {
-            throw new JsonException("version must be a string.");
+            throw new JsonException("version: version must be a string.");
         }
 
         var text = version.GetString();
         return string.IsNullOrWhiteSpace(text)
-            ? throw new FormatException("A Reactor.Forge document needs a version.")
+            ? throw new FormatException(DocumentCheck.MissingVersion)
             : text;
     }
 
@@ -234,17 +226,6 @@ public static class Forge
         }
 
         return lowered;
-    }
-
-    private static void RequireNamed(IReadOnlyDictionary<string, ComponentNode> nodes)
-    {
-        foreach (var entry in nodes)
-        {
-            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value.Name))
-            {
-                throw new FormatException("A Reactor.Forge document entry must be a named component.");
-            }
-        }
     }
 
     /// <summary>

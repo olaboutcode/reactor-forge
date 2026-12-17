@@ -101,7 +101,13 @@ new ForgeView()
 
 `value` and `when` are expressions. `properties` are property values. `state` values are literals. An action pairs a source with a command. Those four shapes are C# unions. An opcode is a record, and its name is the JSON key.
 
-A missing or blank version throws `FormatException`. A component whose name is missing throws `FormatException`. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+`Check` walks the document on the server and throws `FormatException` before the host writes the response. `Parse` uses the same messages. The message starts with the node path, for example `pages.home.children[2].properties.fontSize: Unknown property 'fontSizee' on 'label'.`
+
+```csharp
+ForgeDsl.Check(document);
+```
+
+A path step is `components.<name>`, `pages.<name>`, `children[<index>]`, `properties.<name>`, `actions[<index>]`, or `value`. An unknown property on a catalog primitive, a property value of the wrong shape, an unknown opcode, a missing component name, and a blank version fail the check. A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
 `Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache.
 

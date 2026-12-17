@@ -1,3 +1,5 @@
+using ReactorForge.DSL.Internals;
+
 namespace ReactorForge.DSL;
 
 /// <summary>
@@ -15,6 +17,15 @@ public static partial class ForgeDsl
     }
 
     public static ComponentNode Use(string name) => Component(name);
+
+    /// <summary>
+    /// Throws <see cref="FormatException"/> when <paramref name="document"/> is invalid. The message starts with the node path.
+    /// </summary>
+    public static void Check(ForgeDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        DocumentCheck.Check(document);
+    }
 
     /// <summary>
     /// Starts a document. Its version is the ordinal SHA-256 of the components and pages.

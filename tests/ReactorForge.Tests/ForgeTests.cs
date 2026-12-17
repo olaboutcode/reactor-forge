@@ -45,7 +45,7 @@ public sealed class ForgeTests
             { "version": "1", "pages": { "home": {} } }
             """));
 
-        Assert.Contains("named", error.Message, StringComparison.Ordinal);
+        Assert.Contains("pages.home: A page needs a body.", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -823,7 +823,35 @@ public sealed class ForgeTests
             }
             """));
 
-        Assert.Contains("notAProperty", error.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "pages.home.properties.notAProperty: Unknown property 'notAProperty' on 'label'.",
+            error.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_names_the_node_for_an_unknown_property()
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label" },
+                    { "name": "label" },
+                    { "name": "label", "properties": { "fontSizee": 12 } }
+                  ]
+                }
+              }
+            }
+            """));
+
+        Assert.Contains(
+            "pages.home.children[2].properties.fontSizee: Unknown property 'fontSizee' on 'label'.",
+            error.Message,
+            StringComparison.Ordinal);
     }
 
     [Fact]

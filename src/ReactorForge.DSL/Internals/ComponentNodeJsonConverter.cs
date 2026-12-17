@@ -54,18 +54,21 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         if (element.ValueKind is not JsonValueKind.Array)
         {
-            throw new JsonException("children must be a JSON array.");
+            throw DocumentPath.Fail("children", new JsonException("children must be a JSON array."));
         }
 
         var children = new List<ComponentNode>();
+        var index = 0;
         foreach (var child in element.EnumerateArray())
         {
+            var segment = $"children[{index}]";
             if (child.ValueKind is not JsonValueKind.Object)
             {
-                throw new JsonException("A child must be a JSON object.");
+                throw DocumentPath.Fail(segment, new JsonException("A child must be a JSON object."));
             }
 
-            children.Add(ReadObject(child));
+            children.Add(DocumentPath.Read(segment, () => ReadObject(child)));
+            index++;
         }
 
         return children;
@@ -514,13 +517,15 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         if (element.ValueKind is not JsonValueKind.Object)
         {
-            throw new JsonException("properties must be a JSON object.");
+            throw DocumentPath.Fail("properties", new JsonException("properties must be a JSON object."));
         }
 
         var properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            properties[property.Name] = ReadProperty(property.Name, property.Value);
+            properties[property.Name] = DocumentPath.Read(
+                $"properties.{property.Name}",
+                () => ReadProperty(property.Name, property.Value));
         }
 
         return properties.Count is 0 ? null : properties;
@@ -646,13 +651,15 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
     {
         if (element.ValueKind is not JsonValueKind.Array)
         {
-            throw new JsonException("actions must be a JSON array.");
+            throw DocumentPath.Fail("actions", new JsonException("actions must be a JSON array."));
         }
 
         var actions = new List<Action>();
+        var index = 0;
         foreach (var item in element.EnumerateArray())
         {
-            actions.Add(ReadAction(item));
+            actions.Add(DocumentPath.Read($"actions[{index}]", () => ReadAction(item)));
+            index++;
         }
 
         return actions;
@@ -688,19 +695,19 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     Name = property.Value.ValueKind is JsonValueKind.String ? property.Value.GetString() : null;
                     break;
                 case "title":
-                    Title = RequiredString(property.Value);
+                    Title = DocumentPath.Read("title", () => RequiredString(property.Value));
                     break;
                 case "id":
-                    Id = RequiredString(property.Value);
+                    Id = DocumentPath.Read("id", () => RequiredString(property.Value));
                     break;
                 case "value":
-                    Value = ExprJson.ReadValue(property.Value);
+                    Value = DocumentPath.Read("value", () => ExprJson.ReadValue(property.Value));
                     break;
                 case "items":
-                    Items = new Path(RequiredString(property.Value));
+                    Items = DocumentPath.Read("items", () => new Path(RequiredString(property.Value)));
                     break;
                 case "when":
-                    When = ExprJson.Read(property.Value);
+                    When = DocumentPath.Read("when", () => ExprJson.Read(property.Value));
                     break;
                 case "children":
                     Children = ReadChildren(property.Value);
@@ -712,7 +719,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     Properties = ReadProperties(property.Value);
                     break;
                 case "state":
-                    State = ReadState(property.Value);
+                    State = DocumentPath.Read("state", () => ReadState(property.Value));
                     break;
             }
         }
