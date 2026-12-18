@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text;
 
 namespace ReactorForge.DSL.Internals;
@@ -78,6 +79,7 @@ internal sealed record class Formula(
             Concat concat => List(concat.Parts, Opcode.Concat, FoldConcat),
             Choose choice => Choose(choice.Condition, choice.WhenTrue, choice.WhenFalse),
             Coalesce coalesce => Coalesce(coalesce.Left, coalesce.Right),
+            Format format => CompileFormat(format),
             null => throw new FormatException("An expression has no value."),
         };
     }
@@ -179,6 +181,44 @@ internal sealed record class Formula(
         code.Add(Compile(whenTrue));
         code.Add(Compile(whenFalse));
         code.Op(Opcode.If, 0);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled CompileFormat(Format format)
+    {
+        var value = Compile(format.Value);
+        var args = new Compiled[format.Args.Count];
+        var constants = new Literal[format.Args.Count];
+        var folded = value.Constant is not null;
+        for (var index = 0; index < format.Args.Count; index++)
+        {
+            args[index] = Compile(format.Args[index]);
+            if (args[index].Constant is { } literal)
+            {
+                constants[index] = literal;
+            }
+            else
+            {
+                folded = false;
+            }
+        }
+
+        Formats.Require(format.Style, format.Args.Count);
+        if (folded && value.Constant is { } literalValue)
+        {
+            var text = Formats.Apply(format.Style, literalValue, constants, CultureInfo.CurrentCulture);
+            return Compiled.FromConstant(new Literal(new Text(text)));
+        }
+
+        var code = new Builder();
+        code.Add(value);
+        code.Lit(new Literal(new Text(Formats.Name(format.Style))));
+        foreach (var arg in args)
+        {
+            code.Add(arg);
+        }
+
+        code.Op(Opcode.Format, format.Args.Count + 2);
         return Compiled.FromProgram(code);
     }
 

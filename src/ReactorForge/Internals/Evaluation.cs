@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -80,6 +81,11 @@ internal static class Evaluation
         if (code == Opcode.Concat)
         {
             return Join(Take(stack, ref top, step.Arg));
+        }
+
+        if (code == Opcode.Format)
+        {
+            return Formatted(Take(stack, ref top, step.Arg));
         }
 
         if (code == Opcode.And || code == Opcode.Or)
@@ -200,6 +206,23 @@ internal static class Evaluation
             : opcode == Opcode.Div && rightNumber == 0
                 ? throw new FormatException("div needs a non-zero number.")
                 : JsonValue.Create(calculate(leftNumber, rightNumber));
+    }
+
+    private static JsonValue Formatted(JsonNode?[] terms)
+    {
+        if (terms.Length < 2 || !TryText(terms[1], out var style))
+        {
+            throw new FormatException("format needs a style.");
+        }
+
+        var args = new JsonNode?[terms.Length - 2];
+        for (var index = 0; index < args.Length; index++)
+        {
+            args[index] = terms[index + 2];
+        }
+
+        return JsonValue.Create(Formats.Apply(style, terms[0], args, CultureInfo.CurrentCulture))
+            ?? throw new FormatException("format needs a value.");
     }
 
     private static JsonValue Join(JsonNode?[] parts)

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -253,6 +254,74 @@ public sealed class ForgeTests
         var whenStep = Assert.Single(when.Steps);
         Assert.Equal(Opcode.Lit, whenStep.Code);
         Assert.True(when.Literals[whenStep.Arg] is Flag { Value: true });
+    }
+
+    [Fact]
+    public void Parse_folds_a_constant_format_to_a_literal()
+    {
+        var document = InEnglish(() => Forge.Parse("""
+            {
+              "version": "format-fold",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "value": { "format": [1234.5, "number"] }
+                }
+              }
+            }
+            """));
+
+        var formula = document.Pages["home"].ValueFormula;
+        Assert.NotNull(formula);
+        var step = Assert.Single(formula.Steps);
+        Assert.Equal(Opcode.Lit, step.Code);
+        Assert.True(formula.Literals[step.Arg] is Text { Value: "1,234.50" });
+        Assert.Empty(formula.Paths);
+    }
+
+    [Fact]
+    public void Render_formats_a_date_a_currency_a_percent_and_a_count()
+    {
+        var stack = InEnglish(() =>
+        {
+            Forge.ClearComponents();
+            var document = Forge.Parse("""
+                {
+                  "version": "format-render",
+                  "pages": {
+                    "home": {
+                      "name": "vStack",
+                      "children": [
+                        { "name": "label", "value": { "format": [ { "path": "when" }, "date" ] } },
+                        { "name": "label", "value": { "format": [ { "path": "clock" }, "time" ] } },
+                        { "name": "label", "value": { "format": [ { "path": "price" }, "currency", "USD" ] } },
+                        { "name": "label", "value": { "format": [ { "path": "ratio" }, "percent" ] } },
+                        { "name": "label", "value": { "format": [ { "path": "one" }, "count", "day", "days" ] } },
+                        { "name": "label", "value": { "format": [ { "path": "many" }, "count", "day", "days" ] } }
+                      ]
+                    }
+                  }
+                }
+                """);
+            return Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""
+                {
+                  "when": "2024-03-15",
+                  "clock": "13:45:00",
+                  "price": 12.5,
+                  "ratio": 0.5,
+                  "one": 1,
+                  "many": 5
+                }
+                """)));
+        });
+
+        var labels = Nodes(stack);
+        Assert.Equal("3/15/2024", Value(labels[0]));
+        Assert.Equal("1:45 PM", Spaces(Value(labels[1])));
+        Assert.Equal("USD12.50", Value(labels[2]));
+        Assert.Equal("50.00%", Value(labels[3]));
+        Assert.Equal("day", Value(labels[4]));
+        Assert.Equal("days", Value(labels[5]));
     }
 
     [Fact]
@@ -2371,6 +2440,44 @@ public sealed class ForgeTests
     private static ForgeDocument Home(string name) => Forge.Parse($$"""
         { "version": "1", "pages": { "home": { "name": "{{name}}" } } }
         """);
+
+    private static T InEnglish<T>(Func<T> work)
+    {
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+        culture.NumberFormat.NumberDecimalDigits = 2;
+        culture.NumberFormat.PercentDecimalDigits = 2;
+        culture.NumberFormat.CurrencyDecimalDigits = 2;
+        var previous = CultureInfo.CurrentCulture;
+        var ui = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+            CultureInfo.CurrentUICulture = ui;
+        }
+    }
+
+    private static string Value(VisualNode label) =>
+        Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
+
+    private static string Spaces(string text)
+    {
+        var chars = text.ToCharArray();
+        for (var index = 0; index < chars.Length; index++)
+        {
+            if (char.IsWhiteSpace(chars[index]))
+            {
+                chars[index] = ' ';
+            }
+        }
+
+        return new string(chars);
+    }
 
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");

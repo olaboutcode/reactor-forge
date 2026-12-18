@@ -28,6 +28,8 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Section("Text"),
                 GroupList.Row("Concat", () => PageNavigation.Push<ConcatExample>(), ink),
                 GroupList.Row("If", () => PageNavigation.Push<IfExample>(), ink),
-                GroupList.Row("Coalesce", () => PageNavigation.Push<CoalesceExample>(), ink)));
+                GroupList.Row("Coalesce", () => PageNavigation.Push<CoalesceExample>(), ink),
+                GroupList.Section("Format"),
+                GroupList.Row("Format", () => PageNavigation.Push<FormatExample>(), ink)));
     }
 }

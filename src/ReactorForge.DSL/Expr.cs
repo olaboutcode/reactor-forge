@@ -23,7 +23,8 @@ public readonly union Expr(
     Div,
     Concat,
     Choose,
-    Coalesce);
+    Coalesce,
+    Format);
 
 /// <summary>
 /// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
@@ -139,3 +140,8 @@ public sealed record class Choose(Expr Condition, Expr WhenTrue, Expr WhenFalse)
 /// The left value unless it is null.
 /// </summary>
 public sealed record class Coalesce(Expr Left, Expr Right);
+
+/// <summary>
+/// Formats a value as a date, a time, a number, a currency, a percent, or a count.
+/// </summary>
+public sealed record class Format(Expr Value, FormatStyle Style, IReadOnlyList<Expr> Args);

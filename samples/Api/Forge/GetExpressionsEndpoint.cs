@@ -22,5 +22,6 @@ public static class GetExpressionsEndpoint
         Expressions.Concat.Map(routes);
         Expressions.If.Map(routes);
         Expressions.Coalesce.Map(routes);
+        Expressions.Format.Map(routes);
     }
 }

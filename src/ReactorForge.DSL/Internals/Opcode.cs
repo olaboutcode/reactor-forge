@@ -37,6 +37,8 @@ internal sealed record class Opcode(string Name)
 
     public static Opcode Coalesce { get; } = new("coalesce");
 
+    public static Opcode Format { get; } = new("format");
+
     internal static IReadOnlyList<Opcode> Known { get; } =
     [
         Path,
@@ -55,5 +57,6 @@ internal sealed record class Opcode(string Name)
         Concat,
         If,
         Coalesce,
+        Format,
     ];
 }

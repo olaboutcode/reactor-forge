@@ -137,6 +137,16 @@ public static partial class ForgeDsl
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
 
     /// <summary>
+    /// Formats <paramref name="value"/> with <paramref name="style"/>. Currency takes an ISO code. Count takes a singular and a plural.
+    /// </summary>
+    public static Expr Format(Expr value, FormatStyle style, params Expr[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        Formats.Require(style, args.Length);
+        return new Format(value, style, args);
+    }
+
+    /// <summary>
     /// Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.
     /// </summary>
     public static Command Navigate(string page, Presentation? presentation = null)

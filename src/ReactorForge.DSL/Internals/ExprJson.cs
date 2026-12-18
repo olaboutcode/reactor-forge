@@ -100,6 +100,9 @@ internal static class ExprJson
             case Coalesce coalesce:
                 WriteBinary(writer, Opcode.Coalesce, coalesce.Left, coalesce.Right);
                 break;
+            case Format format:
+                WriteFormat(writer, format);
+                break;
             case null:
                 throw new JsonException("An expression has no value.");
         }
@@ -141,6 +144,7 @@ internal static class ExprJson
             _ when opcode == Opcode.Concat => new Concat(ReadList(element, 1)),
             _ when opcode == Opcode.If => ReadChoose(element),
             _ when opcode == Opcode.Coalesce => ReadBinary(element, static (left, right) => new Coalesce(left, right)),
+            _ when opcode == Opcode.Format => ReadFormat(element),
             _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
         };
     }
@@ -177,6 +181,37 @@ internal static class ExprJson
         return terms.Count is 2
             ? create(terms[0], terms[1])
             : throw new JsonException("This opcode takes two operands.");
+    }
+
+    private static Format ReadFormat(JsonElement element)
+    {
+        var terms = ReadList(element, 2);
+        if (terms[1] is not Literal literal || literal is not Text { Value: { Length: > 0 } style })
+        {
+            throw new JsonException("format needs a style.");
+        }
+
+        var args = new Expr[terms.Count - 2];
+        for (var index = 0; index < args.Length; index++)
+        {
+            args[index] = terms[index + 2];
+        }
+
+        if (!Formats.TryRead(style, out var known))
+        {
+            throw new JsonException($"Unknown format style '{style}'.");
+        }
+
+        try
+        {
+            Formats.Require(known, args.Length);
+        }
+        catch (FormatException error)
+        {
+            throw new JsonException(error.Message, error);
+        }
+
+        return new Format(terms[0], known, args);
     }
 
     private static Choose ReadChoose(JsonElement element)
@@ -246,6 +281,19 @@ internal static class ExprJson
     }
 
     private static void WriteBinary(Utf8JsonWriter writer, Opcode opcode, Expr left, Expr right) => WriteList(writer, opcode, [left, right]);
+
+    private static void WriteFormat(Utf8JsonWriter writer, Format format)
+    {
+        var terms = new Expr[format.Args.Count + 2];
+        terms[0] = format.Value;
+        terms[1] = new Literal(new Text(Formats.Name(format.Style)));
+        for (var index = 0; index < format.Args.Count; index++)
+        {
+            terms[index + 2] = format.Args[index];
+        }
+
+        WriteList(writer, Opcode.Format, terms);
+    }
 
     private static void WriteChoose(Utf8JsonWriter writer, Choose choice) => WriteList(writer, Opcode.If, [choice.Condition, choice.WhenTrue, choice.WhenFalse]);
 

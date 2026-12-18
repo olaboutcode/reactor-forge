@@ -35,7 +35,7 @@ A type that is not the public API is `internal`. Its file is in `Internals`, and
 
 Keep these while implementing `docs/PLAN.md`.
 
-The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`. `Parse` lowers it to opcodes and folds one with no path. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
+The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`. `Parse` lowers it to opcodes and folds one with no path. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
 
 One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout and lists are fields on that node. Motion is not a field on it.
 
