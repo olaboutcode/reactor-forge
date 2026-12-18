@@ -22,6 +22,7 @@ public interface IForgeService
     /// When it is omitted and the document has one page, that page is used.
     /// A navigation calls <paramref name="onNavigation"/>. A url is resolved against <paramref name="documentUrl"/> first.
     /// A popup calls <paramref name="onIntent"/>. The view does not open the popup.
+    /// A named intent calls <paramref name="onIntent"/> with the name and the value. The view does not perform the call.
     /// A missing handler throws <see cref="InvalidOperationException"/> when that action runs.
     /// </summary>
 #pragma warning disable CA1716 // structure is the UI document.
@@ -42,6 +43,7 @@ public interface IForgeService
     /// When it is omitted and the document has one page, that page is used.
     /// A navigation calls <paramref name="onNavigation"/>. A url is resolved against <paramref name="documentUrl"/> first.
     /// A popup calls <paramref name="onIntent"/>. The view does not open the popup.
+    /// A named intent calls <paramref name="onIntent"/> with the name and the value. The view does not perform the call.
     /// A missing handler throws <see cref="InvalidOperationException"/> when that action runs.
     /// </summary>
     Task<ForgePhase> Render(
@@ -64,6 +66,7 @@ public interface IForgeService
     /// A cancelled <paramref name="cancellation"/> throws <see cref="OperationCanceledException"/>.
     /// A navigation calls <paramref name="onNavigation"/>. A url is resolved against <paramref name="url"/> first.
     /// A popup calls <paramref name="onIntent"/>. The view does not open the popup.
+    /// A named intent calls <paramref name="onIntent"/> with the name and the value. The view does not perform the call.
     /// A missing handler throws <see cref="InvalidOperationException"/> when that action runs.
     /// </summary>
     Task<ForgePhase> Load(

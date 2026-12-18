@@ -7,7 +7,7 @@ namespace ReactorForge.DSL;
 /// <summary>
 /// What an action does.
 /// </summary>
-public readonly union Command(Navigate, Popup, Store, Submit, Back);
+public readonly union Command(Navigate, Popup, Intent, Store, Submit, Back);
 
 /// <summary>
 /// Opens a screen in this document, or loads the document at <see cref="Url"/>. 
@@ -25,6 +25,19 @@ public sealed record class Navigate(string? Page = null, Expr? Url = null, Prese
 /// Opens a popup.
 /// </summary>
 public sealed record class Popup(string Name);
+
+/// <summary>
+/// Names a call the app performs. The view does not perform it.
+/// </summary>
+/// <param name="Name">The call name from the document.</param>
+/// <param name="Value">The value to evaluate, when the action has one.</param>
+public sealed record class Intent(string Name, Expr? Value = null)
+{
+    /// <summary>
+    /// <see cref="Value"/> lowered to postfix opcodes.
+    /// </summary>
+    internal Formula? Formula { get; init; }
+}
 
 /// <summary>
 /// One key written into the screen state.

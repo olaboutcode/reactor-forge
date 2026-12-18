@@ -2291,6 +2291,64 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Tap_sends_a_named_intent_and_does_not_navigate()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "84-intent",
+              "pages": {
+                "home": {
+                  "name": "button",
+                  "state": { "copied": false },
+                  "actions": [ { "action": "intent", "intent": { "name": "share", "value": { "path": "url" } } } ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "url": "https://example.com/one", "title": "One" }""");
+        var state = ScreenState.From(document, "home");
+        NamedIntent? sent = null;
+        var navigated = false;
+        var button = Assert.IsType<MauiReactor.Button>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            onNavigation: _ => navigated = true,
+            onIntent: intent => sent = intent is NamedIntent named ? named : null));
+
+        Click(button);
+
+        Assert.False(navigated);
+        Assert.Equal("share", sent?.Name);
+        Assert.Equal("https://example.com/one", sent?.Value?.GetValue<string>());
+        Assert.Same(data, sent?.Row);
+        Assert.Same(state, sent?.State);
+    }
+
+    [Fact]
+    public void Tap_throws_when_a_named_intent_has_no_handler()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "84-intent-missing",
+              "pages": {
+                "home": {
+                  "name": "button",
+                  "actions": [ { "action": "intent", "intent": { "name": "share" } } ]
+                }
+              }
+            }
+            """);
+        var button = Assert.IsType<MauiReactor.Button>(Forge.Render(document, "home", Data("""{ "title": "One" }""")));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Click(button));
+        Assert.Contains("intent handler", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Submit_sends_the_named_fields_from_screen_state()
     {
         Forge.ClearComponents();

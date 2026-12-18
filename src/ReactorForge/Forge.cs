@@ -16,6 +16,7 @@ namespace ReactorForge;
 /// A navigation calls the handler passed to <c>Render</c> to open a url, show a page, or go back.
 /// A missing navigation handler throws when that action runs.
 /// A popup action calls the intent handler and the view does not open the popup.
+/// A named intent calls that handler with the name and the value, and the view does not perform the call.
 /// A submit action calls <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
 /// <see cref="Parse"/> returns the cached document when <c>version</c> is unchanged. Screen state is not part of that cache.
 /// </summary>
@@ -213,7 +214,9 @@ public static class Forge
             ? action with { Command = new Store(Lower(store.Assignments)) }
             : action.Command is Navigate navigate && navigate.Url is { } url
                 ? action with { Command = navigate with { Formula = Formula.Lower(url) } }
-                : action;
+                : action.Command is Intent intent && intent.Value is { } value
+                    ? action with { Command = intent with { Formula = Formula.Lower(value) } }
+                    : action;
     }
 
     private static Assignment[] Lower(IReadOnlyList<Assignment> assignments)
@@ -391,6 +394,7 @@ public static class Forge
     /// A <c>set</c> action on tap writes the screen state and asks the mounted component to render again.
     /// A url, a page, or back with no handler throws <see cref="InvalidOperationException"/>.
     /// A popup action calls <paramref name="onIntent"/> with <see cref="ShowPopup"/>. The view does not open the popup. A missing handler throws <see cref="InvalidOperationException"/>.
+    /// An intent action calls <paramref name="onIntent"/> with <see cref="NamedIntent"/>. The value is evaluated. The view does not perform the call. A missing handler throws <see cref="InvalidOperationException"/>.
     /// A submit action calls the handler from <see cref="Submit"/> with the form name, the field snapshot, the current row, and the screen state.
     /// </summary>
     public static VisualNode? Render(

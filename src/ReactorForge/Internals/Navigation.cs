@@ -4,8 +4,8 @@ using MauiReactor;
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Turns a tap into one host ask: open a url, show a page, go back, or name a popup.
-/// A popup is reported and is not opened.
+/// Turns a tap into one host ask: open a url, show a page, go back, name a popup, or name a call.
+/// A popup is reported and is not opened. A named intent is reported and is not performed.
 /// </summary>
 internal static class Navigation
 {
@@ -49,7 +49,7 @@ internal static class Navigation
     {
         for (var index = 0; index < actions.Count; index++)
         {
-            if (IsNavigation(actions[index]) || IsPopup(actions[index]))
+            if (IsNavigation(actions[index]) || IsIntent(actions[index]))
             {
                 return true;
             }
@@ -65,9 +65,9 @@ internal static class Navigation
                 || string.Equals(action.Source, "tap", StringComparison.Ordinal));
     }
 
-    private static bool IsPopup(DSL.Action action)
+    private static bool IsIntent(DSL.Action action)
     {
-        return action.Command is Popup
+        return action.Command is Popup or Intent
             && (string.IsNullOrEmpty(action.Source)
                 || string.Equals(action.Source, "tap", StringComparison.Ordinal));
     }
@@ -89,8 +89,11 @@ internal static class Navigation
                 case Back when IsNavigation(action):
                     Report(new GoBack(item, state), link);
                     break;
-                case Popup command when IsPopup(action):
+                case Popup command when IsIntent(action):
                     Report(new ShowPopup(command.Name, item, state), link);
+                    break;
+                case Intent command when IsIntent(action):
+                    Report(new NamedIntent(command.Name, Value(command, item, state), item, state), link);
                     break;
                 default:
                     break;
@@ -143,6 +146,12 @@ internal static class Navigation
     {
         var handler = link.OnIntent ?? throw new InvalidOperationException("No intent handler is registered.");
         handler(intent);
+    }
+
+    private static JsonNode? Value(Intent command, JsonNode item, ScreenState state)
+    {
+        var formula = command.Formula ?? (command.Value is { } value ? Formula.Lower(value) : null);
+        return formula is null ? null : Evaluation.Run(formula, item, state);
     }
 
     private static string Address(Navigate command, JsonNode item, ScreenState state)

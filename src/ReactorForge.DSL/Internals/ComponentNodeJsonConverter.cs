@@ -150,6 +150,9 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             case Popup popup:
                 writer.WriteString("popup", popup.Name);
                 break;
+            case Intent intent:
+                WriteIntent(writer, intent);
+                break;
             case Navigate navigate:
                 WriteNavigate(writer, navigate);
                 break;
@@ -286,47 +289,26 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         Command? command = null;
         Expr? url = null;
         var navigateUrl = false;
+        var namedIntent = false;
         Presentation? presentation = null;
         IReadOnlyList<string>? fields = null;
         var sawFields = false;
         foreach (var property in element.EnumerateObject())
         {
-            switch (property.Name)
-            {
-                case "source":
-                    source = RequiredString(property.Value);
-                    break;
-                case "popup":
-                    command = One(command, new Popup(RequiredString(property.Value)));
-                    break;
-                case "navigate":
-                    command = One(command, ReadNavigate(property.Value));
-                    break;
-                case "set":
-                    command = One(command, ReadSet(property.Value));
-                    break;
-                case "form":
-                    command = One(command, new Submit(RequiredString(property.Value), null));
-                    break;
-                case "fields":
-                    fields = ReadStrings(property.Value);
-                    sawFields = true;
-                    break;
-                case "url":
-                    url = ExprJson.Read(property.Value);
-                    break;
-                case "presentation":
-                    presentation = ReadPresentation(RequiredString(property.Value));
-                    break;
-                case "action":
-                    ReadActionName(property.Value, ref command, ref navigateUrl);
-                    break;
-                default:
-                    throw new JsonException($"Unknown action field '{property.Name}'.");
-            }
+            ReadActionField(
+                property,
+                ref source,
+                ref command,
+                ref url,
+                ref navigateUrl,
+                ref namedIntent,
+                ref presentation,
+                ref fields,
+                ref sawFields);
         }
 
         command = FinishNavigate(command, url, navigateUrl);
+        command = FinishIntent(command, namedIntent);
         command = WithPresentation(command, presentation);
         command = ApplyFields(command, fields, sawFields);
         return command is null
@@ -414,7 +396,113 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 : throw new JsonException("presentation belongs to a navigate action.");
     }
 
-    private static void ReadActionName(JsonElement element, ref Command? command, ref bool navigateUrl)
+    private static void ReadActionField(
+        JsonProperty property,
+        ref string? source,
+        ref Command? command,
+        ref Expr? url,
+        ref bool navigateUrl,
+        ref bool namedIntent,
+        ref Presentation? presentation,
+        ref IReadOnlyList<string>? fields,
+        ref bool sawFields)
+    {
+        switch (property.Name)
+        {
+            case "source":
+                source = RequiredString(property.Value);
+                break;
+            case "popup":
+                command = One(command, new Popup(RequiredString(property.Value)));
+                break;
+            case "intent":
+                command = One(command, ReadIntent(property.Value));
+                break;
+            case "navigate":
+                command = One(command, ReadNavigate(property.Value));
+                break;
+            case "set":
+                command = One(command, ReadSet(property.Value));
+                break;
+            case "form":
+                command = One(command, new Submit(RequiredString(property.Value), null));
+                break;
+            case "fields":
+                fields = ReadStrings(property.Value);
+                sawFields = true;
+                break;
+            case "url":
+                url = ExprJson.Read(property.Value);
+                break;
+            case "presentation":
+                presentation = ReadPresentation(RequiredString(property.Value));
+                break;
+            case "action":
+                ReadActionName(property.Value, ref command, ref navigateUrl, ref namedIntent);
+                break;
+            default:
+                throw new JsonException($"Unknown action field '{property.Name}'.");
+        }
+    }
+
+    private static void WriteIntent(Utf8JsonWriter writer, Intent intent)
+    {
+        writer.WriteString("action", "intent");
+        writer.WritePropertyName("intent");
+        writer.WriteStartObject();
+        writer.WriteString("name", intent.Name);
+        if (intent.Value is { } value)
+        {
+            writer.WritePropertyName("value");
+            ExprJson.Write(writer, value);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static Intent ReadIntent(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("intent is an object with a name.");
+        }
+
+        string? name = null;
+        Expr? value = null;
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "name":
+                    name = RequiredString(property.Value);
+                    break;
+                case "value":
+                    value = ExprJson.Read(property.Value);
+                    break;
+                default:
+                    throw new JsonException($"Unknown intent field '{property.Name}'.");
+            }
+        }
+
+        return name is null
+            ? throw new JsonException("intent needs a name.")
+            : new Intent(name, value);
+    }
+
+    private static Command? FinishIntent(Command? command, bool namedIntent)
+    {
+        return !namedIntent
+            ? command is Intent
+                ? throw new JsonException("An intent belongs to an intent action.")
+                : command
+            : command is Intent
+                ? command
+                : command is null
+                    ? throw new JsonException("intent needs a name.")
+                    : throw new JsonException("An action has one command.");
+    }
+
+    private static void ReadActionName(JsonElement element, ref Command? command, ref bool navigateUrl, ref bool namedIntent)
     {
         var name = RequiredString(element);
         if (name is "back")
@@ -425,7 +513,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         if (name is "navigate")
         {
-            if (navigateUrl || command is not null)
+            if (navigateUrl || namedIntent || command is not null)
             {
                 throw new JsonException("An action has one command.");
             }
@@ -434,7 +522,18 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             return;
         }
 
-        throw new JsonException("The only action names are back and navigate.");
+        if (name is "intent")
+        {
+            if (namedIntent || navigateUrl)
+            {
+                throw new JsonException("An action has one command.");
+            }
+
+            namedIntent = true;
+            return;
+        }
+
+        throw new JsonException("The only action names are back, navigate, and intent.");
     }
 
     private static Command? FinishNavigate(Command? command, Expr? url, bool navigateUrl)

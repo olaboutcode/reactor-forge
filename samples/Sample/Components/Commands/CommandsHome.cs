@@ -1,7 +1,7 @@
 namespace Sample.Components.Commands;
 
 /// <summary>
-/// Navigate, Set, Submit, Popup, and Back. Each row opens that command.
+/// Navigate, Set, Submit, Popup, Intent, and Back. Each row opens that command.
 /// </summary>
 internal sealed class CommandsHome : Component
 {
@@ -18,6 +18,7 @@ internal sealed class CommandsHome : Component
                 GroupList.Row("Set", () => PageNavigation.Push<SetExample>(), ink),
                 GroupList.Row("Submit", () => PageNavigation.Push<SubmitExample>(), ink),
                 GroupList.Row("Popup", () => PageNavigation.Push<PopupExample>(), ink),
+                GroupList.Row("Intent", () => PageNavigation.Push<IntentExample>(), ink),
                 GroupList.Row("Back", () => PageNavigation.Push<BackExample>(), ink)));
     }
 }

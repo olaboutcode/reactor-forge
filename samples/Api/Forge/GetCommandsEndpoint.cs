@@ -12,6 +12,7 @@ public static class GetCommandsEndpoint
         Commands.Set.Map(routes);
         Commands.Submit.Map(routes);
         Commands.Popup.Map(routes);
+        Commands.Intent.Map(routes);
         Commands.Back.Map(routes);
     }
 }

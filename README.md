@@ -315,7 +315,7 @@ new ForgeView()
 
 ### Actions
 
-`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, or `Popup`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
+`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, `Popup`, or `Intent`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
 
 A source of `tap` is a tap. A missing source is a tap. A button and an image button use their click. Any other view uses a tap. An entry completion uses `submit`. A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. `ForgeView` reports that navigation and keeps no history.
 
@@ -390,6 +390,18 @@ ForgeDsl.Button(ForgeDsl.Lit("Menu"))
 
 A popup action calls `OnIntent` with `ShowPopup`. The view does not open the popup. A missing handler throws `InvalidOperationException` when that action runs. `set` still writes the screen state. `submit` still calls `Forge.Submit`.
 
+`Intent` calls `OnIntent` with `NamedIntent`. The value is optional. A path is read from the tapped row. The view does not perform the call. A missing handler throws `InvalidOperationException` when that action runs.
+
+```csharp
+// server
+ForgeDsl.Button(ForgeDsl.Lit("Share"))
+    .On("tap", ForgeDsl.Intent("share", ForgeDsl.Path("url")));
+```
+
+```json
+{ "action": "intent", "intent": { "name": "share", "value": { "path": "url" } } }
+```
+
 ```csharp
 // app
 new ForgeView()
@@ -401,6 +413,10 @@ new ForgeView()
         if (intent is ShowPopup popup)
         {
             // popup.Name, popup.Row, popup.State.
+        }
+        else if (intent is NamedIntent named)
+        {
+            // named.Name, named.Value, named.Row, named.State.
         }
     });
 ```
@@ -730,11 +746,11 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup through `OnIntent`. It keeps no history, so the host owns the back stack.
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup or a named intent through `OnIntent`. It keeps no history, so the host owns the back stack.
 
 A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document. The view stays on `Loading` until the callback completes, then renders with that node. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object. The view awaits the callback and passes that node to `Load`. A new `Url`, and a new `Cache`, cancel the previous load.
 
-Set `Url`, `Data`, `Page`, and `Cache`. `Cache` selects the policy for this view. The store and the scope stay on the builder. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+Set `Url`, `Data`, `Page`, and `Cache`. `Cache` selects the policy for this view. The store and the scope stay on the builder. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup or a named intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
 
 ```csharp
 // app
@@ -780,7 +796,7 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
 `badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 
@@ -792,7 +808,7 @@ KeepPosition is the one document `GET /keep-position`, under `samples/Api/Forge/
 
 The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, Async, and KeepPosition. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
-The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it.
+The app owns the page and the back stack. A navigation button calls `Navigate` with `Presentation.Push` or `Presentation.Sheet`. The host pushes that page, or presents it as a modal. `Back` pops the page, and dismisses the modal when one is open. A url navigate is reported and is not loaded. `Popup` names a popup. The host is told, and this build does not open it. `Intent` names a call. Share reads `url` from the row. Copy has no value. The host is told, and this build does not perform the call.
 
 ## Layout
 

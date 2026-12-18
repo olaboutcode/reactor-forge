@@ -19,7 +19,7 @@ namespace ReactorForge;
 /// The view awaits the callback and passes that node to <c>Load</c>.
 /// A new <c>Url</c> cancels the previous load.
 /// <c>Cache</c> selects the policy for this view. The store and the scope stay on the builder.
-/// A navigation calls <c>OnNavigation</c>. A popup calls <c>OnIntent</c>, and the view does not open it.
+/// A navigation calls <c>OnNavigation</c>. A popup and a named intent call <c>OnIntent</c>. The view does not open the popup and does not perform the call.
 /// The view does not load the next document and does not keep a history.
 /// </summary>
 public partial class ForgeView : Component<ForgeViewState>

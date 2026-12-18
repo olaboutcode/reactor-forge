@@ -176,6 +176,15 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
+    /// Names a call the app performs. The view does not perform it. <paramref name="value"/> is evaluated when the action runs.
+    /// </summary>
+    public static Command Intent(string name, Expr? value = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        return new Intent(name, value);
+    }
+
+    /// <summary>
     /// Writes one screen state key when the action runs. It does not render.
     /// </summary>
     public static Command Set(string key, Expr value)
