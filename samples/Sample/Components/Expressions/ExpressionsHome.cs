@@ -30,6 +30,8 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Row("If", () => PageNavigation.Push<IfExample>(), ink),
                 GroupList.Row("Coalesce", () => PageNavigation.Push<CoalesceExample>(), ink),
                 GroupList.Section("Format"),
-                GroupList.Row("Format", () => PageNavigation.Push<FormatExample>(), ink)));
+                GroupList.Row("Format", () => PageNavigation.Push<FormatExample>(), ink),
+                GroupList.Section("Token"),
+                GroupList.Row("Token", () => PageNavigation.Push<TokenExample>(), ink)));
     }
 }

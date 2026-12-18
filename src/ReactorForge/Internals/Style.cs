@@ -513,8 +513,44 @@ internal sealed class Style
     private static bool Folded(Formula formula) =>
         formula.Steps.Length == 1 && formula.Steps[0].Code == Opcode.Lit;
 
-    private JsonNode? Run(Slot slot, JsonNode? scope, ScreenState? state) =>
-        Evaluation.Run(Formulas[slot.Index], scope, state);
+    private JsonNode? Run(Slot slot, JsonNode? scope, ScreenState? state)
+    {
+        var formula = Formulas[slot.Index];
+        if (!TokenName(formula, out var name))
+        {
+            return Evaluation.Run(formula, scope, state);
+        }
+
+        var literal = Tokens.Resolve(name);
+        return NumberKind(slot.Kind)
+            ? JsonValue.Create(Parsed(literal))
+            : JsonValue.Create(literal) ?? throw new FormatException("token needs a name.");
+    }
+
+    private double Parsed(string literal)
+    {
+        return double.TryParse(literal, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : throw new FormatException($"'{Primitive}' needs a number.");
+    }
+
+    private static bool NumberKind(ValueKind kind) =>
+        kind is ValueKind.Double or ValueKind.Float or ValueKind.Int or ValueKind.Radius or ValueKind.Thickness;
+
+    private static bool TokenName(Formula formula, out string name)
+    {
+        if (formula.Steps.Length == 1
+            && formula.Steps[0].Code == Opcode.Token
+            && formula.Literals[formula.Steps[0].Arg] is Text text
+            && text.Value.Length > 0)
+        {
+            name = text.Value;
+            return true;
+        }
+
+        name = "";
+        return false;
+    }
 
     private string Text(JsonNode? node, string kind)
     {

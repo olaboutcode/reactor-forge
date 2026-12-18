@@ -24,7 +24,8 @@ public readonly union Expr(
     Concat,
     Choose,
     Coalesce,
-    Format);
+    Format,
+    Token);
 
 /// <summary>
 /// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
@@ -145,3 +146,8 @@ public sealed record class Coalesce(Expr Left, Expr Right);
 /// Formats a value as a date, a time, a number, a currency, a percent, or a count.
 /// </summary>
 public sealed record class Format(Expr Value, FormatStyle Style, IReadOnlyList<Expr> Args);
+
+/// <summary>
+/// A token name. The app resolves it when the node renders.
+/// </summary>
+public sealed record class Token(string Name);

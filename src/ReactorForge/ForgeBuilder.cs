@@ -5,6 +5,7 @@ namespace ReactorForge;
 /// The catalog primitives are already registered. The callback adds the app's components.
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
 /// <see cref="ConfigureCache"/> sets the document store and the policy for <c>Load</c>.
+/// <see cref="Tokens"/> replaces the map a <c>token</c> name reads when a node renders.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
 public sealed class ForgeBuilder
@@ -60,6 +61,16 @@ public sealed class ForgeBuilder
     public ForgeBuilder Component(string name, ComponentPropertiesFactory factory)
     {
         Forge.Component(name, factory);
+        return this;
+    }
+
+    /// <summary>
+    /// Replaces the token map. Render resolves a <c>token</c> name to the literal stored here.
+    /// A later call replaces the map, and the next render uses the new literals.
+    /// </summary>
+    public ForgeBuilder Tokens(IReadOnlyDictionary<string, string> tokens)
+    {
+        Internals.Tokens.Replace(tokens);
         return this;
     }
 

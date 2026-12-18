@@ -14,7 +14,11 @@ namespace ReactorForge.Tests;
 
 public sealed class ForgeTests
 {
-    public ForgeTests() => Forge.ClearDocuments();
+    public ForgeTests()
+    {
+        Forge.ClearDocuments();
+        Tokens.Clear();
+    }
 
     [Fact]
     public void Parse_reads_a_document()
@@ -1188,6 +1192,71 @@ public sealed class ForgeTests
         Assert.Equal(Color.FromArgb("#000000"), Assigned(labels[1], VisualElement.BackgroundColorProperty));
         Assert.Equal(14d, Assigned(labels[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
         Assert.Equal(14d, Assigned(labels[1], Microsoft.Maui.Controls.Label.FontSizeProperty));
+    }
+
+    [Fact]
+    public void Render_resolves_a_token_and_a_replaced_map()
+    {
+        Tokens.Clear();
+        try
+        {
+            var document = Forge.Parse(JsonSerializer.Serialize(
+                ForgeDsl.Document().Page(
+                    "home",
+                    ForgeDsl.VStack(
+                        ForgeDsl.Label("title")
+                            .TextColor(ForgeDsl.Token("color.ink"))
+                            .FontSize(ForgeDsl.Token("type.body")),
+                        ForgeDsl.BoxView().CornerRadius(ForgeDsl.Token("radius.card")))),
+                JsonSerializerOptions.Web));
+            var label = Style.For(document.Pages["home"].Children[0]);
+            var box = Style.For(document.Pages["home"].Children[1]);
+            Assert.All(label.Slots, slot => Assert.True(slot.Expression));
+            Assert.All(box.Slots, slot => Assert.True(slot.Expression));
+            Assert.All(label.Formulas, formula => Assert.Contains(formula.Steps, step => step.Code == Opcode.Token));
+            Assert.All(box.Formulas, formula => Assert.Contains(formula.Steps, step => step.Code == Opcode.Token));
+
+            new ForgeBuilder().Tokens(Appearance("#1C1C1E", "17", "12"));
+            var first = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}"))));
+            Assert.Equal(Color.FromArgb("#1C1C1E"), Assigned(first[0], Microsoft.Maui.Controls.Label.TextColorProperty));
+            Assert.Equal(17d, Assigned(first[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
+            Assert.Equal(new CornerRadius(12), Assigned<CornerRadius>(first[1]));
+
+            new ForgeBuilder().Tokens(Appearance("#FFFFFF", "22", "4"));
+            var second = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}"))));
+            Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(second[0], Microsoft.Maui.Controls.Label.TextColorProperty));
+            Assert.Equal(22d, Assigned(second[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
+            Assert.Equal(new CornerRadius(4), Assigned<CornerRadius>(second[1]));
+        }
+        finally
+        {
+            Tokens.Clear();
+        }
+    }
+
+    [Fact]
+    public void Render_rejects_a_missing_token()
+    {
+        Tokens.Clear();
+        try
+        {
+            var document = Forge.Parse(JsonSerializer.Serialize(
+                ForgeDsl.Document().Page(
+                    "home",
+                    ForgeDsl.Label("title").TextColor(ForgeDsl.Token("color.missing"))),
+                JsonSerializerOptions.Web));
+            new ForgeBuilder().Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["color.ink"] = "#1C1C1E",
+            });
+
+            var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("{}")));
+            Assert.Contains("color.missing", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Tokens.Clear();
+        }
     }
 
     [Fact]
@@ -2481,6 +2550,16 @@ public sealed class ForgeTests
 
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
+
+    private static Dictionary<string, string> Appearance(string ink, string body, string radius)
+    {
+        return new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["color.ink"] = ink,
+            ["type.body"] = body,
+            ["radius.card"] = radius,
+        };
+    }
 
     private static object? Assigned(VisualNode node, BindableProperty property)
     {

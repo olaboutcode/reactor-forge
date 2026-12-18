@@ -23,5 +23,6 @@ public static class GetExpressionsEndpoint
         Expressions.If.Map(routes);
         Expressions.Coalesce.Map(routes);
         Expressions.Format.Map(routes);
+        Expressions.Token.Map(routes);
     }
 }

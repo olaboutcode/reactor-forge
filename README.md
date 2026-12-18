@@ -149,9 +149,9 @@ A registered name is left as that primitive. `Component` on the `UseReactorForge
 
 ### Values
 
-A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is an expression: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`. `when` uses the same expressions. A false `when` skips that node and its children.
+A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is an expression: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. `when` uses the same expressions. A false `when` skips that node and its children.
 
-`Parse` lowers the expression to opcodes and folds one with no path to a literal. `Render` switches on those opcodes. There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
+`Parse` lowers the expression to opcodes and folds one with no path to a literal. `token` stays an opcode until `Render`. `Render` switches on those opcodes. There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
 
 A string argument is the path. `Lit` writes text, a number, or a bool. `Path` is the path inside an expression. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
 
@@ -179,6 +179,28 @@ new ForgeView()
 // server
 ForgeDsl.Label(ForgeDsl.Format(ForgeDsl.Path("price"), FormatStyle.Currency, ForgeDsl.Lit("USD")))
 ForgeDsl.Label(ForgeDsl.Format(ForgeDsl.Path("days"), FormatStyle.Count, ForgeDsl.Lit("day"), ForgeDsl.Lit("days")))
+```
+
+`token` names a literal the app resolves when the node renders. The document stores the name. `Parse` keeps the opcode, so one document serves both appearances. `Render` reads the name from the map passed to `Tokens` and converts that literal with the property's converter. A color, a size, or a radius is that literal. A missing name fails `Render`. Replacing the map and rendering again uses the new literal. The names are not read from the data document.
+
+```csharp
+// server
+ForgeDsl.Label("title")
+    .TextColor(ForgeDsl.Token("color.ink"))
+    .FontSize(ForgeDsl.Token("type.body"));
+```
+
+```json
+{ "token": "color.ink" }
+```
+
+```csharp
+// app
+builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["color.ink"] = "#1C1C1E",
+    ["type.body"] = "17",
+}));
 ```
 
 ### Lists
@@ -754,11 +776,11 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 ## Sample
 
-`samples/Api` is an ASP.NET Core host. It returns a document. `samples/Sample` is a MauiReactor app. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. It does not set colors or sizes on the controls a document renders.
+`samples/Api` is an ASP.NET Core host. It returns a document. `samples/Sample` is a MauiReactor app. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. The token screen resolves a color, a size, and a radius from the app map.
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `format`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
 `badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 

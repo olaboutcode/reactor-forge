@@ -147,6 +147,15 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
+    /// Names a token. The app resolves <paramref name="name"/> when the node renders.
+    /// </summary>
+    public static Expr Token(string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        return new Token(name);
+    }
+
+    /// <summary>
     /// Opens <paramref name="page"/> in the current document. <paramref name="presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/>.
     /// </summary>
     public static Command Navigate(string page, Presentation? presentation = null)

@@ -103,6 +103,9 @@ internal static class ExprJson
             case Format format:
                 WriteFormat(writer, format);
                 break;
+            case Token token:
+                WriteToken(writer, token);
+                break;
             case null:
                 throw new JsonException("An expression has no value.");
         }
@@ -145,6 +148,7 @@ internal static class ExprJson
             _ when opcode == Opcode.If => ReadChoose(element),
             _ when opcode == Opcode.Coalesce => ReadBinary(element, static (left, right) => new Coalesce(left, right)),
             _ when opcode == Opcode.Format => ReadFormat(element),
+            _ when opcode == Opcode.Token => new Token(RequiredString(element)),
             _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
         };
     }
@@ -269,6 +273,13 @@ internal static class ExprJson
     {
         writer.WriteStartObject();
         writer.WriteString(Opcode.Path.Name, path.Key);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteToken(Utf8JsonWriter writer, Token token)
+    {
+        writer.WriteStartObject();
+        writer.WriteString(Opcode.Token.Name, token.Name);
         writer.WriteEndObject();
     }
 

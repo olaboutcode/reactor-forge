@@ -4,6 +4,7 @@ using ReactorForge;
 using ReactorForge.Motion;
 using Sample.Components;
 using Sample.Components.CustomComponents;
+using Sample.Components.Expressions;
 
 namespace Sample;
 
@@ -25,6 +26,7 @@ public static class MauiProgram
                 .Store(services => services.GetRequiredService<SqliteForgeCacheStore>()));
             Badge.Register(forge);
             Indicator.Register(forge);
+            TokenMap.Use(forge);
         });
 #if DEBUG
         builder.UseMauiReactorHotReload();

@@ -80,6 +80,7 @@ internal sealed record class Formula(
             Choose choice => Choose(choice.Condition, choice.WhenTrue, choice.WhenFalse),
             Coalesce coalesce => Coalesce(coalesce.Left, coalesce.Right),
             Format format => CompileFormat(format),
+            Token token => CompileToken(token),
             null => throw new FormatException("An expression has no value."),
         };
     }
@@ -222,6 +223,19 @@ internal sealed record class Formula(
         return Compiled.FromProgram(code);
     }
 
+    // A token has no path, and it is not folded. Render reads the app map, so a later map changes the literal.
+    private static Compiled CompileToken(Token token)
+    {
+        if (string.IsNullOrEmpty(token.Name))
+        {
+            throw new FormatException("token needs a name.");
+        }
+
+        var code = new Builder();
+        code.Token(token.Name);
+        return Compiled.FromProgram(code);
+    }
+
     private static Compiled Coalesce(Expr left, Expr right)
     {
         var leftCompiled = Compile(left);
@@ -331,6 +345,12 @@ internal sealed record class Formula(
             steps.Add(new Instruction(Opcode.Lit, literals.Count - 1));
         }
 
+        public void Token(string name)
+        {
+            literals.Add(new Literal(new Text(name)));
+            steps.Add(new Instruction(Opcode.Token, literals.Count - 1));
+        }
+
         public void Op(Opcode code, int arg) => steps.Add(new Instruction(code, arg));
 
         public void Add(Compiled compiled)
@@ -359,7 +379,7 @@ internal sealed record class Formula(
             paths.AddRange(child.paths);
             foreach (var step in child.steps)
             {
-                var arg = step.Code == Opcode.Lit
+                var arg = step.Code == Opcode.Lit || step.Code == Opcode.Token
                     ? step.Arg + literalBase
                     : step.Code == Opcode.Path
                         ? step.Arg + pathBase

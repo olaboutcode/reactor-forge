@@ -59,6 +59,11 @@ internal static class Evaluation
             return FromLiteral(formula.Literals[step.Arg]);
         }
 
+        if (code == Opcode.Token)
+        {
+            return TokenValue(formula.Literals[step.Arg]);
+        }
+
         if (code == Opcode.Not)
         {
             return Not(Pop(stack, ref top));
@@ -95,6 +100,11 @@ internal static class Evaluation
 
         var right = Pop(stack, ref top);
         var left = Pop(stack, ref top);
+        return Binary(code, left, right);
+    }
+
+    private static JsonValue? Binary(Opcode code, JsonNode? left, JsonNode? right)
+    {
         return code == Opcode.Eq ? Compare(left, right, negate: false)
             : code == Opcode.Ne ? Compare(left, right, negate: true)
             : code == Opcode.Lt ? Order(left, right, less: true)
@@ -126,6 +136,13 @@ internal static class Evaluation
         }
 
         return node;
+    }
+
+    private static JsonValue TokenValue(Literal literal)
+    {
+        return literal is Text { Value: { Length: > 0 } name }
+            ? JsonValue.Create(Tokens.Resolve(name)) ?? throw new FormatException("token needs a name.")
+            : throw new FormatException("token needs a name.");
     }
 
     private static JsonValue FromLiteral(Literal literal)
