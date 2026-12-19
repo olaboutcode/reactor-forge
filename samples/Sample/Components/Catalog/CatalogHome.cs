@@ -33,6 +33,7 @@ internal sealed class CatalogHome : Component
         [
             GroupList.Section("Lists"),
             GroupList.Row("Collection view", () => PageNavigation.Push<CollectionViewExample>(), ink),
+            GroupList.Row("Key", () => PageNavigation.Push<KeyExample>(), ink),
             GroupList.Row("Carousel view", () => PageNavigation.Push<CarouselViewExample>(), ink),
         ];
 

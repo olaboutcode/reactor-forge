@@ -129,6 +129,7 @@ public static class Forge
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
+            KeyFormula = node.Key is { } key ? Formula.Lower(key) : null,
             Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
                 ? Style.Pack(node.Name, properties)
                 : null,
@@ -520,6 +521,7 @@ public static class Forge
         var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
         var value = IsField(node) && node.Id is { } id ? EntryField.Shown(state, id, evaluated) : evaluated;
         var visual = factory(value, Children(node, screen, scope, templates, expanding, state, inputs, link, Below(own, pending), row));
+        visual = RowCache.Apply(node, visual, state);
         visual = PickerChoices(node, visual, value, scope, state);
         if (node.Packed is Style packed && !packed.IsEmpty)
         {
@@ -715,12 +717,12 @@ public static class Forge
         return node.Children.Count == 0
             ? []
             : node.Items is { } items
-                ? Rows(node.Children, items, screen, scope, templates, expanding, state, inputs, link, pending)
+                ? Rows(node, items, screen, scope, templates, expanding, state, inputs, link, pending)
                 : Once(node, screen, scope, templates, expanding, state, inputs, link, pending, row);
     }
 
     private static List<VisualNode> Rows(
-        IReadOnlyList<ComponentNode> prototypes,
+        ComponentNode node,
         ReactorForge.DSL.Path items,
         ComponentNode screen,
         JsonNode scope,
@@ -731,11 +733,24 @@ public static class Forge
         Navigation.Link link,
         object? pending)
     {
-        if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
-        {
-            throw new FormatException($"'{items.Key}' is not an array.");
-        }
+        return Evaluation.Read(scope, items.Segments, state) is not JsonArray array
+            ? throw new FormatException($"'{items.Key}' is not an array.")
+            : node.KeyFormula is { } key && RowCache.Applies(node)
+                ? Keyed(node, key, items, array, screen, templates, expanding, state, inputs, link, pending)
+                : Indexed(node.Children, array, screen, templates, expanding, state, inputs, link, pending);
+    }
 
+    private static List<VisualNode> Indexed(
+        IReadOnlyList<ComponentNode> prototypes,
+        JsonArray array,
+        ComponentNode screen,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending)
+    {
         var rendered = new List<VisualNode>(array.Count);
         var row = 0;
         foreach (var element in array)
@@ -749,6 +764,61 @@ public static class Forge
         }
 
         return rendered;
+    }
+
+    private static List<VisualNode> Keyed(
+        ComponentNode node,
+        Formula key,
+        ReactorForge.DSL.Path items,
+        JsonArray array,
+        ComponentNode screen,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending)
+    {
+        var rendered = new List<VisualNode>(array.Count);
+        var built = new List<RowCache.Slot>(array.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var list = RowCache.Scope(node, items);
+        var row = 0;
+        foreach (var element in array)
+        {
+            if (element is not JsonNode item)
+            {
+                continue;
+            }
+
+            var identity = KeyOf(key, item, state);
+            if (!seen.Add(identity))
+            {
+                throw new FormatException($"Duplicate key '{identity}'.");
+            }
+
+            if (Match(node.Children, item, state) is { } prototype
+                && Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, row) is { } child)
+            {
+                var slot = RowCache.Take(state, list, identity);
+                var shown = child.WithKey(identity);
+                slot.Show(shown);
+                built.Add(slot);
+                rendered.Add(shown);
+                row++;
+            }
+        }
+
+        RowCache.Keep(state, list, built);
+        return rendered;
+    }
+
+    private static string KeyOf(Formula formula, JsonNode row, ScreenState state)
+    {
+        var value = Evaluation.Run(formula, row, state);
+        return value is JsonValue literal && literal.TryGetValue(out string? text) && text is not null
+            ? text
+            : throw new FormatException("A collection key must be a string.");
     }
 
     private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)

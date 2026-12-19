@@ -46,6 +46,18 @@ internal static class ExampleViews
             .Spacing(8)
             .HFill();
 
+    internal static ComponentNode Code(string dsl, string app, string data)
+        => ForgeDsl
+            .VStack(
+                Caption("DSL"),
+                Block(dsl),
+                Caption("Data"),
+                Block(data),
+                Caption("App"),
+                Block(app))
+            .Spacing(8)
+            .HFill();
+
     private static ComponentNode Caption(string text)
         => ForgeDsl
             .Label(ForgeDsl.Lit(text))

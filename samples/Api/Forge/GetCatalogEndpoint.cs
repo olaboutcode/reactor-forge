@@ -20,6 +20,7 @@ public static class GetCatalogEndpoint
         Catalog.FlexLayout.Map(routes);
         Catalog.RefreshView.Map(routes);
         Catalog.CollectionView.Map(routes);
+        Catalog.Key.Map(routes);
         Catalog.CarouselView.Map(routes);
         Catalog.Label.Map(routes);
         Catalog.Button.Map(routes);

@@ -1754,6 +1754,83 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_reuses_a_collection_row_with_the_same_key()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: true);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("ada", "Ada", "grace", "Grace"), state));
+        var source = ((MauiReactor.IItemsView)first).ItemsSource;
+        var kept = Slots(first).Single(slot => string.Equals(slot.Key, "ada", StringComparison.Ordinal));
+        Assert.Equal("Ada", Assigned(kept.Visual, Microsoft.Maui.Controls.Label.TextProperty));
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("noor", "Noor", "ada", "Ada later"), state));
+        var again = Slots(second).Single(slot => string.Equals(slot.Key, "ada", StringComparison.Ordinal));
+
+        Assert.Same(source, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.Same(kept, again);
+        var template = ((MauiReactor.IItemsView)second).ItemTemplate;
+        Assert.NotNull(template);
+        Assert.Equal("Ada later", Assigned(template(kept), Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_reuses_a_carousel_row_with_the_same_key()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("carouselView", key: true);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CarouselView>(Forge.Render(document, "home", Rows("ada", "Ada", "grace", "Grace"), state));
+        var kept = Slots(first).Single(slot => string.Equals(slot.Key, "ada", StringComparison.Ordinal));
+
+        var second = Assert.IsType<MauiReactor.CarouselView>(Forge.Render(document, "home", Rows("ada", "Ada later"), state));
+
+        Assert.Same(kept, Slots(second).Single(slot => string.Equals(slot.Key, "ada", StringComparison.Ordinal)));
+        Assert.Equal("Ada later", Assigned(kept.Visual, Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_rejects_a_duplicate_collection_key()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: true);
+        var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Rows("ada", "One", "ada", "Two")));
+
+        Assert.Equal("Duplicate key 'ada'.", error.Message);
+    }
+
+    [Fact]
+    public void Render_rejects_a_collection_key_that_is_not_a_string()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: true);
+        var number = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "id": 1, "title": "Ada" } ] }""")));
+        var missing = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "title": "Ada" } ] }""")));
+
+        Assert.Equal("A collection key must be a string.", number.Message);
+        Assert.Equal("A collection key must be a string.", missing.Message);
+    }
+
+    [Fact]
+    public void Render_rebuilds_a_collection_row_when_it_has_no_key()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: false);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("ada", "Ada"), state));
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("ada", "Ada later"), state));
+
+        Assert.NotSame(Repeated(first)[0], Repeated(second)[0]);
+        Assert.Equal("Ada later", Assigned(Repeated(second)[0], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
     public void Render_does_not_let_a_template_replace_collection_view()
     {
         Forge.ClearComponents();
@@ -2646,6 +2723,42 @@ public sealed class ForgeTests
 
     private static GoBack BackOf(ForgeNavigation tap) =>
         tap is GoBack returned ? returned : throw new InvalidOperationException("Expected a return.");
+
+    private static ForgeDocument ListDocument(string name, bool key)
+    {
+        var identity = key ? "\"key\": { \"path\": \"id\" }," : "";
+        return Forge.Parse($$"""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "{{name}}",
+                  "id": "rows",
+                  "items": "rows",
+                  {{identity}}
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+    }
+
+    private static JsonNode Rows(string id, string title) => Rows(id, title, null, null);
+
+    private static JsonNode Rows(string id, string title, string? other, string? otherTitle)
+    {
+        var second = other is null
+            ? ""
+            : $", {{ \"id\": \"{other}\", \"title\": \"{otherTitle}\" }}";
+        return Data($$"""{ "rows": [ { "id": "{{id}}", "title": "{{title}}" }{{second}} ] }""");
+    }
+
+    private static RowCache.Slot[] Slots(VisualNode list)
+    {
+        var items = ((MauiReactor.IItemsView)list).ItemsSource;
+        Assert.NotNull(items);
+        return [.. items.Cast<RowCache.Slot>()];
+    }
 
     private static VisualNode[] Repeated(MauiReactor.CollectionView list)
     {

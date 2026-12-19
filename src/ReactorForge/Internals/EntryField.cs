@@ -225,6 +225,7 @@ internal static class EntryField
     private static bool Mentions(ComponentNode node, string key) =>
         Reads(node.ValueFormula, key)
         || Reads(node.WhenFormula, key)
+        || Reads(node.KeyFormula, key)
         || Reads(node.PropertyFormulas, key)
         || Reads(node.Properties, key)
         || Reads(node.Packed as Style, key)
@@ -263,6 +264,7 @@ internal static class EntryField
     {
         if (Reads(node.ValueFormula, key)
             || Reads(node.WhenFormula, key)
+            || Reads(node.KeyFormula, key)
             || Reads(node.PropertyFormulas, key)
             || Reads(node.Properties, key)
             || Reads(node.Packed as Style, key)

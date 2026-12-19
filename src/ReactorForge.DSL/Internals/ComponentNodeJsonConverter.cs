@@ -31,6 +31,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteString(writer, "id", value.Id);
         WriteValue(writer, value.Value);
         WriteString(writer, "items", value.Items?.Key);
+        WriteKey(writer, value.Key);
         WriteWhen(writer, value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
@@ -91,6 +92,17 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         writer.WritePropertyName("value");
         ExprJson.WriteValue(writer, value.Value);
+    }
+
+    private static void WriteKey(Utf8JsonWriter writer, Expr? key)
+    {
+        if (key is null)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("key");
+        ExprJson.Write(writer, key.Value);
     }
 
     private static void WriteWhen(Utf8JsonWriter writer, Expr? value)
@@ -776,6 +788,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public Path? Items { get; set; }
 
+        public Expr? Key { get; set; }
+
         public Expr? When { get; set; }
 
         public IReadOnlyList<ComponentNode> Children { get; set; } = [];
@@ -805,6 +819,9 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "items":
                     Items = DocumentPath.Read("items", () => new Path(RequiredString(property.Value)));
                     break;
+                case "key":
+                    Key = DocumentPath.Read("key", () => ExprJson.Read(property.Value));
+                    break;
                 case "when":
                     When = DocumentPath.Read("when", () => ExprJson.Read(property.Value));
                     break;
@@ -832,6 +849,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 Id = Id,
                 Value = Value,
                 Items = Items,
+                Key = Key,
                 When = When,
                 Children = Children,
                 Actions = Actions,

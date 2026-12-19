@@ -76,7 +76,7 @@ new ForgeView()
 
 ## Document
 
-A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
 
 `Document` starts a document. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name. The writer sets `version` to the ordinal SHA-256 hex of the components and pages, and that field is left out of the hash. The same structure keeps the same hex. A changed node produces a new one, and `CacheFirst` replaces the open page when it does. A payload keeps the `version` string it carries.
 
@@ -230,6 +230,16 @@ new ForgeView()
         ] }
         """)!)
     .Page("show");
+```
+
+`key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
+
+```csharp
+ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id")
+```
+
+```json
+{ "name": "collectionView", "items": "prayers", "key": { "path": "id" }, "children": [ { "name": "prayer-card" } ] }
 ```
 
 Inside a row, `title` is that row's title. On the page, the same path reads the page data.
@@ -796,7 +806,7 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The key screen also shows the open and later data documents. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, and `safe-area`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
 `badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 

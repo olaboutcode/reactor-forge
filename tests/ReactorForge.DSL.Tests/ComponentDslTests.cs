@@ -24,6 +24,7 @@ public sealed class ComponentDslTests
         Assert.Null(restored.Id);
         Assert.Null(restored.Value);
         Assert.Null(restored.Items);
+        Assert.Null(restored.Key);
         Assert.Null(restored.When);
         Assert.Null(restored.Properties);
         Assert.Null(restored.State);
@@ -70,6 +71,26 @@ public sealed class ComponentDslTests
         Assert.Equal("label", label.Name);
         Assert.True(label.Value is Literal literal && literal is Text { Value: "Caption" });
         Assert.Equal("boxView", stack.Children[1].Name);
+    }
+
+    [Fact]
+    public void Key_round_trips_and_is_omitted_when_absent()
+    {
+        var list = ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id");
+        var json = JsonSerializer.Serialize(list, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"key\":{\"path\":\"id\"}", json, StringComparison.Ordinal);
+        Assert.True(restored?.Key is Path { Key: "id" });
+
+        var plain = JsonSerializer.Serialize(
+            ForgeDsl.CollectionView("prayers", ForgeDsl.Label("title")),
+            JsonSerializerOptions.Web);
+        Assert.DoesNotContain("\"key\"", plain, StringComparison.Ordinal);
+        var omitted = JsonSerializer.Deserialize<ComponentNode>(
+            """{"name":"collectionView","items":"prayers"}""",
+            JsonSerializerOptions.Web);
+        Assert.Null(omitted?.Key);
     }
 
     [Fact]
@@ -159,6 +180,7 @@ public sealed class ComponentDslTests
         Assert.Null(restored.Id);
         Assert.Null(restored.Value);
         Assert.Null(restored.Items);
+        Assert.Null(restored.Key);
         Assert.Null(restored.When);
         Assert.Null(restored.Properties);
         Assert.Null(restored.State);

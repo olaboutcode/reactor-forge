@@ -11,6 +11,12 @@ internal static class ExamplePage
     internal static IResult Serve(string title, string note, string dsl, string app, ComponentNode body) =>
         Show(title, Content(note, dsl, app, body));
 
+    /// <summary>
+    /// Writes one example that also shows its data documents.
+    /// </summary>
+    internal static IResult Serve(string title, string note, string dsl, string app, string data, ComponentNode body) =>
+        Show(title, ExampleViews.Stack(ExampleViews.Note(note), ExampleViews.Code(dsl, app, data), body));
+
     internal static IResult Stack(string title, string note, string dsl, string app, ComponentNode body) =>
         Show(title, Content(note, dsl, app, body));
 

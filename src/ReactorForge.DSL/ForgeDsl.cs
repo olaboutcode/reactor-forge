@@ -224,6 +224,16 @@ public static partial class ForgeDsl
         return component with { Items = new Path(path) };
     }
 
+    /// <summary>
+    /// Names the path evaluated once per row. The string is that row's identity.
+    /// </summary>
+    public static ComponentNode Key(this ComponentNode component, string path)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return component with { Key = new Path(path) };
+    }
+
     public static ComponentNode Value(this ComponentNode component, string path)
     {
         ArgumentNullException.ThrowIfNull(component);

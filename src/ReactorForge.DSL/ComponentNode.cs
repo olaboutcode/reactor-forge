@@ -29,6 +29,11 @@ public sealed record class ComponentNode
     public Path? Items { get; init; }
 
     /// <summary>
+    /// A path evaluated once per row. The string is that row's identity.
+    /// </summary>
+    public Expr? Key { get; init; }
+
+    /// <summary>
     /// An expression. Stored and not evaluated.
     /// </summary>
     public Expr? When { get; init; }
@@ -42,6 +47,11 @@ public sealed record class ComponentNode
     /// <see cref="When"/> lowered to postfix opcodes. It is not run.
     /// </summary>
     internal Formula? WhenFormula { get; init; }
+
+    /// <summary>
+    /// <see cref="Key"/> lowered to postfix opcodes. Absent when there is no key.
+    /// </summary>
+    internal Formula? KeyFormula { get; init; }
 
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
 
