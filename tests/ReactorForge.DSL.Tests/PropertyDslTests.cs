@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ReactorForge.DSL.Semantics;
 
 namespace ReactorForge.DSL.Tests;
 
@@ -213,6 +214,35 @@ public sealed class PropertyDslTests
             : throw new InvalidOperationException("indicatorTemplate is not a component.");
         Assert.Equal("label", empty.Name);
         Assert.Equal("boxView", template.Name);
+    }
+
+    [Fact]
+    public void Description_and_heading_round_trip()
+    {
+        var label = ForgeDsl.Label(ForgeDsl.Lit("Prayers"))
+            .Heading(HeadingLevel.Level1)
+            .SemanticDescription(ForgeDsl.Lit("Closes this page"));
+
+        var json = JsonSerializer.Serialize(label, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.NotNull(restored);
+        Assert.Contains("\"headingLevel\":\"level1\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"semanticDescription\":\"Closes this page\"", json, StringComparison.Ordinal);
+        Assert.True(restored.Properties?["headingLevel"] is Literal heading && heading is Text { Value: "level1" });
+        Assert.True(restored.Properties?["semanticDescription"] is Literal description && description is Text { Value: "Closes this page" });
+    }
+
+    [Fact]
+    public void Check_rejects_an_unknown_heading_level()
+    {
+        var document = JsonSerializer.Deserialize<ForgeDocument>(
+            """{"version":"1","pages":{"home":{"name":"label","properties":{"headingLevel":"title"}}}}""",
+            JsonSerializerOptions.Web);
+
+        var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document!));
+
+        Assert.Equal("pages.home.properties.headingLevel: 'title' is not a heading level.", error.Message);
     }
 
     private static double Number(Fields fields, string name)

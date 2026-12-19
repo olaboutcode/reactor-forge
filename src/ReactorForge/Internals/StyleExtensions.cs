@@ -19,7 +19,12 @@ internal static class StyleExtensions
         ArgumentNullException.ThrowIfNull(style);
         if (!style.IsEmpty)
         {
-            PropertyTables.Apply(visual, style, scope, state);
+            if (style.Slots.Length > 0)
+            {
+                PropertyTables.Apply(visual, style, scope, state);
+            }
+
+            style.Describe(visual, scope, state);
         }
 
         return visual;

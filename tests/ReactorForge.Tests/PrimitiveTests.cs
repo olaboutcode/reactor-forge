@@ -760,6 +760,49 @@ public sealed class PrimitiveTests
         Assert.Equal("replaced", Assigned(child, Microsoft.Maui.Controls.Label.TextProperty));
     }
 
+    [Fact]
+    public void Render_sets_a_description_and_a_heading_level()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "semantics",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "value": { "lit": "Prayers" },
+                  "properties": {
+                    "headingLevel": "level1",
+                    "semanticDescription": { "path": "hint" }
+                  }
+                }
+              }
+            }
+            """);
+
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Data("""{ "hint": "Closes this page" }""")));
+        Assert.Equal("Closes this page", Assigned(label, SemanticProperties.DescriptionProperty));
+        Assert.Equal(Microsoft.Maui.SemanticHeadingLevel.Level1, Assigned(label, SemanticProperties.HeadingLevelProperty));
+
+        var literal = Forge.Parse("""
+            {
+              "version": "semantics-literal",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "properties": {
+                    "headingLevel": "none",
+                    "semanticDescription": "Closes this page"
+                  }
+                }
+              }
+            }
+            """);
+        var plain = Assert.IsType<MauiReactor.Label>(Forge.Render(literal, "home", Data("{}")));
+        Assert.Equal("Closes this page", Assigned(plain, SemanticProperties.DescriptionProperty));
+        Assert.Equal(Microsoft.Maui.SemanticHeadingLevel.None, Assigned(plain, SemanticProperties.HeadingLevelProperty));
+    }
+
     private static string Document(string name) => $$"""
         {
           "version": "primitive-{{name}}",

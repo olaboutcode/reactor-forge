@@ -21,5 +21,6 @@ public static class GetPropertiesEndpoint
         Properties.ContentLayout.Map(routes);
         Properties.ItemsLayout.Map(routes);
         Properties.SafeArea.Map(routes);
+        Properties.Heading.Map(routes);
     }
 }

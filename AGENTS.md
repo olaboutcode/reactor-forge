@@ -19,7 +19,7 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 - `tests/ReactorForge.Motion.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `Directory.Packages.props` holds package versions. `global.json` pins the SDK to `11.0.100` with `rollForward` `latestFeature`.
 
-C# namespaces are `ReactorForge` and `ReactorForge.DSL`. The package ids stay dotted. Each library has its own test project. Sample apps do not get one.
+C# namespaces are `ReactorForge` and `ReactorForge.DSL`. `ReactorForge.DSL.Semantics` holds the screen-reader description and heading. MAUI defines those attached properties, and MauiReactor does not wrap them. The package ids stay dotted. Each library has its own test project. Sample apps do not get one.
 
 ## What the code does today
 
@@ -35,7 +35,7 @@ A type that is not the public API is `internal`. Its file is in `Internals`, and
 
 Keep these while implementing `docs/PLAN.md`.
 
-The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. `Parse` lowers it to opcodes and folds one with no path. `token` stays an opcode until `Render`. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. A collection can name a key path. Render evaluates it once per row and reuses the row with that string. A missing key keeps the index. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
+The structure document carries no domain text. Data is a second JSON document. A string `value` is a key path. An object is an expression from the fixed opcode list: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. `Parse` lowers it to opcodes and folds one with no path. `token` stays an opcode until `Render`. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `when` skips a node when it is false. A collection's children are prototypes, and the first match builds the row. A collection can name a key path. Render evaluates it once per row and reuses the row with that string. A missing key keeps the index. `semanticDescription` and `headingLevel` travel under properties. Their builder is `ReactorForge.DSL.Semantics`, not `ForgeDsl`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse. Reflection and `Expression.Compile()` break an iOS AOT publish. There is no loop and no user-defined function.
 
 One node shape. Fields the node does not use are omitted. There is no public node kind and no `kind` field. Layout and lists are fields on that node. Motion is not a field on it.
 

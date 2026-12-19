@@ -48,7 +48,8 @@ internal sealed class Style
         [],
         [],
         [],
-        []);
+        [],
+        Reading.None);
 
     private Style(
         ushort primitiveId,
@@ -81,7 +82,8 @@ internal sealed class Style
         ItemsLayoutRecord[] itemLayouts,
         SourceRecord[] sources,
         object[] items,
-        Formula[] formulas)
+        Formula[] formulas,
+        Reading reading)
     {
         PrimitiveId = primitiveId;
         Primitive = primitive;
@@ -114,12 +116,13 @@ internal sealed class Style
         Sources = sources;
         Items = items;
         Formulas = formulas;
+        Spoken = reading;
     }
 
     /// <summary>
     /// True when the document set no properties on this node.
     /// </summary>
-    public bool IsEmpty => Slots.Length == 0;
+    public bool IsEmpty => Slots.Length == 0 && Spoken.IsEmpty;
 
     internal ushort PrimitiveId { get; }
 
@@ -183,6 +186,8 @@ internal sealed class Style
 
     internal Formula[] Formulas { get; }
 
+    private Reading Spoken { get; }
+
     /// <summary>
     /// The packed records for <paramref name="node"/>, or <see cref="Empty"/> when it sets none.
     /// </summary>
@@ -198,6 +203,18 @@ internal sealed class Style
         var slots = new List<Slot>(properties.Count);
         foreach (var property in properties)
         {
+            if (property.Key is "semanticDescription")
+            {
+                PackDescription(primitive, property.Value, builder);
+                continue;
+            }
+
+            if (property.Key is "headingLevel")
+            {
+                PackHeading(primitive, property.Value, builder);
+                continue;
+            }
+
             if (!PropertyTables.TryGet(primitive, property.Key, out var described))
             {
                 throw new FormatException($"Unknown property '{property.Key}' on '{primitive}'.");
@@ -285,6 +302,19 @@ internal sealed class Style
         return new Rect(record.X, record.Y, record.Width, record.Height);
     }
 
+    internal void Describe(MauiReactor.VisualNode visual, JsonNode? scope, ScreenState? state)
+    {
+        if (Spoken.Description is not null || Spoken.DescriptionFormula >= 0)
+        {
+            MauiReactor.VisualNodeExtensions.Set(visual, SemanticProperties.DescriptionProperty, DescriptionText(scope, state));
+        }
+
+        if (Spoken.Heading >= 0)
+        {
+            MauiReactor.VisualNodeExtensions.Set(visual, SemanticProperties.HeadingLevelProperty, (Microsoft.Maui.SemanticHeadingLevel)Spoken.Heading);
+        }
+    }
+
     internal MauiReactor.IShadow ReadShadow(Slot slot, JsonNode? scope, ScreenState? state)
     {
         var record = slot.Expression ? ShadowFrom(Run(slot, scope, state)) : Shadows[slot.Index];
@@ -334,6 +364,54 @@ internal sealed class Style
         return Color.TryParse(text, out var color)
             ? color
             : throw new FormatException($"'{text}' is not a color.");
+    }
+
+    private string DescriptionText(JsonNode? scope, ScreenState? state)
+    {
+        if (Spoken.DescriptionFormula < 0)
+        {
+            return Spoken.Description ?? throw new FormatException($"'{Primitive}' needs a string.");
+        }
+
+        var slot = new Slot(0, ValueKind.Text, 0, Spoken.DescriptionFormula, true);
+        return Text(Run(slot, scope, state), "string");
+    }
+
+    private static void PackDescription(string primitive, PropertyValue value, Builder builder)
+    {
+        if (value is Literal literal && literal is Text text)
+        {
+            builder.Description = text.Value;
+            return;
+        }
+
+        if (value is not Expr expr)
+        {
+            throw new FormatException($"Property 'semanticDescription' on '{primitive}' needs a string.");
+        }
+
+        var formula = Formula.Lower(expr);
+        if (Folded(formula) && formula.Literals[formula.Steps[0].Arg] is Text folded)
+        {
+            builder.Description = folded.Value;
+            return;
+        }
+
+        builder.DescriptionFormula = Add(builder.Formulas, formula);
+    }
+
+    private static void PackHeading(string primitive, PropertyValue value, Builder builder)
+    {
+        if (value is Literal literal && literal is Text text && HeadingNames.TryParse(text.Value, out var level))
+        {
+            builder.Heading = level;
+            return;
+        }
+
+        var shown = value is Literal word && word is Text name ? name.Value : null;
+        throw new FormatException(shown is null
+            ? $"Property 'headingLevel' on '{primitive}' needs a heading level."
+            : $"'{shown}' is not a heading level.");
     }
 
     private static void PackValue(
@@ -1277,6 +1355,12 @@ internal sealed class Style
 
         public List<Formula> Formulas { get; } = [];
 
+        public string? Description { get; set; }
+
+        public int DescriptionFormula { get; set; } = -1;
+
+        public int Heading { get; set; } = -1;
+
         public Style Build(ushort primitiveId, string primitive, Slot[] slots) => new(
             primitiveId,
             primitive,
@@ -1308,6 +1392,14 @@ internal sealed class Style
             [.. ItemLayouts],
             [.. Sources],
             [.. Items],
-            [.. Formulas]);
+            [.. Formulas],
+            new Reading(Description, DescriptionFormula, Heading));
+    }
+
+    private readonly record struct Reading(string? Description, int DescriptionFormula, int Heading)
+    {
+        public static Reading None { get; } = new(null, -1, -1);
+
+        public bool IsEmpty => Description is null && DescriptionFormula < 0 && Heading < 0;
     }
 }

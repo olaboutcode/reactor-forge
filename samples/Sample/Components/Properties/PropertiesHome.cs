@@ -26,6 +26,8 @@ internal sealed class PropertiesHome : Component
                 GroupList.Row("Stroke", () => PageNavigation.Push<StrokeExample>(), ink),
                 GroupList.Row("Clip", () => PageNavigation.Push<ClipExample>(), ink),
                 GroupList.Row("Content layout", () => PageNavigation.Push<ContentLayoutExample>(), ink),
-                GroupList.Row("Safe area", () => PageNavigation.Push<SafeAreaExample>(), ink)));
+                GroupList.Row("Safe area", () => PageNavigation.Push<SafeAreaExample>(), ink),
+                GroupList.Section("Reading"),
+                GroupList.Row("Heading", () => PageNavigation.Push<HeadingExample>(), ink)));
     }
 }

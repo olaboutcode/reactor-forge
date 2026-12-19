@@ -994,6 +994,37 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_passes_a_description_and_a_heading_to_a_custom_component()
+    {
+        Forge.ClearComponents();
+        IReadOnlyDictionary<string, JsonNode?>? seen = null;
+        Forge.Component("badge", (_, _, properties) =>
+        {
+            seen = properties;
+            return new MauiReactor.Label();
+        });
+        var document = Forge.Parse("""
+            {
+              "version": "badge-semantics",
+              "pages": {
+                "home": {
+                  "name": "badge",
+                  "properties": {
+                    "semanticDescription": { "path": "hint" },
+                    "headingLevel": "level1"
+                  }
+                }
+              }
+            }
+            """);
+
+        Forge.Render(document, "home", Data("""{ "hint": "Closes this page" }"""));
+
+        Assert.Equal("Closes this page", seen?["semanticDescription"]?.GetValue<string>());
+        Assert.Equal("level1", seen?["headingLevel"]?.GetValue<string>());
+    }
+
+    [Fact]
     public void Render_passes_an_object_property_to_a_custom_component()
     {
         Forge.ClearComponents();

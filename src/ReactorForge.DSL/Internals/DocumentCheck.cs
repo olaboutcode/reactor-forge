@@ -89,6 +89,11 @@ internal static class DocumentCheck
 
     private static bool Accepts(string primitive, string key, PropertyValue value, out string reason)
     {
+        if (key is "semanticDescription" or "headingLevel")
+        {
+            return AcceptSemantic(primitive, key, value, out reason);
+        }
+
         if (!PropertyCatalog.TryGet(primitive, key, out var shape))
         {
             reason = $"Unknown property '{key}' on '{primitive}'.";
@@ -102,6 +107,32 @@ internal static class DocumentCheck
         }
 
         reason = $"Property '{key}' on '{primitive}' does not take {Noun(value)}.";
+        return false;
+    }
+
+    private static bool AcceptSemantic(string primitive, string key, PropertyValue value, out string reason)
+    {
+        if (key is "semanticDescription")
+        {
+            if (value is Literal literal && literal is Text || value is Expr)
+            {
+                reason = "";
+                return true;
+            }
+
+            reason = $"Property 'semanticDescription' on '{primitive}' does not take {Noun(value)}.";
+            return false;
+        }
+
+        if (value is Literal heading && heading is Text text && HeadingNames.TryParse(text.Value, out _))
+        {
+            reason = "";
+            return true;
+        }
+
+        reason = value is Literal shown && shown is Text word
+            ? $"'{word.Value}' is not a heading level."
+            : $"Property 'headingLevel' on '{primitive}' does not take {Noun(value)}.";
         return false;
     }
 
