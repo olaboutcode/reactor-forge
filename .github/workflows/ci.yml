@@ -65,8 +65,31 @@ jobs:
           dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release --no-build --verbosity normal
           dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release --no-build --verbosity normal
 
-      - name: Build API
-        run: dotnet build samples/Api/Api.csproj -c Release
+      - name: Build server
+        run: dotnet build samples/Server/Server.csproj -c Release
+
+      - name: Template
+        run: |
+          feed="${{ runner.temp }}/reactor-forge-feed"
+          out="${{ runner.temp }}/reactor-forge-smoke"
+          dotnet pack src/ReactorForge.Document/ReactorForge.Document.csproj -c Release -o "$feed"
+          dotnet pack src/ReactorForge.DSL/ReactorForge.DSL.csproj -c Release -o "$feed"
+          dotnet pack src/ReactorForge/ReactorForge.csproj -c Release -p:TargetFrameworks=net11.0 -o "$feed"
+          dotnet new install templates --force
+          dotnet new reactor-forge -o "$out" --force
+          cat > "$out/nuget.config" << EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+              <add key="reactor-forge" value="$feed" />
+            </packageSources>
+          </configuration>
+          EOF
+          dotnet build "$out/ForgeServer/ForgeServer.csproj" -c Release
+          dotnet build "$out/ForgeClient/ForgeClient.csproj" -c Release -f net11.0
+          dotnet new uninstall templates
 
   android:
     name: Build Android

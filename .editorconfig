@@ -47,5 +47,5 @@ generated_code = true
 dotnet_diagnostic.CA1707.severity = none
 
 # UIKit requires this entry-point type to be named AppDelegate.
-[samples/Sample/Platforms/**/AppDelegate.cs]
+[samples/ClientApp/Platforms/**/AppDelegate.cs]
 dotnet_diagnostic.CA1711.severity = none

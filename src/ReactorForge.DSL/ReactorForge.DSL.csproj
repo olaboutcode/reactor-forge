@@ -28,9 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Reactor.Forge" />
-    <InternalsVisibleTo Include="Reactor.Forge.Motion.DSL" />
-    <InternalsVisibleTo Include="ReactorForge.Tests" />
+    <ProjectReference Include="..\ReactorForge.Document\ReactorForge.Document.csproj" />
   </ItemGroup>
 
 </Project>

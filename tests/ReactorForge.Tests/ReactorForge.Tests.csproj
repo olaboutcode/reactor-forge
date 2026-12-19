@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\ReactorForge.DSL\ReactorForge.DSL.csproj" />
+    <ProjectReference Include="..\..\src\ReactorForge.Document\ReactorForge.Document.csproj" />
     <ProjectReference Include="..\..\src\ReactorForge\ReactorForge.csproj" />
   </ItemGroup>
 

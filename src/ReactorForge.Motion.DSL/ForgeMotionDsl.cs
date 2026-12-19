@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using ReactorForge.DSL;
+using ReactorForge.Document;
 using ReactorForge.Motion.DSL.Internals;
 
 namespace ReactorForge.Motion.DSL;

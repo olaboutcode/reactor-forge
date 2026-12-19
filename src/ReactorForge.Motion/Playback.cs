@@ -1,5 +1,5 @@
 using MauiReactor;
-using ReactorForge.DSL;
+using ReactorForge.Document;
 using ReactorForge.Motion.DSL;
 using ReactorForge.Motion.DSL.Internals;
 

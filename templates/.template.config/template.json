@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "olaboutcode",
+  "classifications": [ "MAUI", "MauiReactor", "Server-driven UI" ],
+  "identity": "Reactor.Forge",
+  "name": "Reactor.Forge client and server",
+  "shortName": "reactor-forge",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  }
+}

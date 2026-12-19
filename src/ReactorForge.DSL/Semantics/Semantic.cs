@@ -1,5 +1,3 @@
-using ReactorForge.DSL.Internals;
-
 namespace ReactorForge.DSL.Semantics;
 
 /// <summary>
@@ -23,5 +21,5 @@ public static class Semantic
     /// Sets the screen-reader heading level.
     /// </summary>
     public static ComponentNode Heading(this ComponentNode component, HeadingLevel level)
-        => component.Property("headingLevel", HeadingNames.Name(level));
+        => component.Property("headingLevel", HeadingNames.Name((int)level));
 }

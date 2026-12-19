@@ -19,7 +19,7 @@ internal static class Navigation
 
     internal static void Listen(
         VisualNode visual,
-        IReadOnlyList<DSL.Action> actions,
+        IReadOnlyList<Document.Action> actions,
         JsonNode scope,
         ScreenState state,
         Link link)
@@ -45,7 +45,7 @@ internal static class Navigation
         view.OnTapped(() => Run(actions, scope, state, link));
     }
 
-    private static bool HasHost(IReadOnlyList<DSL.Action> actions)
+    private static bool HasHost(IReadOnlyList<Document.Action> actions)
     {
         for (var index = 0; index < actions.Count; index++)
         {
@@ -58,14 +58,14 @@ internal static class Navigation
         return false;
     }
 
-    private static bool IsNavigation(DSL.Action action)
+    private static bool IsNavigation(Document.Action action)
     {
         return action.Command is Navigate or Back
             && (string.IsNullOrEmpty(action.Source)
                 || string.Equals(action.Source, "tap", StringComparison.Ordinal));
     }
 
-    private static bool IsIntent(DSL.Action action)
+    private static bool IsIntent(Document.Action action)
     {
         return action.Command is Popup or Intent
             && (string.IsNullOrEmpty(action.Source)
@@ -73,7 +73,7 @@ internal static class Navigation
     }
 
     private static void Run(
-        IReadOnlyList<DSL.Action> actions,
+        IReadOnlyList<Document.Action> actions,
         JsonNode item,
         ScreenState state,
         Link link)
@@ -125,13 +125,13 @@ internal static class Navigation
         Report(new OpenUrl(resolved, item, state, Host(command.Presentation)), link);
     }
 
-    private static Presentation? Host(DSL.Presentation? presentation)
+    private static Presentation? Host(Document.Presentation? presentation)
     {
         return presentation switch
         {
             null => null,
-            DSL.Presentation.Push => Presentation.Push,
-            DSL.Presentation.Sheet => Presentation.Sheet,
+            Document.Presentation.Push => Presentation.Push,
+            Document.Presentation.Sheet => Presentation.Sheet,
             _ => throw new InvalidOperationException($"'{presentation}' is not a presentation."),
         };
     }

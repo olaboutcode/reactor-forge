@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using ReactorForge.DSL;
+using ReactorForge.Document;
 
 namespace ReactorForge.Motion.DSL.Internals;
 

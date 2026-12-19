@@ -47,7 +47,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ReactorForge.DSL\ReactorForge.DSL.csproj" />
+    <ProjectReference Include="..\ReactorForge.Document\ReactorForge.Document.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -71,7 +71,8 @@
       <_PropertyRefsPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'property-refs.txt'))</_PropertyRefsPath>
       <PropertyTablesPath>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'PropertyTables.g.cs'))</PropertyTablesPath>
       <_DslPropertiesSource Condition="'$(TargetFramework)' == 'net11.0'">$(MSBuildThisFileDirectory)..\ReactorForge.DSL\ForgeDsl.Properties.cs</_DslPropertiesSource>
-      <_DslPropertiesArgs Condition="'$(_DslPropertiesSource)' != ''"> &quot;$(_DslPropertiesSource)&quot; check</_DslPropertiesArgs>
+      <_DocumentCatalogSource Condition="'$(TargetFramework)' == 'net11.0'">$(MSBuildThisFileDirectory)..\ReactorForge.Document\Internals\PropertyCatalog.cs</_DocumentCatalogSource>
+      <_DslPropertiesArgs Condition="'$(_DslPropertiesSource)' != ''"> &quot;$(_DslPropertiesSource)&quot; &quot;$(_DocumentCatalogSource)&quot; check</_DslPropertiesArgs>
     </PropertyGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <ItemGroup>

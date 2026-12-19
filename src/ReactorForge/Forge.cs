@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MauiReactor;
 using ReactorForge.Internals;
-using DslThickness = ReactorForge.DSL.Thickness;
+using DocumentThickness = ReactorForge.Document.Thickness;
 using Style = ReactorForge.Internals.Style;
 
 namespace ReactorForge;
@@ -33,7 +33,7 @@ public static class Forge
     /// <summary>
     /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
     /// An unknown property on a catalog primitive throws <see cref="FormatException"/>.
-    /// The message starts with the node path, the same text <see cref="ForgeDsl.Check"/> throws.
+    /// The message starts with the node path, the same text the server check throws.
     /// A name that is not a catalog primitive keeps its properties for the factory.
     /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
     /// Screen state is not stored.
@@ -49,7 +49,7 @@ public static class Forge
 
         var document = JsonSerializer.Deserialize<ForgeDocument>(payload, Json)
             ?? throw new FormatException(DocumentCheck.MissingVersion);
-        ForgeDsl.Check(document);
+        DocumentCheck.Check(document);
         var lowered = Lower(document);
         if (MotionHook.Attach is { } attach)
         {
@@ -173,7 +173,7 @@ public static class Forge
         {
             switch (property.Value)
             {
-                case DslThickness:
+                case DocumentThickness:
                     break;
                 case Literal literal:
                     formulas.Add(property.Key, Formula.Lower(literal));
@@ -193,14 +193,14 @@ public static class Forge
         return formulas;
     }
 
-    private static IReadOnlyList<ReactorForge.DSL.Action> Lower(IReadOnlyList<ReactorForge.DSL.Action> actions)
+    private static IReadOnlyList<ReactorForge.Document.Action> Lower(IReadOnlyList<ReactorForge.Document.Action> actions)
     {
         if (actions.Count == 0)
         {
             return actions;
         }
 
-        var lowered = new ReactorForge.DSL.Action[actions.Count];
+        var lowered = new ReactorForge.Document.Action[actions.Count];
         for (var index = 0; index < actions.Count; index++)
         {
             lowered[index] = Lower(actions[index]);
@@ -209,7 +209,7 @@ public static class Forge
         return lowered;
     }
 
-    private static ReactorForge.DSL.Action Lower(ReactorForge.DSL.Action action)
+    private static ReactorForge.Document.Action Lower(ReactorForge.Document.Action action)
     {
         return action.Command is Store store
             ? action with { Command = new Store(Lower(store.Assignments)) }
@@ -324,7 +324,7 @@ public static class Forge
         {
             foreach (var property in properties)
             {
-                if (property.Value is DslThickness or Fields)
+                if (property.Value is DocumentThickness or Fields)
                 {
                     map.Add(property.Key, JsonOf(property.Value, scope, state));
                 }
@@ -338,7 +338,7 @@ public static class Forge
     {
         return value switch
         {
-            DslThickness thickness => ThicknessObject(thickness),
+            DocumentThickness thickness => ThicknessObject(thickness),
             Literal literal => Evaluation.Run(Formula.Lower(literal), scope, state),
             Expr expr => Evaluation.Run(Formula.Lower(expr), scope, state),
             Fields fields => FieldsObject(fields, scope, state),
@@ -358,7 +358,7 @@ public static class Forge
         return map;
     }
 
-    private static JsonObject ThicknessObject(DslThickness thickness)
+    private static JsonObject ThicknessObject(DocumentThickness thickness)
     {
         return new JsonObject
         {
@@ -431,7 +431,7 @@ public static class Forge
         string page,
         JsonNode data,
         ScreenState state,
-        ReactorForge.DSL.Command command)
+        ReactorForge.Document.Command command)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(page);
@@ -657,7 +657,7 @@ public static class Forge
         ScreenState state)
     {
         if (!string.Equals(node.Name, "picker", StringComparison.Ordinal)
-            || node.Items is not ReactorForge.DSL.Path items
+            || node.Items is not ReactorForge.Document.Path items
             || visual is not MauiReactor.Picker picker)
         {
             return visual;
@@ -723,7 +723,7 @@ public static class Forge
 
     private static List<VisualNode> Rows(
         ComponentNode node,
-        ReactorForge.DSL.Path items,
+        ReactorForge.Document.Path items,
         ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -769,7 +769,7 @@ public static class Forge
     private static List<VisualNode> Keyed(
         ComponentNode node,
         Formula key,
-        ReactorForge.DSL.Path items,
+        ReactorForge.Document.Path items,
         JsonArray array,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,

@@ -10,7 +10,7 @@ internal static class StateActions
 {
     internal static void Listen(
         VisualNode visual,
-        IReadOnlyList<DSL.Action> actions,
+        IReadOnlyList<Document.Action> actions,
         JsonNode scope,
         ScreenState state)
     {
@@ -44,7 +44,7 @@ internal static class StateActions
         view.OnTapped(() => Run(actions, scope, state, visual));
     }
 
-    private static bool HasSet(IReadOnlyList<DSL.Action> actions)
+    private static bool HasSet(IReadOnlyList<Document.Action> actions)
     {
         for (var index = 0; index < actions.Count; index++)
         {
@@ -57,7 +57,7 @@ internal static class StateActions
         return false;
     }
 
-    private static bool IsSet(DSL.Action action)
+    private static bool IsSet(Document.Action action)
     {
         return action.Command is Store
             && (string.IsNullOrEmpty(action.Source)
@@ -65,7 +65,7 @@ internal static class StateActions
     }
 
     private static void Run(
-        IReadOnlyList<DSL.Action> actions,
+        IReadOnlyList<Document.Action> actions,
         JsonNode scope,
         ScreenState state,
         VisualNode visual)

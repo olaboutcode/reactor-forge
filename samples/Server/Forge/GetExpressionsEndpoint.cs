@@ -1,0 +1,28 @@
+namespace Server.Forge;
+
+/// <summary>
+/// Maps one expression document per opcode.
+/// </summary>
+public static class GetExpressionsEndpoint
+{
+    public static void Map(IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        Expressions.Eq.Map(routes);
+        Expressions.Ne.Map(routes);
+        Expressions.Lt.Map(routes);
+        Expressions.Gt.Map(routes);
+        Expressions.And.Map(routes);
+        Expressions.Or.Map(routes);
+        Expressions.Not.Map(routes);
+        Expressions.Add.Map(routes);
+        Expressions.Sub.Map(routes);
+        Expressions.Mul.Map(routes);
+        Expressions.Div.Map(routes);
+        Expressions.Concat.Map(routes);
+        Expressions.If.Map(routes);
+        Expressions.Coalesce.Map(routes);
+        Expressions.Format.Map(routes);
+        Expressions.Token.Map(routes);
+    }
+}

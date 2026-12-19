@@ -2,7 +2,7 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui). The server sends a document. The app renders it from registered components.
 
-The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. Motion is a separate pair: `Reactor.Forge.Motion.DSL` records a Reactor.Motion recipe, and `Reactor.Forge.Motion` plays it. The MAUI docs describe each control. This page describes the document, the builder, and the render.
+The document package is `Reactor.Forge.Document`. The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the namespace `ReactorForge.DSL`. The client package is `Reactor.Forge`. Its type is `Forge`, in the namespace `ReactorForge`. The client references the document package and does not reference the DSL. Motion is a separate pair: `Reactor.Forge.Motion.DSL` records a Reactor.Motion recipe, and `Reactor.Forge.Motion` plays it. The MAUI docs describe each control. This page describes the document, the builder, and the render.
 
 ## Table of contents
 
@@ -29,6 +29,23 @@ The server package is `Reactor.Forge.DSL`. Its builder is `ForgeDsl`, in the nam
 
 ## Getting started
 
+Create `ForgeClient` and `ForgeServer` with the template.
+
+```bash
+dotnet new install templates
+dotnet new reactor-forge
+```
+
+`ForgeClient` calls `UseReactorForge` and references `Reactor.Forge`. `ForgeServer` returns one `ForgeDsl` document and references `Reactor.Forge.DSL`. `ForgeServer` does not reference MAUI or MauiReactor.
+
+```xml
+<!-- ForgeClient -->
+<PackageReference Include="Reactor.Forge" Version="0.1.0-alpha.1" />
+
+<!-- ForgeServer -->
+<PackageReference Include="Reactor.Forge.DSL" Version="0.1.0-alpha.1" />
+```
+
 `ForgeDsl` builds a document. The app hosts a `ForgeView`, which loads that document and renders one page. The structure can change on the server. The domain text stays in a second JSON document, so the layout carries paths and the data carries the words.
 
 Serialize the document with `JsonSerializerOptions.Web` and serve that JSON. Point `ForgeView` at that address, pass the data, and handle the tap.
@@ -36,6 +53,7 @@ Serialize the document with `JsonSerializerOptions.Web` and serve that JSON. Poi
 ```csharp
 // server
 using System.Text.Json;
+using ReactorForge.Document;
 using ReactorForge.DSL;
 
 var document = ForgeDsl.Document()
@@ -115,7 +133,7 @@ When the page name is omitted and the document has one page, that page is used. 
 
 ## Server DSL
 
-`ForgeDsl` is the server builder. It fills the node. It does not render. The API project references `Reactor.Forge.DSL` and does not reference MAUI or MauiReactor. The same document is what `Forge.Parse` reads.
+`ForgeDsl` is the server builder. It fills the node. It does not render. The API project references `Reactor.Forge.DSL` and does not reference MAUI or MauiReactor. `Forge.Parse` reads the same JSON document. The shared type is `Reactor.Forge.Document`.
 
 Each section below is one field on that node. The first snippet builds it. The second snippet is the `ForgeView` that renders it.
 
@@ -810,19 +828,19 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 ## Sample
 
-`samples/Api` is an ASP.NET Core host. It returns a document. `samples/Sample` is a MauiReactor app. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. The token screen resolves a color, a size, and a radius from the app map.
+`samples/Server` is an ASP.NET Core host. It returns a document. `samples/ClientApp` is a MauiReactor app. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. The token screen resolves a color, a size, and a radius from the app map.
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The key screen also shows the open and later data documents. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Api/Forge/{Group}`, and the page is under `samples/Sample/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, and `heading`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The key screen also shows the open and later data documents. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Server/Forge/{Group}`, and the page is under `samples/ClientApp/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, and `heading`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
-`badge` and `indicator` live under `samples/Api/Forge/CustomComponents` and `samples/Sample/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
+`badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 
-Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Api/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The document client times out after 10 seconds. The Motion row opens `MotionHome`, then one page per recipe, under `samples/Sample/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
+Motion is one route per recipe, `GET /motion/fade-in` and the rest, under `samples/Server/Forge/Motion`. Each file is one recipe, written with `ForgeMotionDsl.Write`. The sample calls `ConfigureMotion` through `UseReactorForge` before the first parse. The document client times out after 10 seconds. The Motion row opens `MotionHome`, then one page per recipe, under `samples/ClientApp/Components/Motion`. Each page is a `ForgeView`. A recipe document defines the player and the Play, Reverse, and Reset buttons. A finished Play does nothing until Reset. On bind calls `OnBind` and `Forward`. Its label starts at Waiting and reads Bound.
 
-Async is the one document `GET /async`, under `samples/Api/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
+Async is the one document `GET /async`, under `samples/Server/Forge/Async`. `GET /async/data` is the data document for that page. The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns. The Async row opens that page.
 
-KeepPosition is the one document `GET /keep-position`, under `samples/Api/Forge/KeepPosition`. The first response is the caption One, and the sample stores it. Opening the screen again shows that copy at once. The next response waits eight seconds, then the caption switches between One and Two. The collection id is `list`, the entry id is `name`, and the carousel id is `pages`. The sample passes a data document of sixteen titles to `Data`. The KeepPosition row opens that page.
+KeepPosition is the one document `GET /keep-position`, under `samples/Server/Forge/KeepPosition`. The first response is the caption One, and the sample stores it. Opening the screen again shows that copy at once. The next response waits eight seconds, then the caption switches between One and Two. The collection id is `list`, the entry id is `name`, and the carousel id is `pages`. The sample passes a data document of sixteen titles to `Data`. The KeepPosition row opens that page.
 
 The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, Async, and KeepPosition. The catalog data document is four rows, titled One through Four, choices One through Four for the picker, and an `item` with `tag` and `caption` for the badge.
 
@@ -830,17 +848,19 @@ The app owns the page and the back stack. A navigation button calls `Navigate` w
 
 ## Layout
 
-The repository has four packable libraries, a generator, two samples, and four test projects. The DSL builds documents without MAUI. The client renders them. The motion packages are optional. Sample apps do not get a test project.
+The repository has five packable libraries, a generator, a `dotnet new` template, two samples, and four test projects. The document package holds the shared shape. The DSL builds documents without MAUI. The client renders them and does not reference the DSL. The motion packages are optional. Sample apps do not get a test project. The template is not a test project.
 
 | Path | Role |
 |---|---|
-| `src/ReactorForge.DSL` | Packable server DSL. Assembly `Reactor.Forge.DSL`. |
-| `src/ReactorForge` | Packable MAUI client. Assembly `Reactor.Forge`. |
-| `src/ReactorForge.Motion.DSL` | Packable motion DSL. Assembly `Reactor.Forge.Motion.DSL`. |
+| `src/ReactorForge.Document` | Packable document. Assembly `Reactor.Forge.Document`. No MAUI and no builder. |
+| `src/ReactorForge.DSL` | Packable server DSL. Assembly `Reactor.Forge.DSL`. References the document package. |
+| `src/ReactorForge` | Packable MAUI client. Assembly `Reactor.Forge`. References the document package. |
+| `src/ReactorForge.Motion.DSL` | Packable motion DSL. Assembly `Reactor.Forge.Motion.DSL`. References the document package. |
 | `src/ReactorForge.Motion` | Packable motion client. Assembly `Reactor.Forge.Motion`. References the `Reactor.Motion` package. |
+| `templates` | `dotnet new reactor-forge`. `ForgeClient` and `ForgeServer`. Not a package. |
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
-| `samples/Sample` | MauiReactor sample app. |
-| `samples/Api` | ASP.NET Core host. Uses the DSL. Not a package. |
+| `samples/ClientApp` | MauiReactor sample app. |
+| `samples/Server` | ASP.NET Core host. Uses the DSL. Not a package. |
 | `tests/ReactorForge.DSL.Tests` | xUnit tests for the DSL. `net11.0`. |
 | `tests/ReactorForge.Motion.DSL.Tests` | xUnit tests for the motion DSL. `net11.0`. |
 | `tests/ReactorForge.Tests` | xUnit tests for the MAUI client. `net11.0`. |
@@ -850,7 +870,7 @@ The repository has four packable libraries, a generator, two samples, and four t
 
 ## Building
 
-The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.DSL` and `Reactor.Forge.Motion.DSL` do not reference MAUI, so their tests run without the workload. `Reactor.Forge.Motion` references the `Reactor.Motion` package.
+The libraries target `net11.0`. DSL tests need the .NET 11 SDK. Client tests also need the MAUI workload. `Reactor.Forge.Document`, `Reactor.Forge.DSL`, and `Reactor.Forge.Motion.DSL` do not reference MAUI, so the DSL test projects run without the workload. `Reactor.Forge.Motion` references the `Reactor.Motion` package.
 
 ```bash
 dotnet workload install maui
@@ -858,7 +878,7 @@ dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Releas
 dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
 dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
 dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release -f net11.0 --nologo
-dotnet run --project samples/Api
+dotnet run --project samples/Server
 ```
 
 ## License

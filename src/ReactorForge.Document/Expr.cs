@@ -1,0 +1,153 @@
+#pragma warning disable MA0048 // Cases of one union share this file.
+
+using System.Collections.Immutable;
+
+namespace ReactorForge.Document;
+
+/// <summary>
+/// One formula. A string value on a node is a path. A string inside a formula is a literal.
+/// </summary>
+public readonly union Expr(
+    Path,
+    Literal,
+    Eq,
+    Ne,
+    Lt,
+    Gt,
+    All,
+    Any,
+    Negate,
+    Add,
+    Subtract,
+    Mul,
+    Div,
+    Concat,
+    Choose,
+    Coalesce,
+    Format,
+    Token);
+
+/// <summary>
+/// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
+/// </summary>
+public sealed record class Path(string Key)
+{
+    /// <summary>
+    /// The key split on <c>.</c>. <c>author.city</c> is <c>author</c>, then <c>city</c>.
+    /// </summary>
+    public ImmutableArray<string> Segments { get; } = Split(Key);
+
+    private static ImmutableArray<string> Split(string key)
+    {
+        var count = 1;
+        for (var index = 0; index < key.Length; index++)
+        {
+            if (key[index] is '.')
+            {
+                count++;
+            }
+        }
+
+        var segments = new string[count];
+        var start = 0;
+        var written = 0;
+        for (var index = 0; index <= key.Length; index++)
+        {
+            if (index != key.Length && key[index] is not '.')
+            {
+                continue;
+            }
+
+            if (index == start)
+            {
+                throw new FormatException($"'{key}' has an empty key segment.");
+            }
+
+            segments[written] = key[start..index];
+            written++;
+            start = index + 1;
+        }
+
+        return ImmutableArray.Create(segments);
+    }
+}
+
+/// <summary>
+/// Equal.
+/// </summary>
+public sealed record class Eq(Expr Left, Expr Right);
+
+/// <summary>
+/// Not equal.
+/// </summary>
+public sealed record class Ne(Expr Left, Expr Right);
+
+/// <summary>
+/// Less than.
+/// </summary>
+public sealed record class Lt(Expr Left, Expr Right);
+
+/// <summary>
+/// Greater than.
+/// </summary>
+public sealed record class Gt(Expr Left, Expr Right);
+
+/// <summary>
+/// All terms are true.
+/// </summary>
+public sealed record class All(IReadOnlyList<Expr> Terms);
+
+/// <summary>
+/// Any term is true.
+/// </summary>
+public sealed record class Any(IReadOnlyList<Expr> Terms);
+
+/// <summary>
+/// Negation.
+/// </summary>
+public sealed record class Negate(Expr Operand);
+
+/// <summary>
+/// Addition.
+/// </summary>
+public sealed record class Add(Expr Left, Expr Right);
+
+/// <summary>
+/// Subtraction.
+/// </summary>
+public sealed record class Subtract(Expr Left, Expr Right);
+
+/// <summary>
+/// Multiplication.
+/// </summary>
+public sealed record class Mul(Expr Left, Expr Right);
+
+/// <summary>
+/// Division.
+/// </summary>
+public sealed record class Div(Expr Left, Expr Right);
+
+/// <summary>
+/// Joins text.
+/// </summary>
+public sealed record class Concat(IReadOnlyList<Expr> Parts);
+
+/// <summary>
+/// Chooses one expression.
+/// </summary>
+public sealed record class Choose(Expr Condition, Expr WhenTrue, Expr WhenFalse);
+
+/// <summary>
+/// The left value unless it is null.
+/// </summary>
+public sealed record class Coalesce(Expr Left, Expr Right);
+
+/// <summary>
+/// Formats a value as a date, a time, a number, a currency, a percent, or a count.
+/// </summary>
+public sealed record class Format(Expr Value, FormatStyle Style, IReadOnlyList<Expr> Args);
+
+/// <summary>
+/// A token name. The app resolves it when the node renders.
+/// </summary>
+public sealed record class Token(string Name);

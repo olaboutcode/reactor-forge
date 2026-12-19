@@ -10,7 +10,7 @@ namespace ReactorForge.Internals;
 /// </summary>
 internal static class Forms
 {
-    static readonly ConditionalWeakTable<VisualNode, List<IReadOnlyList<ReactorForge.DSL.Action>>> Bindings = [];
+    static readonly ConditionalWeakTable<VisualNode, List<IReadOnlyList<ReactorForge.Document.Action>>> Bindings = [];
 
     static System.Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState>? handler;
 
@@ -21,7 +21,7 @@ internal static class Forms
 
     internal static void Listen(
         VisualNode visual,
-        IReadOnlyList<ReactorForge.DSL.Action> actions,
+        IReadOnlyList<ReactorForge.Document.Action> actions,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)
@@ -41,7 +41,7 @@ internal static class Forms
         pending.Add(actions);
     }
 
-    private static bool HasSubmit(IReadOnlyList<ReactorForge.DSL.Action> actions)
+    private static bool HasSubmit(IReadOnlyList<ReactorForge.Document.Action> actions)
     {
         for (var index = 0; index < actions.Count; index++)
         {
@@ -54,7 +54,7 @@ internal static class Forms
         return false;
     }
 
-    private static bool IsSubmit(ReactorForge.DSL.Action action)
+    private static bool IsSubmit(ReactorForge.Document.Action action)
     {
         return action.Command is Submit
             && string.Equals(action.Source, "submit", StringComparison.Ordinal);
@@ -62,7 +62,7 @@ internal static class Forms
 
     private static void Arm(
         VisualNode visual,
-        List<IReadOnlyList<ReactorForge.DSL.Action>> pending,
+        List<IReadOnlyList<ReactorForge.Document.Action>> pending,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)
@@ -96,7 +96,7 @@ internal static class Forms
     }
 
     private static void Run(
-        List<IReadOnlyList<ReactorForge.DSL.Action>> pending,
+        List<IReadOnlyList<ReactorForge.Document.Action>> pending,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)

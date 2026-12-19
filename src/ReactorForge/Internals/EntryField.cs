@@ -108,7 +108,7 @@ internal static class EntryField
         List<string> inputs,
         HashSet<string> expanding)
     {
-        if (node.Items is ReactorForge.DSL.Path items)
+        if (node.Items is ReactorForge.Document.Path items)
         {
             if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
             {
@@ -320,7 +320,7 @@ internal static class EntryField
         return false;
     }
 
-    private static bool Reads(IReadOnlyList<ReactorForge.DSL.Action> actions, string key)
+    private static bool Reads(IReadOnlyList<ReactorForge.Document.Action> actions, string key)
     {
         for (var index = 0; index < actions.Count; index++)
         {

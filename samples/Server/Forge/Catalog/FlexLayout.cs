@@ -1,0 +1,109 @@
+using ReactorForge.DSL;
+
+namespace Server.Forge.Catalog;
+
+/// <summary>
+/// Direction is Row, Wrap is Wrap, JustifyContent is SpaceBetween, and AlignItems is Center.
+/// </summary>
+internal static class FlexLayout
+{
+    internal const string Title = "Flex layout";
+
+    internal const string Note = "Direction is Row, Wrap is Wrap, JustifyContent is SpaceBetween, and AlignItems is Center.";
+
+    internal const string Dsl = """
+        ForgeDsl
+            .FlexLayout(
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl
+                            .BoxView()
+                            .Color("#512BD4")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("One"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center),
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl
+                            .BoxView()
+                            .Color("#D600AA")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("Two"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center),
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl
+                            .BoxView()
+                            .Color("#2B0B98")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("Three"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center),
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl
+                            .BoxView()
+                            .Color("#AC99EA")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("Four"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center))
+            .Direction(FlexDirection.Row)
+            .Wrap(FlexWrap.Wrap)
+            .JustifyContent(FlexJustify.SpaceBetween)
+            .AlignItems(FlexAlignItems.Center)
+            .Padding(24)
+            .BackgroundColor("#F7F5F2")
+            .VStart();
+        """;
+
+    internal const string App = """
+        new ForgeView()
+            .Url("http://localhost:5257/catalog/flex-layout");
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/flex-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogFlexLayout");
+
+    private static ComponentNode Body()
+    {
+        return ForgeDsl
+            .FlexLayout(
+                CatalogViews.Tile(ExampleViews.Primary, "One"),
+                CatalogViews.Tile(ExampleViews.Magenta, "Two"),
+                CatalogViews.Tile(ExampleViews.Tertiary, "Three"),
+                CatalogViews.Tile(CatalogViews.PrimaryDark, "Four"))
+            .Direction(FlexDirection.Row)
+            .Wrap(FlexWrap.Wrap)
+            .JustifyContent(FlexJustify.SpaceBetween)
+            .AlignItems(FlexAlignItems.Center)
+            .Padding(24)
+            .BackgroundColor(ExampleViews.Paper)
+            .VStart();
+    }
+}

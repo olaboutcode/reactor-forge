@@ -187,7 +187,7 @@ public sealed class ForgeTests
         Assert.Equal("prayers", home.Items?.Segments[0]);
         Assert.Equal(1, home.Items?.Segments.Length);
         var label = Assert.Single(home.Children);
-        if (label.Value is not ReactorForge.DSL.Path value)
+        if (label.Value is not ReactorForge.Document.Path value)
         {
             throw new InvalidOperationException("Expected a path.");
         }
@@ -1231,15 +1231,30 @@ public sealed class ForgeTests
         Tokens.Clear();
         try
         {
-            var document = Forge.Parse(JsonSerializer.Serialize(
-                ForgeDsl.Document().Page(
-                    "home",
-                    ForgeDsl.VStack(
-                        ForgeDsl.Label("title")
-                            .TextColor(ForgeDsl.Token("color.ink"))
-                            .FontSize(ForgeDsl.Token("type.body")),
-                        ForgeDsl.BoxView().CornerRadius(ForgeDsl.Token("radius.card")))),
-                JsonSerializerOptions.Web));
+            var document = Forge.Parse("""
+                {
+                  "version": "token-map",
+                  "pages": {
+                    "home": {
+                      "name": "vStack",
+                      "children": [
+                        {
+                          "name": "label",
+                          "value": "title",
+                          "properties": {
+                            "textColor": { "token": "color.ink" },
+                            "fontSize": { "token": "type.body" }
+                          }
+                        },
+                        {
+                          "name": "boxView",
+                          "properties": { "cornerRadius": { "token": "radius.card" } }
+                        }
+                      ]
+                    }
+                  }
+                }
+                """);
             var label = Style.For(document.Pages["home"].Children[0]);
             var box = Style.For(document.Pages["home"].Children[1]);
             Assert.All(label.Slots, slot => Assert.True(slot.Expression));
@@ -1271,11 +1286,18 @@ public sealed class ForgeTests
         Tokens.Clear();
         try
         {
-            var document = Forge.Parse(JsonSerializer.Serialize(
-                ForgeDsl.Document().Page(
-                    "home",
-                    ForgeDsl.Label("title").TextColor(ForgeDsl.Token("color.missing"))),
-                JsonSerializerOptions.Web));
+            var document = Forge.Parse("""
+                {
+                  "version": "token-missing",
+                  "pages": {
+                    "home": {
+                      "name": "label",
+                      "value": "title",
+                      "properties": { "textColor": { "token": "color.missing" } }
+                    }
+                  }
+                }
+                """);
             new ForgeBuilder().Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["color.ink"] = "#1C1C1E",

@@ -1,15 +1,16 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/ReactorForge.Document/ReactorForge.Document.csproj" />
     <Project Path="src/ReactorForge.DSL/ReactorForge.DSL.csproj" />
     <Project Path="src/ReactorForge/ReactorForge.csproj" />
     <Project Path="src/ReactorForge.Motion.DSL/ReactorForge.Motion.DSL.csproj" />
     <Project Path="src/ReactorForge.Motion/ReactorForge.Motion.csproj" />
   </Folder>
   <Folder Name="/samples/">
-    <Project Path="samples/Sample/Sample.csproj">
+    <Project Path="samples/ClientApp/ClientApp.csproj">
       <Deploy />
     </Project>
-    <Project Path="samples/Api/Api.csproj" />
+    <Project Path="samples/Server/Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj" />

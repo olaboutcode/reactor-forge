@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using DslThickness = ReactorForge.DSL.Thickness;
+using DocumentThickness = ReactorForge.Document.Thickness;
 using MauiThickness = Microsoft.Maui.Thickness;
 using LayoutOptions = Microsoft.Maui.Controls.LayoutOptions;
 using SafeAreaEdges = Microsoft.Maui.SafeAreaEdges;
@@ -429,7 +429,7 @@ internal sealed class Style
 
         switch (value)
         {
-            case DslThickness thickness:
+            case DocumentThickness thickness:
                 PackThickness(primitive, property, described, thickness, builder, slots);
                 break;
             case Literal literal:
@@ -562,7 +562,7 @@ internal sealed class Style
         string primitive,
         string property,
         PropertyTables.PropertyDescriptor described,
-        DslThickness thickness,
+        DocumentThickness thickness,
         Builder builder,
         List<Slot> slots)
     {

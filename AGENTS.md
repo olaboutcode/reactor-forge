@@ -6,30 +6,32 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 
 ## Layout
 
-- `src/ReactorForge.DSL` is the packable server DSL. Namespace `ReactorForge.DSL`. Assembly and package id `Reactor.Forge.DSL`. It does not reference MAUI or MauiReactor. `InternalsVisibleTo` includes `Reactor.Forge` and `ReactorForge.Tests`.
-- `src/ReactorForge.Motion.DSL` is the packable motion DSL. Namespace `ReactorForge.Motion.DSL`. Assembly and package id `Reactor.Forge.Motion.DSL`. It references `Reactor.Forge.DSL` only. It owns the motion instruction and the `motions` array. It does not reference MAUI, MauiReactor, or Reactor.Motion. `InternalsVisibleTo` includes `Reactor.Forge.Motion` and `ReactorForge.Motion.DSL.Tests`.
-- `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. `InternalsVisibleTo` includes `ReactorForge.Tests` and `Reactor.Forge.Motion`.
+- `src/ReactorForge.Document` is the packable document. Namespace `ReactorForge.Document`. Assembly and package id `Reactor.Forge.Document`. It references neither MAUI nor the server builder. `InternalsVisibleTo` includes `Reactor.Forge`, `Reactor.Forge.DSL`, `Reactor.Forge.Motion.DSL`, and `ReactorForge.Tests`.
+- `src/ReactorForge.DSL` is the packable server DSL. Namespace `ReactorForge.DSL`. Assembly and package id `Reactor.Forge.DSL`. It references the document package. It does not reference MAUI or MauiReactor.
+- `src/ReactorForge.Motion.DSL` is the packable motion DSL. Namespace `ReactorForge.Motion.DSL`. Assembly and package id `Reactor.Forge.Motion.DSL`. It references the document package. It owns the motion instruction and the `motions` array. It does not reference MAUI, MauiReactor, or Reactor.Motion. `InternalsVisibleTo` includes `Reactor.Forge.Motion` and `ReactorForge.Motion.DSL.Tests`.
+- `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. It references the document package and does not reference the DSL. `InternalsVisibleTo` includes `ReactorForge.Tests` and `Reactor.Forge.Motion`.
 - `src/ReactorForge.Motion` is the packable motion client. Namespace `ReactorForge.Motion`. Assembly and package id `Reactor.Forge.Motion`. It targets `net11.0`. It references `Reactor.Forge`, `Reactor.Forge.Motion.DSL`, and the `Reactor.Motion` NuGet package. `InternalsVisibleTo` is `ReactorForge.Motion.Tests`.
-- `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs` and `PropertyEnums.cs` against that walk. Pass `update` as the generator's last argument to rewrite both files. It is not a package and it is not in the solution.
-- `samples/Api` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
-- `samples/Sample` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ConfigureMotion` through `UseReactorForge` before the first parse. That call registers `IForgeService` with a 10 second timeout. It is not a warning gate.
+- `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs`, `PropertyEnums.cs`, and the document `Internals/PropertyCatalog.cs` against that walk. Pass `update` as the generator's last argument to rewrite the files. It is not a package and it is not in the solution.
+- `templates` is `dotnet new reactor-forge`. It holds `ForgeClient` and `ForgeServer`. `ForgeClient` calls `UseReactorForge`. `ForgeServer` returns one `ForgeDsl` document. It is not a test project and it is not in the solution.
+- `samples/Server` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
+- `samples/ClientApp` is the MauiReactor app. Application id `com.olaboutcode.reactorforge.sample`. It references the motion client and calls `ConfigureMotion` through `UseReactorForge` before the first parse. That call registers `IForgeService` with a 10 second timeout. It is not a warning gate.
 - `tests/ReactorForge.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Motion.DSL.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `tests/ReactorForge.Motion.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `Directory.Packages.props` holds package versions. `global.json` pins the SDK to `11.0.100` with `rollForward` `latestFeature`.
 
-C# namespaces are `ReactorForge` and `ReactorForge.DSL`. `ReactorForge.DSL.Semantics` holds the screen-reader description and heading. MAUI defines those attached properties, and MauiReactor does not wrap them. The package ids stay dotted. Each library has its own test project. Sample apps do not get one.
+C# namespaces are `ReactorForge`, `ReactorForge.Document`, and `ReactorForge.DSL`. `ReactorForge.DSL.Semantics` holds the screen-reader description and heading. MAUI defines those attached properties, and MauiReactor does not wrap them. The package ids stay dotted. Each library has its own test project, except the document package, which the DSL and client tests cover. Sample apps do not get one. The template does not get one.
 
 ## What the code does today
 
 `README.md` describes the code that exists. It shows how `ForgeDsl` builds a document, how `Forge` renders one, and how `ForgeService` and `ForgeView` load a page.
 
-The client project references `ReactorForge.DSL` so `Forge.Parse` can return `ForgeDocument`. The design separates the packages once they share a document shape. Leave the reference until the issue that performs that split.
+`Forge.Parse` returns the document from `Reactor.Forge.Document`. The client does not reference `Reactor.Forge.DSL`. The host references the DSL and does not reference MAUI. JSON is the payload the host sends.
 
-The sample does not use a DSL type. A value the app reads, such as `Presentation`, is a type in `ReactorForge`. The server keeps its own copy in `ReactorForge.DSL`.
+The sample does not use a DSL type. A value the app reads, such as `Presentation`, is a type in `ReactorForge`. The document stores `ReactorForge.Document.Presentation`.
 
-A type that is not the public API is `internal`. Its file is in `Internals`, and its namespace is `ReactorForge.Internals` or `ReactorForge.DSL.Internals`.
+A type that is not the public API is `internal`. Its file is in `Internals`, and its namespace is `ReactorForge.Internals` or `ReactorForge.Document.Internals`.
 
 ## Design constraints
 
@@ -43,7 +45,7 @@ A complex component is a named template of smaller nodes in the document's `comp
 
 Document names are camelCase factory names: `label`, `vStack`, `collectionView`. Forge registers the MauiReactor primitive set. An app registers what it invented and the primitives it replaces. Every settable property of a primitive travels under `properties`. The property table is generated when Reactor.Forge is compiled, so a later payload can set any of those properties without an app build. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter for the properties the document set. An unknown property on a catalog primitive fails at `Parse`. A name that is not a catalog primitive keeps its properties. `Render` evaluates them and passes the map to the factory. An object property stays a JSON object. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup and a named intent call `OnIntent`. The view does not open the popup and does not perform the named call. Motion is not part of `Reactor.Forge` or `Reactor.Forge.DSL`. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls, including `Timeline`, and reads and writes the `motions` array. An unknown call fails there. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline` after the children exist. `BindMotion` does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer`. A document button calls `forward`, `reverse`, `pause`, `reset`, or `resume` on the player named by the motion `id`. `Transform`, `OnBeat`, and the other callbacks are not document calls. Drag, pinch, press, and scrub stay in the app.
+The navigation shell, edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app. The app owns every page and the back stack. A navigation calls `OnNavigation`. A popup and a named intent call `OnIntent`. The view does not open the popup and does not perform the named call. Motion is not part of `Reactor.Forge`, `Reactor.Forge.Document`, or `Reactor.Forge.DSL`. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls, including `Timeline`, and reads and writes the `motions` array. An unknown call fails there. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline` after the children exist. `BindMotion` does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer`. A document button calls `forward`, `reverse`, `pause`, `reset`, or `resume` on the player named by the motion `id`. `Transform`, `OnBeat`, and the other callbacks are not document calls. Drag, pinch, press, and scrub stay in the app.
 
 ## Names
 
@@ -79,7 +81,7 @@ dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c 
 
 Package versions live in `Directory.Packages.props`. `xunit.runner.visualstudio` stays on `3.1.4`. Version `4` is the xUnit v3 runner.
 
-Android minimum is API 24. The Android workload build expects SDK API 37. Mac Catalyst minimum is 17.0. iOS minimum is 15.0. `samples/Sample` sets `ValidateXcodeVersion` to false because the installed Xcode can be newer than the version the iOS workload checks. Android CI uses Java 21.
+Android minimum is API 24. The Android workload build expects SDK API 37. Mac Catalyst minimum is 17.0. iOS minimum is 15.0. `samples/ClientApp` sets `ValidateXcodeVersion` to false because the installed Xcode can be newer than the version the iOS workload checks. Android CI uses Java 21.
 
 ## Style
 
