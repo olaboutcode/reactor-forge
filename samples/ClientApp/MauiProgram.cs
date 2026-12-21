@@ -13,6 +13,7 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
+
         builder.UseMauiReactorApp<App>(app =>
         {
             app.UseTheme<ApplicationTheme>();
@@ -36,6 +37,7 @@ public static class MauiProgram
             Indicator.Register(forge);
             TokenMap.Use(forge);
         });
+
 #if DEBUG
         builder.UseMauiReactorHotReload();
 #endif
