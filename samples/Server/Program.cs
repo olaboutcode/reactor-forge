@@ -14,6 +14,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseHttpsRedirection();
+DocumentSeal.Use(app);
 
 GetCatalogEndpoint.Map(app);
 BadgeEndpoint.Map(app);

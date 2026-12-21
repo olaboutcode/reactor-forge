@@ -20,10 +20,18 @@ public static class MauiProgram
         builder.Services.AddSingleton(_ => SqliteForgeCacheStore.Create());
         builder.UseReactorForge(forge =>
         {
-            forge.ConfigureMotion();
-            forge.ConfigureCache(cache => cache
-                .Policy(ForgeCachePolicy.CacheFirst())
-                .Store(services => services.GetRequiredService<SqliteForgeCacheStore>()));
+            forge
+                .ConfigureMotion()
+                .ConfigureCache(cache => cache
+                    .Policy(ForgeCachePolicy.CacheFirst())
+                    .Store(sp => sp.GetRequiredService<SqliteForgeCacheStore>())
+                )
+                .ConfigureDocumentValidator((json, document, cancellation) =>
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    return DocumentSeal.Verify(json, document);
+                });
+
             Badge.Register(forge);
             Indicator.Register(forge);
             TokenMap.Use(forge);

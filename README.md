@@ -36,7 +36,7 @@ dotnet new install templates
 dotnet new reactor-forge
 ```
 
-`ForgeClient` calls `UseReactorForge` and references `Reactor.Forge`. `ForgeServer` returns one `ForgeDsl` document and references `Reactor.Forge.DSL`. `ForgeServer` does not reference MAUI or MauiReactor.
+`ForgeClient` calls `UseReactorForge`, registers `ConfigureDocumentValidator`, and references `Reactor.Forge`. `ForgeServer` returns one `ForgeDsl` document and references `Reactor.Forge.DSL`. `ForgeServer` does not reference MAUI or MauiReactor.
 
 ```xml
 <!-- ForgeClient -->
@@ -792,6 +792,8 @@ builder.UseReactorForge(forge => forge.ConfigureDocumentValidator((json, documen
 
 `Load` checks a fetched body and a stored body. A rejected body is not stored. `Forge.Parse` and `Forge.Render` do not call the hook.
 
+The template registers the hook and accepts a document that has a `home` page. The sample host signs every document response that carries a `version`. It takes the SHA-256 of that JSON, with `signature` removed, and signs the digest with ECDSA P-256. The signature is a `signature` property on the same object. `Parse` does not read it. The app verifies the signature and rejects a body that does not match. `GET /async/data` has no `version`, so that data document is left unsigned. The key pair is a sample key for this host.
+
 ## ForgeView
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. It keeps the screen state for the current page, and a later render uses that bag. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page does not keep a document, a data node, and an error. The view reports a navigation through `OnNavigation` and a popup or a named intent through `OnIntent`. It keeps no history, so the host owns the back stack.
@@ -840,7 +842,7 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 ## Sample
 
-`samples/Server` is an ASP.NET Core host. It returns a document. `samples/ClientApp` is a MauiReactor app. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. The token screen resolves a color, a size, and a radius from the app map.
+`samples/Server` is an ASP.NET Core host. It returns a document and signs it, as described in [Document validation](#document-validation). `samples/ClientApp` is a MauiReactor app. It rejects a document whose signature does not verify, and nothing is drawn. A tap pushes a content page with a back bar. The page scrolls, and it hosts `ForgeView`. Each screen shows a behavior the library already has. The host applies the document title. The host theme sets the page, the navigation page, and the Lexend type. Code examples use JetBrains Mono. The token screen resolves a color, a size, and a radius from the app map.
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
