@@ -68,7 +68,7 @@ internal sealed class Style
         TimeSpan[] times,
         LayoutOptions[] layouts,
         GridLength[] lengths,
-        Microsoft.Maui.Keyboard[] keyboards,
+        Keyboard[] keyboards,
         ImageSource[] images,
         Brush[] brushes,
         RectRecord[] rects,
@@ -156,7 +156,7 @@ internal sealed class Style
 
     internal GridLength[] Lengths { get; }
 
-    internal Microsoft.Maui.Keyboard[] Keyboards { get; }
+    internal Keyboard[] Keyboards { get; }
 
     internal ImageSource[] Images { get; }
 
@@ -283,7 +283,7 @@ internal sealed class Style
     internal GridLength ReadLength(Slot slot, JsonNode? scope, ScreenState? state) =>
         slot.Expression ? ParseLength(Text(Run(slot, scope, state), "grid length")) : Lengths[slot.Index];
 
-    internal Microsoft.Maui.Keyboard ReadKeyboard(Slot slot, JsonNode? scope, ScreenState? state)
+    internal Keyboard ReadKeyboard(Slot slot, JsonNode? scope, ScreenState? state)
     {
         return slot.Expression
             ? PropertyTables.ParseKeyboard(Text(Run(slot, scope, state), "keyboard"))
@@ -311,7 +311,7 @@ internal sealed class Style
 
         if (Spoken.Heading >= 0)
         {
-            MauiReactor.VisualNodeExtensions.Set(visual, SemanticProperties.HeadingLevelProperty, (Microsoft.Maui.SemanticHeadingLevel)Spoken.Heading);
+            MauiReactor.VisualNodeExtensions.Set(visual, SemanticProperties.HeadingLevelProperty, (SemanticHeadingLevel)Spoken.Heading);
         }
     }
 
@@ -875,13 +875,13 @@ internal sealed class Style
             : parts;
     }
 
-    private static Microsoft.Maui.SafeAreaRegions Region(string text)
+    private static SafeAreaRegions Region(string text)
     {
-        Microsoft.Maui.SafeAreaRegions region = default;
+        SafeAreaRegions region = default;
         var any = false;
         foreach (var part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!Enum.TryParse(part, ignoreCase: true, out Microsoft.Maui.SafeAreaRegions parsed))
+            if (!Enum.TryParse(part, ignoreCase: true, out SafeAreaRegions parsed))
             {
                 throw new FormatException($"'{text}' is not a safe area.");
             }
@@ -1122,7 +1122,7 @@ internal sealed class Style
 
             if (span.FontAttributes is not null)
             {
-                item.FontAttributes = Enum.TryParse<Microsoft.Maui.Controls.FontAttributes>(span.FontAttributes, ignoreCase: true, out var attributes)
+                item.FontAttributes = Enum.TryParse<FontAttributes>(span.FontAttributes, ignoreCase: true, out var attributes)
                     ? attributes
                     : throw new FormatException($"'{span.FontAttributes}' is not a font attribute.");
             }
@@ -1325,7 +1325,7 @@ internal sealed class Style
 
         public List<GridLength> Lengths { get; } = [];
 
-        public List<Microsoft.Maui.Keyboard> Keyboards { get; } = [];
+        public List<Keyboard> Keyboards { get; } = [];
 
         public List<ImageSource> Images { get; } = [];
 

@@ -31,7 +31,7 @@ public static class MauiAppBuilderExtensions
             var settings = forge.CacheSettings;
             if (settings is null)
             {
-                return new ForgeService(client);
+                return new ForgeService(client, forge.DocumentValidator);
             }
 
             var store = settings.Resolve(services);
@@ -41,7 +41,7 @@ public static class MauiAppBuilderExtensions
                 store = new ForgeFileCacheStore(System.IO.Path.Combine(FileSystem.Current.CacheDirectory, "reactor-forge"));
             }
 
-            return new ForgeService(client, store, policy, settings.ScopeValue, TimeProvider.System);
+            return new ForgeService(client, store, policy, settings.ScopeValue, TimeProvider.System, forge.DocumentValidator);
         }
         catch
         {

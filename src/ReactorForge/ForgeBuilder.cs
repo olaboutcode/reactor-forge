@@ -5,6 +5,7 @@ namespace ReactorForge;
 /// The catalog primitives are already registered. The callback adds the app's components.
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
 /// <see cref="ConfigureCache"/> sets the document store and the policy for <c>Load</c>.
+/// <c>ConfigureDocumentValidator</c> accepts or rejects a document before it is drawn.
 /// <see cref="Tokens"/> replaces the map a <c>token</c> name reads when a node renders.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
@@ -13,6 +14,8 @@ public sealed class ForgeBuilder
     private Action<HttpClient>? _configureClient;
 
     private ForgeCache? _cache;
+
+    private Func<string, ForgeDocument, CancellationToken, ValueTask<bool>>? _validate;
 
     internal ForgeBuilder()
     {
@@ -40,6 +43,29 @@ public sealed class ForgeBuilder
         var cache = new ForgeCache();
         configure(cache);
         _cache = cache;
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the check that runs after <c>Parse</c> and before a page is drawn.
+    /// The hook receives the raw JSON, the parsed document, and the call's <see cref="CancellationToken"/>.
+    /// <see langword="false"/> fails that load or render. A later call replaces this hook.
+    /// </summary>
+    public ForgeBuilder ConfigureDocumentValidator(Func<string, ForgeDocument, CancellationToken, bool> validate)
+    {
+        ArgumentNullException.ThrowIfNull(validate);
+        return ConfigureDocumentValidator((json, document, cancellation) => new ValueTask<bool>(validate(json, document, cancellation)));
+    }
+
+    /// <summary>
+    /// Sets the check that runs after <c>Parse</c> and before a page is drawn.
+    /// The hook receives the raw JSON, the parsed document, and the call's <see cref="CancellationToken"/>.
+    /// <see langword="false"/> fails that load or render. A later call replaces this hook.
+    /// </summary>
+    public ForgeBuilder ConfigureDocumentValidator(Func<string, ForgeDocument, CancellationToken, ValueTask<bool>> validate)
+    {
+        ArgumentNullException.ThrowIfNull(validate);
+        _validate = validate;
         return this;
     }
 
@@ -77,4 +103,6 @@ public sealed class ForgeBuilder
     internal void ApplyClient(HttpClient client) => _configureClient?.Invoke(client);
 
     internal ForgeCache? CacheSettings => _cache;
+
+    internal Func<string, ForgeDocument, CancellationToken, ValueTask<bool>>? DocumentValidator => _validate;
 }

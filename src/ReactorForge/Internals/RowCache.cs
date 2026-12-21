@@ -37,7 +37,7 @@ internal static class RowCache
     /// <summary>
     /// The collection id separates two lists that read the same items path.
     /// </summary>
-    internal static string Scope(ComponentNode node, ReactorForge.Document.Path items)
+    internal static string Scope(ComponentNode node, Document.Path items)
     {
         var name = node.Id ?? items.Key;
         return string.Concat(name, "\0", items.Key);
@@ -86,7 +86,7 @@ internal static class RowCache
 
     private static ObservableCollection<Slot>? Listed(ComponentNode node, ScreenState state)
     {
-        return node.KeyFormula is null || node.Items is not ReactorForge.Document.Path items || !Applies(node)
+        return node.KeyFormula is null || node.Items is not Document.Path items || !Applies(node)
             ? null
             : Page(state).Lists.TryGetValue(Scope(node, items), out var rows)
                 ? rows

@@ -74,7 +74,8 @@ internal static class Version
 
     private static int _calls;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/keep-position", Show).WithName("GetKeepPosition");
+    internal static void Map(IEndpointRouteBuilder routes)
+        => routes.MapGet("/keep-position", Show).WithName("GetKeepPosition");
 
     private static async Task<IResult> Show(CancellationToken cancellation)
     {

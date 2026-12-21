@@ -10,18 +10,18 @@ namespace ReactorForge.Internals;
 /// </summary>
 internal static class Forms
 {
-    static readonly ConditionalWeakTable<VisualNode, List<IReadOnlyList<ReactorForge.Document.Action>>> Bindings = [];
+    static readonly ConditionalWeakTable<VisualNode, List<IReadOnlyList<Document.Action>>> Bindings = [];
 
-    static System.Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState>? handler;
+    static Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState>? handler;
 
-    internal static void Set(System.Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState> next) =>
+    internal static void Set(Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState> next) =>
         handler = next;
 
     internal static void Clear() => handler = null;
 
     internal static void Listen(
         VisualNode visual,
-        IReadOnlyList<ReactorForge.Document.Action> actions,
+        IReadOnlyList<Document.Action> actions,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)
@@ -41,7 +41,7 @@ internal static class Forms
         pending.Add(actions);
     }
 
-    private static bool HasSubmit(IReadOnlyList<ReactorForge.Document.Action> actions)
+    private static bool HasSubmit(IReadOnlyList<Document.Action> actions)
     {
         for (var index = 0; index < actions.Count; index++)
         {
@@ -54,7 +54,7 @@ internal static class Forms
         return false;
     }
 
-    private static bool IsSubmit(ReactorForge.Document.Action action)
+    private static bool IsSubmit(Document.Action action)
     {
         return action.Command is Submit
             && string.Equals(action.Source, "submit", StringComparison.Ordinal);
@@ -62,7 +62,7 @@ internal static class Forms
 
     private static void Arm(
         VisualNode visual,
-        List<IReadOnlyList<ReactorForge.Document.Action>> pending,
+        List<IReadOnlyList<Document.Action>> pending,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)
@@ -96,7 +96,7 @@ internal static class Forms
     }
 
     private static void Run(
-        List<IReadOnlyList<ReactorForge.Document.Action>> pending,
+        List<IReadOnlyList<Document.Action>> pending,
         JsonNode? item,
         ScreenState state,
         IReadOnlyList<string> inputs)

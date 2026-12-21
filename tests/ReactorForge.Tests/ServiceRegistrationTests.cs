@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Hosting;
 
@@ -102,6 +103,40 @@ public sealed class ServiceRegistrationTests
     }
 
     [Fact]
+    public void Validator_rejects_a_null_hook()
+    {
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            MauiApp.CreateBuilder().UseReactorForge(forge => forge.ConfigureDocumentValidator((Func<string, ForgeDocument, CancellationToken, bool>)null!)));
+
+        Assert.Equal("validate", error.ParamName);
+    }
+
+    [Fact]
+    public void A_later_validator_replaces_the_hook()
+    {
+        var first = 0;
+        var second = 0;
+        using var provider = Provider(forge => forge
+            .ConfigureDocumentValidator((string _, ForgeDocument _, CancellationToken _) =>
+            {
+                first++;
+                return true;
+            })
+            .ConfigureDocumentValidator((string _, ForgeDocument _, CancellationToken _) =>
+            {
+                second++;
+                return false;
+            }));
+        var service = provider.GetRequiredService<IForgeService>();
+
+        var phase = service.Render(ValidatorDocument, ValidatorData());
+
+        Assert.Equal(0, first);
+        Assert.Equal(1, second);
+        Assert.Equal("The document was rejected.", phase is Failed failed ? failed.Message : throw new InvalidOperationException("Expected a failed phase."));
+    }
+
+    [Fact]
     public void Cache_none_without_a_store_leaves_the_store_empty()
     {
         using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Policy(ForgeCachePolicy.None)));
@@ -110,6 +145,16 @@ public sealed class ServiceRegistrationTests
         Assert.Null(service.Store);
         Assert.Equal(ForgeCachePolicy.None, service.Policy);
     }
+
+    private const string ValidatorDocument = """
+        {
+          "version": "89-replace",
+          "pages": { "home": { "name": "label", "value": { "lit": "One" } } }
+        }
+        """;
+
+    private static JsonNode ValidatorData() =>
+        JsonNode.Parse("{}") ?? throw new InvalidOperationException("Expected a JSON document.");
 
     private static ServiceProvider Provider(Action<ForgeBuilder>? configure = null)
     {

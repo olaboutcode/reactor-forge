@@ -43,13 +43,13 @@ public partial class ForgeView : Component<ForgeViewState>
     string? _page;
 
     [Prop]
-    System.Action<ForgeNavigation>? _onNavigation;
+    Action<ForgeNavigation>? _onNavigation;
 
     [Prop]
-    System.Action<ForgeIntent>? _onIntent;
+    Action<ForgeIntent>? _onIntent;
 
     [Prop]
-    System.Action<string?>? _onTitle;
+    Action<string?>? _onTitle;
 
     [Prop]
     Func<VisualNode>? _loading;
@@ -100,9 +100,9 @@ public partial class ForgeView : Component<ForgeViewState>
 
     string? _propPage;
 
-    System.Action<ForgeNavigation>? _propNavigation;
+    Action<ForgeNavigation>? _propNavigation;
 
-    System.Action<ForgeIntent>? _propIntent;
+    Action<ForgeIntent>? _propIntent;
 
     /// <summary>
     /// Shows the loading, rendered, or failed view for the current phase.
@@ -115,8 +115,8 @@ public partial class ForgeView : Component<ForgeViewState>
         return phase switch
         {
             ReactorForge.Loading => _loading?.Invoke() ?? Notice("Loading the document."),
-            ReactorForge.Rendered rendered => _rendered?.Invoke(rendered.Node) ?? rendered.Node,
-            ReactorForge.Failed failed => _failed?.Invoke(failed.Message) ?? Notice(failed.Message),
+            Rendered rendered => _rendered?.Invoke(rendered.Node) ?? rendered.Node,
+            Failed failed => _failed?.Invoke(failed.Message) ?? Notice(failed.Message),
             null => Notice("The render has no phase."),
         };
     }

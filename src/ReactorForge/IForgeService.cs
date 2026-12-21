@@ -9,6 +9,8 @@ namespace ReactorForge;
 /// Load fetches that structure from a URL and takes the node the caller already has.
 /// <see cref="ForgeCachePolicy.None"/> is the policy when the caller omits one and the builder sets none.
 /// A render returns <see cref="Rendered"/> or <see cref="Failed"/>.
+/// <c>ConfigureDocumentValidator</c> accepts the raw JSON after <c>Parse</c> and before the page is drawn.
+/// <see langword="false"/> is <see cref="Failed"/> and nothing is drawn. A missing hook leaves this service unchanged.
 /// <see cref="Loading"/> is only a caller's starting phase.
 /// <c>UseReactorForge</c> registers one singleton. The client times out after 10 seconds.
 /// <c>ConfigureClient</c> overrides that client, or sets its base address and default headers.
@@ -31,8 +33,8 @@ public interface IForgeService
         JsonNode data,
         string? page = null,
         string? documentUrl = null,
-        System.Action<ForgeNavigation>? onNavigation = null,
-        System.Action<ForgeIntent>? onIntent = null);
+        Action<ForgeNavigation>? onNavigation = null,
+        Action<ForgeIntent>? onIntent = null);
 
     /// <summary>
     /// Awaits <paramref name="data"/>, then renders <paramref name="structure"/> against that node.
@@ -51,8 +53,8 @@ public interface IForgeService
         Func<CancellationToken, Task<JsonNode?>> data,
         string? page = null,
         string? documentUrl = null,
-        System.Action<ForgeNavigation>? onNavigation = null,
-        System.Action<ForgeIntent>? onIntent = null,
+        Action<ForgeNavigation>? onNavigation = null,
+        Action<ForgeIntent>? onIntent = null,
         CancellationToken cancellation = default);
 #pragma warning restore CA1716
 
@@ -73,8 +75,8 @@ public interface IForgeService
         string url,
         JsonNode? data = null,
         string? page = null,
-        System.Action<ForgeNavigation>? onNavigation = null,
-        System.Action<ForgeIntent>? onIntent = null,
+        Action<ForgeNavigation>? onNavigation = null,
+        Action<ForgeIntent>? onIntent = null,
         ForgeCachePolicy? cache = null,
         CancellationToken cancellation = default);
 }

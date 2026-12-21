@@ -193,14 +193,14 @@ public static class Forge
         return formulas;
     }
 
-    private static IReadOnlyList<ReactorForge.Document.Action> Lower(IReadOnlyList<ReactorForge.Document.Action> actions)
+    private static IReadOnlyList<Document.Action> Lower(IReadOnlyList<Document.Action> actions)
     {
         if (actions.Count == 0)
         {
             return actions;
         }
 
-        var lowered = new ReactorForge.Document.Action[actions.Count];
+        var lowered = new Document.Action[actions.Count];
         for (var index = 0; index < actions.Count; index++)
         {
             lowered[index] = Lower(actions[index]);
@@ -209,7 +209,7 @@ public static class Forge
         return lowered;
     }
 
-    private static ReactorForge.Document.Action Lower(ReactorForge.Document.Action action)
+    private static Document.Action Lower(Document.Action action)
     {
         return action.Command is Store store
             ? action with { Command = new Store(Lower(store.Assignments)) }
@@ -274,7 +274,7 @@ public static class Forge
     /// The snapshot is the action's <c>fields</c>, or every <c>entry</c> id on the screen. The values are the screen state for those keys.
     /// A button click or an entry completion runs it. A submit with no handler throws <see cref="InvalidOperationException"/>.
     /// </summary>
-    public static void Submit(System.Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState> handler)
+    public static void Submit(Action<string, IReadOnlyDictionary<string, JsonNode?>, JsonNode?, ScreenState> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         Forms.Set(handler);
@@ -404,8 +404,8 @@ public static class Forge
         JsonNode data,
         ScreenState? state = null,
         string? documentUrl = null,
-        System.Action<ForgeNavigation>? onNavigation = null,
-        System.Action<ForgeIntent>? onIntent = null)
+        Action<ForgeNavigation>? onNavigation = null,
+        Action<ForgeIntent>? onIntent = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(data);
@@ -431,7 +431,7 @@ public static class Forge
         string page,
         JsonNode data,
         ScreenState state,
-        ReactorForge.Document.Command command)
+        Document.Command command)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrEmpty(page);
@@ -657,7 +657,7 @@ public static class Forge
         ScreenState state)
     {
         if (!string.Equals(node.Name, "picker", StringComparison.Ordinal)
-            || node.Items is not ReactorForge.Document.Path items
+            || node.Items is not Document.Path items
             || visual is not MauiReactor.Picker picker)
         {
             return visual;
@@ -723,7 +723,7 @@ public static class Forge
 
     private static List<VisualNode> Rows(
         ComponentNode node,
-        ReactorForge.Document.Path items,
+        Document.Path items,
         ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -769,7 +769,7 @@ public static class Forge
     private static List<VisualNode> Keyed(
         ComponentNode node,
         Formula key,
-        ReactorForge.Document.Path items,
+        Document.Path items,
         JsonArray array,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,

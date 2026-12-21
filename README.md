@@ -747,7 +747,7 @@ builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
     .Store(services => services.GetRequiredService<SqliteForgeCacheStore>())));
 ```
 
-`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
+`Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one. The policy starts at `None`, which fetches and leaves the store unread. `NetworkFirst` fetches, writes a body that parses and is accepted, and renders a fresh stored body when the request fails or times out. `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with the message `A stored document is missing.`
 
 `maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
 
@@ -779,6 +779,18 @@ new ForgeView()
 ```
 
 The screen-state bag for a page that the user edits lives on `ForgeView`.
+
+## Document validation
+
+`ConfigureDocumentValidator` on `UseReactorForge` runs after `Parse` and before the page is drawn. The hook receives the raw JSON, the parsed document, and the call's cancellation token. It returns `bool` or `ValueTask<bool>`. `false` is `Failed` with the message `The document was rejected.` and nothing is drawn. A later call replaces the earlier one. When the hook is absent, load and render are unchanged.
+
+```csharp
+// app
+builder.UseReactorForge(forge => forge.ConfigureDocumentValidator((json, document, cancellation) =>
+    json.Contains("\"version\"", StringComparison.Ordinal)));
+```
+
+`Load` checks a fetched body and a stored body. A rejected body is not stored. `Forge.Parse` and `Forge.Render` do not call the hook.
 
 ## ForgeView
 

@@ -10,7 +10,7 @@ namespace ReactorForge;
 public readonly union ForgeNavigation(OpenUrl, ShowPage, GoBack);
 
 /// <summary>
-/// Opens the document at <see cref="Url"/>. <see cref="ReactorForge.Presentation"/> is <see cref="ReactorForge.Presentation.Push"/> or <see cref="ReactorForge.Presentation.Sheet"/> when the action names one.
+/// Opens the document at <see cref="Url"/>. <see cref="ReactorForge.Presentation"/> is <see cref="Presentation.Push"/> or <see cref="Presentation.Sheet"/> when the action names one.
 /// </summary>
 /// <param name="Url">The resolved address.</param>
 /// <param name="Row">The row that was tapped, or the screen data when the navigation is not in a list.</param>
