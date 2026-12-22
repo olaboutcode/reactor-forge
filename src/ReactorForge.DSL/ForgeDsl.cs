@@ -130,6 +130,9 @@ public static partial class ForgeDsl
         return new Concat(parts);
     }
 
+    /// <summary>
+    /// Chooses <paramref name="whenTrue"/> or <paramref name="whenFalse"/>. This is a value.
+    /// </summary>
     public static Expr If(Expr condition, Expr whenTrue, Expr whenFalse) => new Choose(condition, whenTrue, whenFalse);
 
     public static Expr Coalesce(Expr left, Expr right) => new Coalesce(left, right);
@@ -251,7 +254,7 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Skips this node when <paramref name="expression"/> is false. A case list uses <see cref="Case"/> and <see cref="Default"/>.
+    /// Skips this node and its children when <paramref name="expression"/> is false. A collection row uses <see cref="Case"/> and <see cref="Default"/>.
     /// </summary>
     public static ComponentNode When(this ComponentNode component, Expr expression)
     {
@@ -263,7 +266,7 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Selects this prototype when <paramref name="expression"/> is true. <see cref="Default"/> is the last child.
+    /// Selects this collection child when <paramref name="expression"/> is true. <see cref="Default"/> is the last child.
     /// </summary>
     public static ComponentNode Case(this ComponentNode component, Expr expression)
     {

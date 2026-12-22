@@ -11,6 +11,7 @@ The document package is `Reactor.Forge.Document`. The server package is `Reactor
 - [Server DSL](#server-dsl)
   - [Templates](#templates)
   - [Values](#values)
+  - [If, When, and Case](#if-when-and-case)
   - [Lists](#lists)
   - [Properties](#properties)
   - [Actions](#actions)
@@ -125,7 +126,7 @@ new ForgeView()
 ForgeDsl.Check(document);
 ```
 
-A path step is `components.<name>`, `pages.<name>`, `children[<index>]`, `properties.<name>`, `actions[<index>]`, or `value`. An unknown property on a catalog primitive, a property value of the wrong shape, an unknown opcode, a missing component name, and a blank version fail the check. A collection needs one `default`, and that default is last. A prototype sets `case` or `default`, and it does not set `when`. `case` and `default` on any other node fail the check. Two cases that lower to the same opcodes fail the check. The message names the items path. A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+A path step is `components.<name>`, `pages.<name>`, `children[<index>]`, `properties.<name>`, `actions[<index>]`, or `value`. An unknown property on a catalog primitive, a property value of the wrong shape, an unknown opcode, a missing component name, and a blank version fail the check. One collection child is the row. Several children are cases and one last `default`. A prototype does not set `when`. `case` and `default` on any other node fail the check. Two cases that lower to the same opcodes fail the check. The message names the items path. A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
 `Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache.
 
@@ -167,7 +168,7 @@ A registered name is left as that primitive. `Component` on the `UseReactorForge
 
 ### Values
 
-A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is an expression: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. `when` uses the same expressions. A false `when` skips that node and its children.
+A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is an expression: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. `If` chooses one of two values. `When` and `Case` are separate calls. See [If, When, and Case](#if-when-and-case).
 
 `Parse` lowers the expression to opcodes and folds one with no path to a literal. `token` stays an opcode until `Render`. `Render` switches on those opcodes. There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
 
@@ -179,15 +180,14 @@ ForgeDsl.Label(
     ForgeDsl.If(
         ForgeDsl.Gt(ForgeDsl.Path("count"), ForgeDsl.Lit(0)),
         ForgeDsl.Path("title"),
-        ForgeDsl.Lit("Empty")))
-    .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")));
+        ForgeDsl.Lit("Empty")));
 ```
 
 ```csharp
 // app
 new ForgeView()
     .Url("http://localhost:5257/home")
-    .Data(JsonNode.Parse("""{ "title": "One", "count": 4, "kind": "article" }""")!)
+    .Data(JsonNode.Parse("""{ "title": "One", "count": 4 }""")!)
     .Page("show");
 ```
 
@@ -221,9 +221,48 @@ builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(Str
 }));
 ```
 
+### If, When, and Case
+
+`If`, `When`, and `Case` each choose a different thing. `If` chooses a value. `When` chooses whether a node is rendered. `Case` chooses which child builds one collection row.
+
+`If` is an expression. It takes a condition, the value when that condition is true, and the value when it is false. It can sit in a label, a property, or another expression.
+
+```csharp
+ForgeDsl.Label(
+    ForgeDsl.If(
+        ForgeDsl.Gt(ForgeDsl.Path("count"), ForgeDsl.Lit(0)),
+        ForgeDsl.Path("title"),
+        ForgeDsl.Lit("Empty")));
+```
+
+`When` marks a node. It takes one expression. A false result skips that node and its children. The other nodes on the page still render. The same call hides one label or a whole stack.
+
+```csharp
+ForgeDsl.Label(ForgeDsl.Lit("Shown"))
+    .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")));
+
+ForgeDsl.VStack(
+    ForgeDsl.Label(ForgeDsl.Lit("Child of a hidden stack")).FontSize(22))
+    .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")));
+```
+
+`Case` marks a collection child. The children are the case list, in order, and `Default` is last. Call `Case` on the row and pass the condition. Call `Default` on the row that covers every item the cases missed. `Default` takes no condition. The first true case builds the row. A collection child cannot set `When`.
+
+```csharp
+ForgeDsl.CollectionView(
+    "rows",
+    ForgeDsl.Label("title")
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+    ForgeDsl.Label("title")
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
+    ForgeDsl.Label("title").Default());
+```
+
+One child, with no `Case` and no `Default`, is the row for every item. The list rules are in [Lists](#lists).
+
 ### Lists
 
-`items` selects an array. One child is the row. Several children are a case list: `Case` marks a conditional prototype, and `Default` matches every row the cases did not. The cases come first and the `Default` is last. The first true case builds the row. That row is the scope for `value` and `case`. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+`items` selects an array. One child is the row. Several children are a case list. See [If, When, and Case](#if-when-and-case). `Case` marks a conditional prototype, and `Default` matches every row the cases did not. The cases come first and the `Default` is last. The first true case builds the row. That row is the scope for `value` and `case`. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
 
 `CollectionView` and `CarouselView` take the items path and the children. A picker uses `Items` for an array of strings.
 
