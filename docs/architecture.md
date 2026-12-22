@@ -51,7 +51,12 @@ The structure document is the layout. It holds node names, paths, presentation l
 
 The data document holds those domain values. The app passes it to `ForgeView` or to `Render`. Paths read it. Inside a row, a path reads that row.
 
-Screen state holds the literals that belong to the open page: the initial `State` values, what `Set` writes, and what an `entry` id stores as the user types. That bag is not the data document, and it is not part of the structure cache. A counter or a field can change while the structure stays put.
+Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
+
+- The bag starts from the page's initial `State` values. `Set` writes one key. An `entry` id stores what the user types.
+- A value is a string, a number, or a bool. A key is one identifier. The bag stays at or under 4 KB.
+- A new page builds a new bag. Disposing the view drops it.
+- The bag is not the data document, and it is not part of the structure cache. Forge does not persist it. Domain values stay in the data document. A field can change while the structure stays put.
 
 ## Request, cache, parse, render
 

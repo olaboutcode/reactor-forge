@@ -186,7 +186,9 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Writes one screen state key when the action runs. It does not render.
+    /// Writes one local literal when the action runs.
+    /// A value that is not a string, a number, or a bool fails then.
+    /// It does not render.
     /// </summary>
     public static Command Set(string key, Expr value)
     {

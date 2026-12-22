@@ -46,6 +46,7 @@ internal static class DocumentCheck
 
     private static void Walk(string path, ComponentNode node, bool prototype)
     {
+        CheckState(path, node);
         if (!prototype && (node.Case is not null || node.Default))
         {
             var field = node.Case is not null ? "case" : "default";
@@ -96,6 +97,29 @@ internal static class DocumentCheck
             }
 
             Walk(propertyPath, nested, prototype: false);
+        }
+    }
+
+    private static void CheckState(string path, ComponentNode node)
+    {
+        if (node.State is not { } state)
+        {
+            return;
+        }
+
+        var size = 0;
+        foreach (var entry in state)
+        {
+            if (!LocalLiterals.IsIdentifier(entry.Key))
+            {
+                throw new FormatException($"{path}.state: '{entry.Key}' is not an identifier.");
+            }
+
+            size += LocalLiterals.Size(entry.Key, entry.Value);
+            if (size > LocalLiterals.Budget)
+            {
+                throw new FormatException($"{path}.state: {LocalLiterals.OverBudget}");
+            }
         }
     }
 

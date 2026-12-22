@@ -2,6 +2,8 @@
 
 Server-driven UI for [MauiReactor](https://github.com/adospace/reactorui-maui). The server sends a document. The app renders it from registered components. The layout carries paths and presentation literals. A second JSON document carries the domain text. The host owns the pages, the chrome, and the back stack.
 
+Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager. A value is a string, a number, or a bool. A key is one identifier. The bag stays at or under 4 KB. Domain values stay in the data document.
+
 ## Getting started
 
 Install the template, return one document, and host a `ForgeView` at that address.

@@ -8,7 +8,7 @@
 
 The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClient` replaces that client, or sets the base address and the default headers. The service does not dispose the client.
 
-The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. Changing `Page` builds a bag for that page.
+The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
 
 Set `Url`, `Data`, `Page`, and `Cache`.
 
@@ -92,11 +92,16 @@ ForgeDsl.Label("title")
 - A document with no pages throws `FormatException`.
 - A payload that is not a JSON object throws `JsonException`.
 
+`Check` and `Parse` also throw `FormatException` when a `state` key is not an identifier, or when those literals are over 4 KB. A `state` value that is not a string, a number, or a bool fails `Parse`. An expression there says `Screen state holds literals.`
+
 `Render` throws `FormatException` for:
 
 - A row that matches no case, or a null item.
 - A key that is not a string, or a duplicate key.
 - A missing token.
+- A `set` or an entry write whose value is not a string, a number, or a bool.
+- A `set` key or an entry id that is not an identifier.
+- Local literals over 4 KB. The message is `The local literals are over 4 KB.`
 
 The case and key messages name the items path.
 

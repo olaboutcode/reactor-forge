@@ -11,7 +11,7 @@ namespace ReactorForge;
 /// Parses a document payload and renders a page.
 /// Every catalog primitive is already registered, from <c>vStack</c> and <c>label</c> through <c>indicatorView</c>.
 /// <c>Component</c> adds a factory or replaces one, including a layout, <c>collectionView</c>, or a content primitive.
-/// An <c>entry</c> with an <c>id</c> seeds screen state from <c>value</c> when that key is empty, and writes each keystroke there.
+/// An <c>entry</c> with an <c>id</c> seeds a literal from <c>value</c> when that key is empty. A missing value stores nothing. Keystrokes write that key.
 /// A keystroke renders again only when another node reads that key.
 /// A navigation calls the handler passed to <c>Render</c> to open a url, show a page, or go back.
 /// A missing navigation handler throws when that action runs.

@@ -650,16 +650,22 @@ new ForgeView()
 
 ### Screen state
 
+Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
+
 A page can hold initial literals under `state`. `State` on the page root is what `ScreenState.From` copies.
 
+- A value is a string, a number, or a bool. An object, an array, or null is rejected.
+- A key is one identifier. A dot is rejected. The bag stays at or under 4 KB. The count is the UTF-8 size of each key and its value. Every entry id counts.
+- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set` or an entry write that breaks them fails at render.
 - A path that starts with `state` reads that bag.
 - A `set` action writes one key. An `entry` with an `id` uses that id as a key.
+- An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal.
+- Keystrokes write the key and render again only when another node reads that key.
 - The parsed document stays cached. The bag lives with the render, so a counter or a field can change while the structure stays put.
 - `Set` writes the bag on tap, and the mounted view renders again.
 - `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand.
-- An entry seeds the key from `value` when the bag does not hold it.
-- Keystrokes write the key and render again only when another node reads that key.
 - An editor id is the node id. Replacing `entry` on that builder skips the seed and the keystrokes.
+- Changing the page builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist the bag. Domain values stay in the data document.
 
 ```csharp
 // server
@@ -1113,7 +1119,7 @@ The template registers the hook and accepts a document that has a `home` page. T
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.
 
-- It keeps the screen state for the current page, and a later render uses that bag.
+- It keeps the screen state for the current page, and a later render uses that bag. Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 - The page does not keep a document, a data node, and an error.
 - The view reports a navigation through `OnNavigation` and a popup or a named intent through `OnIntent`.

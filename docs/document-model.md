@@ -101,11 +101,14 @@ A string argument to a value is a path. `Label("title")` reads `title` from the 
 
 A color, a size, and a radius are presentation. A string passed to a property method is that literal. Pass an `Expr` when the property follows a path. An omitted property keeps the control's own default.
 
-Screen state is the other local store.
+Screen state is the other local store. Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
 
+- A value is a string, a number, or a bool. An object, an array, or null is rejected. A key is one identifier. The bag stays at or under 4 KB. Every entry id counts.
 - `State` on the page root sets the initial literal. `Set` writes one key. An `entry` id uses that id as a key.
-- Those values live with the render.
-- They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them.
+- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set` or an entry write that breaks them fails at render.
+- A missing entry value stores nothing. An empty string is a literal.
+- Those values live with the render. A new page builds a new bag. Disposing the view drops it. Forge does not cache or persist the bag.
+- They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them. Domain values stay in the data document.
 
 ```csharp
 ForgeDsl.Button(ForgeDsl.Lit("Open"))

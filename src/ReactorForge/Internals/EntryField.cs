@@ -4,7 +4,8 @@ using MauiReactor;
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Seeds an entry id and writes keystrokes into screen state.
+/// Seeds an entry id from a literal and writes keystrokes into screen state.
+/// A missing value stores nothing.
 /// A keystroke asks the mounted component to render again only when another node reads that key.
 /// </summary>
 internal static class EntryField
@@ -38,7 +39,8 @@ internal static class EntryField
         var id = node.Id;
         entry.OnTextChanged((TextChangedEventArgs args) =>
         {
-            state.Write(id, JsonValue.Create(args.NewTextValue));
+            // A cleared field can report null. An empty string is the stored literal.
+            state.Write(id, JsonValue.Create(args.NewTextValue ?? ""));
             if (OtherReads(screen, templates, id, node, isFactory))
             {
                 ((IVisualNode)entry).GetContainerComponent()?.InvalidateComponent();
@@ -65,10 +67,18 @@ internal static class EntryField
         {
             if (isField(node) && node.Id is { } id)
             {
+                if (!Document.Internals.LocalLiterals.IsIdentifier(id))
+                {
+                    throw new FormatException($"'{id}' is not an identifier.");
+                }
+
                 if (!state.Holds(id))
                 {
                     var evaluated = node.ValueFormula is { } formula ? Evaluation.Run(formula, scope, state) : null;
-                    state.Write(id, evaluated?.DeepClone());
+                    if (evaluated is not null)
+                    {
+                        state.Write(id, evaluated.DeepClone());
+                    }
                 }
 
                 Remember(inputs, id);

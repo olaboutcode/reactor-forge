@@ -369,6 +369,7 @@ The landed code has:
 - One node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit.
 - `graphicsView`, `webView`, and `hybridWebView` are outside the catalog.
 - `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page.
+- That bag is local literals: a string, a number, or a bool, one identifier per key, at or under 4 KB. It is not a state manager. A new page builds a new bag. Disposing the view drops it. Forge does not cache or persist it.
 - A popup action calls `OnIntent`, and the view does not open the popup. An `intent` action calls `OnIntent` with the name, the evaluated value, the row, and the screen state. The view does not perform the call.
 - The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls and reads and writes the `motions` array. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and leaves the `MotionPlayer` stopped until the app or a button calls it.
 - The sample homepage lists the catalog, then `badge` and `indicator`, then navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion, then the async data example, then the KeepPosition example.

@@ -9,6 +9,7 @@ namespace ReactorForge;
 /// Loads a UI document and renders one page.
 /// The view stores the phase, so the page does not keep a document, a data node, and an error.
 /// It keeps the screen state for the current page, and a later render uses that bag.
+/// Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
 /// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
 /// A <c>Data</c> callback stays on <see cref="Loading"/> until it completes, then renders with that node.
