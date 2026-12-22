@@ -134,11 +134,20 @@ The data document is separate:
 Forge.Render(document, "home", data);
 ```
 
-A string `value` or `items` is a key path into that JSON, not text and not a C# property path. `author.city` means: index `author`, then index `city`. The current row is the scope, so `title` reads the row's title. A nested list gives the inner row the name `item` and keeps the outer row's name. An object in `value` is an expression, defined below. A path whose first segment is `state` reads the screen state bag instead of the row.
+A string `value` or `items` is a key path into that JSON. It is not text and not a C# property path.
+
+- `author.city` means: index `author`, then index `city`.
+- The current row is the scope, so `title` reads the row's title.
+- A nested list gives the inner row the name `item` and keeps the outer row's name.
+- An object in `value` is an expression, defined below.
+- A path whose first segment is `state` reads the screen state bag instead of the row.
 
 `Parse` splits each key once and stores the segments on the node. `Render` walks a `JsonNode` with those segments. It does not call `GetProperty`, and it does not compile expression trees. Both of those break an iOS AOT publish. Dictionary and `JsonNode` indexing do not.
 
-A built-in `label` turns the resolved value into `Label(...)`, applies the packed style, and attaches the node's `actions`. A built-in `vStack` does the same with its children. An override receives that same packed style. `Apply` writes every property the document set. A typed custom leaf deserializes its own properties with the app's `JsonSerializerContext`. That is the AOT-safe serializer. Forge never learns the `Prayer` type.
+- A built-in `label` turns the resolved value into `Label(...)`, applies the packed style, and attaches the node's `actions`.
+- A built-in `vStack` does the same with its children.
+- An override receives that same packed style. `Apply` writes every property the document set.
+- A typed custom leaf deserializes its own properties with the app's `JsonSerializerContext`. That is the AOT-safe serializer. Forge never learns the `Prayer` type.
 
 ## Node
 
@@ -175,7 +184,10 @@ They sit under `properties`, so a control property cannot collide with `name`, `
 
 A literal is presentation and belongs in the structure. `"Morning Prayer"` stays in the data document. A property that follows the row or the screen state is an expression, the same language as `value`.
 
-The generator runs when Reactor.Forge is compiled. It is not part of a payload change. A shipped app already contains every setter the generator saw, which is what lets the server change a color, a size, a radius, the tree, or a motion recipe the document can describe, without a new build. A later app build is only for a primitive or a property that did not exist in that binary, or for behavior that stays in code: the shell, drag, pinch, scrub, audio, auth.
+The generator runs when Reactor.Forge is compiled. It is not part of a payload change.
+
+- A shipped app already contains every setter the generator saw. The server can change a color, a size, a radius, the tree, or a motion recipe the document can describe, without a new build.
+- A later app build is only for a primitive or a property that did not exist in that binary, or for behavior that stays in code: the shell, drag, pinch, scrub, audio, auth.
 
 `Parse` pays the conversion cost. That generator emits, for each primitive, a property id, a converter, and a direct applier. `textColor` becomes a `Color`. `fontSize` becomes a `double`. A thickness or a corner radius becomes that struct. An enum name becomes the enum. A `path` stores key segments instead of a converted value. Each property the document actually sets is one record: the id, and either the converted value or the path. Unset properties are absent. The converted values live in typed buffers, so a `Color` is not boxed. The version cache stores those records. The color string is parsed once.
 
@@ -194,7 +206,12 @@ A string is a path. An object is an expression. `Parse` lowers either one into a
 { "if": [ { "eq": [ { "path": "kind" }, "audio" ] }, "Audio", "Article" ] }
 ```
 
-The opcode set is fixed: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`. An expression with no `path` folds to a literal at `Parse`. `token` stays an opcode, and the app resolves the name when the node renders. The version cache stores the opcodes. A new formula in a payload uses this set and needs no app build. A new opcode does.
+The opcode set is fixed: `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`.
+
+- An expression with no `path` folds to a literal at `Parse`.
+- `token` stays an opcode, and the app resolves the name when the node renders.
+- The version cache stores the opcodes.
+- A new formula in a payload uses this set and needs no app build. A new opcode does.
 
 `when` uses the same list. A false result skips the node, so the children are not built.
 
@@ -283,15 +300,27 @@ A url names another document.
 { "action": "navigate", "url": { "path": "href" }, "presentation": "sheet" }
 ```
 
-A string is that address. A path is read from the tapped row. A relative url resolves against the current document. The row is the next page's data. A page name renders a page in the current document. `presentation` is `push` or `sheet`. The host performs it. `ForgeView` reports the tap and keeps no history.
+- A string is that address. A path is read from the tapped row.
+- A relative url resolves against the current document. The row is the next page's data.
+- A page name renders a page in the current document. `presentation` is `push` or `sheet`.
+- The host performs it. `ForgeView` reports the tap and keeps no history.
 
 ## Motion
 
 This target belongs to `Reactor.Forge.Motion` and `Reactor.Forge.Motion.DSL`. `Reactor.Forge` and `Reactor.Forge.DSL` do not carry it.
 
-A motion is a Reactor.Motion recipe on the node. The document stores the calls. A `timeline` is replayed with `Motion.Timeline`. The other recipes are replayed with `Motion.Define`. The client binds the result with `BindMotion` and does not start playback. `id` on the motion names the `MotionPlayer`. `ForgeMotion.OnBind` receives that player when the view loads. A button `player` object calls `forward`, `reverse`, `pause`, `reset`, or `resume` on that id. The page still only receives the `VisualNode` from `Forge.Render`.
+A motion is a Reactor.Motion recipe on the node. The document stores the calls.
 
-`target` is the child `id` passed to bind as the view name. When it is omitted, the recipe binds to the node that carries the motion. `steps` keeps call order. The step key is the method: `fadeIn`, `opacity`, `withDuration`, `withSpring`, `path`, `backgroundColor`, `width`, `cornerRadius`, `keyframes`, `then`, `add`, `and`, and the other track, timing, and paint methods `Reactor.Motion` exposes as data. An empty `timeline` carries the beat defaults (`duration`, `easing`, `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace`, `perspective`, `spring`, `springVelocity`, `pose`). A `timeline` with `steps` is the first beat. `then` and `add` place the later beats. `Transform`, `OnBeat`, and the other callbacks are not calls. Drag, pinch, press, and scrub stay in the app.
+- A `timeline` is replayed with `Motion.Timeline`. The other recipes are replayed with `Motion.Define`.
+- The client binds the result with `BindMotion` and does not start playback.
+- `id` on the motion names the `MotionPlayer`. `ForgeMotion.OnBind` receives that player when the view loads.
+- A button `player` object calls `forward`, `reverse`, `pause`, `reset`, or `resume` on that id.
+- The page still only receives the `VisualNode` from `Forge.Render`.
+- `target` is the child `id` passed to bind as the view name. When it is omitted, the recipe binds to the node that carries the motion.
+- `steps` keeps call order. The step key is the method: `fadeIn`, `opacity`, `withDuration`, `withSpring`, `path`, `backgroundColor`, `width`, `cornerRadius`, `keyframes`, `then`, `add`, `and`, and the other track, timing, and paint methods `Reactor.Motion` exposes as data.
+- An empty `timeline` carries the beat defaults: `duration`, `easing`, `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace`, `perspective`, `spring`, `springVelocity`, `pose`.
+- A `timeline` with `steps` is the first beat. `then` and `add` place the later beats.
+- `Transform`, `OnBeat`, and the other callbacks are not calls. Drag, pinch, press, and scrub stay in the app.
 
 ```json
 {
@@ -335,7 +364,28 @@ Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its set
 
 ## Implementation
 
-The landed code has one node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page. A popup action calls `OnIntent`, and the view does not open the popup. An `intent` action calls `OnIntent` with the name, the evaluated value, the row, and the screen state. The view does not perform the call. The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls and reads and writes the `motions` array. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and leaves the `MotionPlayer` stopped until the app or a button calls it. The sample homepage lists the catalog, then `badge` and `indicator`, then navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion, then the async data example, then the KeepPosition example. Navigation, templates, state, urls, and forms each stack their examples on one page. The catalog, commands, expressions, when, properties, layout, and motion each open a list, and a row opens one example. The files for a group live in one directory. Badge and indicator live under CustomComponents. The host theme sets the page, the navigation page, and the Lexend type. `Load` can keep the structure JSON in a store chosen with `ConfigureCache`. The modes are `None`, `NetworkFirst`, `CacheFirst`, and `CacheOnly`. The sample keeps those documents in SQLite. The writer sets `version` to the ordinal SHA-256 of the document JSON, with that field left out of the hash. `ForgeDsl.Check` walks a document and throws before the host writes the response. The message names the node, and `Parse` uses the same messages. A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id. `format` is an opcode for a date, a time, a number, a currency, a percent, and a count. `token` names a literal the app resolves when the node renders. One collection child is the row. Several children are cases and one default. The first true case builds the row, and the default matches the rest. A row that matches nothing fails Render. A collection can name a key path. Render evaluates it once per row, and the same key reuses that row. A catalog primitive can set `semanticDescription` and `headingLevel`. The builder is `ReactorForge.DSL.Semantics`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse. The client references `Reactor.Forge.Document` and does not reference `Reactor.Forge.DSL`. `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document. `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts the home page. The behavior is in `docs/reference.md` and the guides under `docs/`.
+The landed code has:
+
+- One node, a document of `version`, `components`, and `pages`, expression opcodes, screen state, packed catalog properties, the catalog from `vStack` and `label` through `indicatorView`, navigation intents, and form submit.
+- `graphicsView`, `webView`, and `hybridWebView` are outside the catalog.
+- `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page.
+- A popup action calls `OnIntent`, and the view does not open the popup. An `intent` action calls `OnIntent` with the name, the evaluated value, the row, and the screen state. The view does not perform the call.
+- The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls and reads and writes the `motions` array. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and leaves the `MotionPlayer` stopped until the app or a button calls it.
+- The sample homepage lists the catalog, then `badge` and `indicator`, then navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion, then the async data example, then the KeepPosition example.
+- Navigation, templates, state, urls, and forms each stack their examples on one page. The catalog, commands, expressions, when, properties, layout, and motion each open a list, and a row opens one example. The files for a group live in one directory. Badge and indicator live under CustomComponents.
+- The host theme sets the page, the navigation page, and the Lexend type.
+- `Load` can keep the structure JSON in a store chosen with `ConfigureCache`. The modes are `None`, `NetworkFirst`, `CacheFirst`, and `CacheOnly`. The sample keeps those documents in SQLite.
+- The writer sets `version` to the ordinal SHA-256 of the document JSON, with that field left out of the hash. `ForgeDsl.Check` walks a document and throws before the host writes the response. The message names the node, and `Parse` uses the same messages.
+- A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
+- `format` is an opcode for a date, a time, a number, a currency, a percent, and a count. `token` names a literal the app resolves when the node renders.
+- One collection child is the row. Several children are cases and one default. The first true case builds the row, and the default matches the rest. A row that matches nothing fails Render.
+- A collection can name a key path. Render evaluates it once per row, and the same key reuses that row.
+- A catalog primitive can set `semanticDescription` and `headingLevel`. The builder is `ReactorForge.DSL.Semantics`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse.
+- The client references `Reactor.Forge.Document` and does not reference `Reactor.Forge.DSL`.
+- `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document.
+- `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts the home page.
+
+The behavior is in `docs/reference.md` and the guides under `docs/`.
 
 Do these in this order. Each one is shippable on its own, and each one leaves the tests green. The numbers are the GitHub issues.
 

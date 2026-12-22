@@ -36,7 +36,11 @@ One child, with no `Case` and no `Default`, is the row for every item.
 ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
 ```
 
-Several children are a case list. Call `Case` on the row and pass the condition. Call `Default` on the last child. `Default` takes no condition. The first true case builds the row. `Default` builds every row the cases missed. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+Several children are a case list.
+
+- Call `Case` on the row and pass the condition. Call `Default` on the last child. `Default` takes no condition.
+- The first true case builds the row. `Default` builds every row the cases missed.
+- A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
 
 ```csharp
 ForgeDsl.CollectionView(
@@ -48,7 +52,12 @@ ForgeDsl.CollectionView(
     ForgeDsl.Label("title").Default());
 ```
 
-A case list has one `Default`, and it is last. A `Default` with no `Case` fails. An empty collection fails because it needs a row. A prototype does not set `When`. `Case` and `Default` on a node that is not a collection child fail.
+A case list has these rules:
+
+- One `Default`, and it is last. A `Default` with no `Case` fails.
+- An empty collection fails because it needs a row.
+- A prototype does not set `When`.
+- `Case` and `Default` on a node that is not a collection child fail.
 
 `key` names a path. `Render` evaluates it once per row and reuses the row with that string. A missing key keeps the index. The worked example is [List with cases](examples/list-cases.md). `If`, `When`, and `Case` are three different choices. The side-by-side is in the [reference](reference.md#if-when-and-case).
 
@@ -92,7 +101,11 @@ A string argument to a value is a path. `Label("title")` reads `title` from the 
 
 A color, a size, and a radius are presentation. A string passed to a property method is that literal. Pass an `Expr` when the property follows a path. An omitted property keeps the control's own default.
 
-Screen state is the other local store. `State` on the page root sets the initial literal. `Set` writes one key. An `entry` id uses that id as a key. Those values live with the render. They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them.
+Screen state is the other local store.
+
+- `State` on the page root sets the initial literal. `Set` writes one key. An `entry` id uses that id as a key.
+- Those values live with the render.
+- They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them.
 
 ```csharp
 ForgeDsl.Button(ForgeDsl.Lit("Open"))
@@ -105,9 +118,18 @@ The button caption is a literal. The label text is data. The [form](examples/for
 
 ## Custom properties
 
-Every settable property of a catalog primitive travels under `properties`. The method name is the MAUI setter. The document key is that name in camelCase. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. An unknown property on a catalog primitive fails `Parse`. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+Every settable property of a catalog primitive travels under `properties`.
 
-A name that is not a catalog primitive keeps its properties. `Property` sets one. `Object` builds an object. `Render` evaluates the map and passes it to the factory. There is no method named `Custom`. The call is `Property`.
+- The method name is the MAUI setter. The document key is that name in camelCase.
+- `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter.
+- An unknown property on a catalog primitive fails `Parse`.
+- A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+
+A name that is not a catalog primitive keeps its properties.
+
+- `Property` sets one. `Object` builds an object.
+- `Render` evaluates the map and passes it to the factory.
+- There is no method named `Custom`. The call is `Property`.
 
 ```csharp
 ForgeDsl.Component("badge")

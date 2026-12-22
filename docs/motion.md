@@ -1,6 +1,10 @@
 # Motion
 
-Motion is an adapter. `Reactor.Forge`, `Reactor.Forge.Document`, and `Reactor.Forge.DSL` do not read or play a recipe. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls, including `Timeline`, and reads and writes the `motions` array. An unknown call fails there. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline` after the children exist.
+Motion is an adapter.
+
+- `Reactor.Forge`, `Reactor.Forge.Document`, and `Reactor.Forge.DSL` do not read or play a recipe.
+- `Reactor.Forge.Motion.DSL` records Reactor.Motion calls, including `Timeline`, and reads and writes the `motions` array. An unknown call fails there.
+- `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline` after the children exist.
 
 An app that skips `ConfigureMotion` leaves the array unread.
 

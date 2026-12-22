@@ -80,9 +80,13 @@ The cache policies, the validator, and the errors are in [runtime](runtime.md).
 
 ## What the host owns
 
-The app owns every page and the back stack. A navigation button calls `OnNavigation` with a page name, a resolved url, or back. The view does not push, pop, or load that url. A popup and a named intent call `OnIntent`. The view does not open the popup and does not perform the call.
+The app owns every page and the back stack.
 
-The host also owns the shell, the window, the title bar, the flyout, and the browser. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app.
+- A navigation button calls `OnNavigation` with a page name, a resolved url, or back. The view does not push, pop, or load that url.
+- A popup and a named intent call `OnIntent`. The view does not open the popup and does not perform the call.
+- The host also owns the shell, the window, the title bar, the flyout, and the browser.
+- `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives.
+- Edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app.
 
 The page title on the document is text for a page the host already has. `OnTitle` reports it. The host applies it.
 

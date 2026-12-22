@@ -10,9 +10,20 @@ The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClie
 
 The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. Changing `Page` builds a bag for that page.
 
-Set `Url`, `Data`, `Page`, and `Cache`. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup or a named intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+Set `Url`, `Data`, `Page`, and `Cache`.
 
-`Data` accepts a node or a callback. The view stays on `Loading` until the callback completes. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object.
+- `OnNavigation` receives a request to show a page, open a url, or go back.
+- `OnIntent` receives a popup or a named intent.
+- `OnTitle` receives the page title, or null when the phase is not `Rendered`.
+- `Loading`, `Rendered`, and `Failed` are optional views.
+- A blank url fails with `A document URL is required.`
+
+`Data` accepts a node or a callback.
+
+- The view stays on `Loading` until the callback completes.
+- A new callback, and a new `Url`, cancel the one still running.
+- A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`.
+- A callback that returns null renders against an empty object.
 
 The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new data callback for that page renders again and keeps the screen state.
 
@@ -33,7 +44,12 @@ Two stores, and they hold different things.
 | `CacheFirst` | Renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. |
 | `CacheOnly` | Renders the stored body and sends no request. A missing body is `Failed` with `A stored document is missing.` |
 
-`maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected. A failed fetch on `CacheFirst` or `NetworkFirst` leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. A body that fails `Parse` is removed. A rejected body is not stored.
+`maxAge` is optional.
+
+- A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
+- A failed fetch on `CacheFirst` or `NetworkFirst` leaves the stored body on screen, including an expired one.
+- A missing body stays on `Loading` until the fetch finishes.
+- A body that fails `Parse` is removed. A rejected body is not stored.
 
 A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 
@@ -71,10 +87,31 @@ ForgeDsl.Label("title")
 
 ## Errors
 
-`Check` and `Parse` share one set of messages. The message starts with the node path, for example `pages.home.children[2].properties.fontSize: Unknown property 'fontSizee' on 'label'.` A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+`Check` and `Parse` share one set of messages. The message starts with the node path, for example `pages.home.children[2].properties.fontSize: Unknown property 'fontSizee' on 'label'.`
 
-`Render` throws `FormatException` for a row that matches no case, a null item, a key that is not a string, a duplicate key, and a missing token. The case and key messages name the items path.
+- A document with no pages throws `FormatException`.
+- A payload that is not a JSON object throws `JsonException`.
 
-`Load` turns `HttpRequestException` and `TaskCanceledException` into `Failed`. `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`. An empty page is `Failed` with `The page is empty.` A cancelled load throws `OperationCanceledException`.
+`Render` throws `FormatException` for:
 
-A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. A popup or a named intent with no `OnIntent` handler throws when that action runs. A submit with no `Forge.Submit` handler throws when that action runs. `set` still writes the screen state.
+- A row that matches no case, or a null item.
+- A key that is not a string, or a duplicate key.
+- A missing token.
+
+The case and key messages name the items path.
+
+`Load` turns these into `Failed`:
+
+- `HttpRequestException` and `TaskCanceledException`.
+- `JsonException`, `FormatException`, and `InvalidOperationException`.
+- An empty page, with the message `The page is empty.`
+
+A cancelled load throws `OperationCanceledException`.
+
+These throw `InvalidOperationException` when the action runs:
+
+- A navigate or a back action with no navigation handler.
+- A popup or a named intent with no `OnIntent` handler.
+- A submit with no `Forge.Submit` handler.
+
+`set` still writes the screen state.
