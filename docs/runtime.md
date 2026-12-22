@@ -1,0 +1,80 @@
+# Runtime
+
+`Forge.Parse` reads the JSON. `Forge.Render` walks one page and returns a `VisualNode`. `UseReactorForge` registers one `IForgeService`. `ForgeView` injects that service, loads `Url`, and stores the phase.
+
+## ForgeView and ForgeService
+
+`ForgeService` is the implementation. `Render` uses JSON the caller already has. It also accepts a callback that returns the data document. `Load` fetches the structure from a URL and still takes the data node the caller already has. `Load` renders with an empty object when data is omitted.
+
+The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClient` replaces that client, or sets the base address and the default headers. The service does not dispose the client.
+
+The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. Changing `Page` builds a bag for that page.
+
+Set `Url`, `Data`, `Page`, and `Cache`. `OnNavigation` receives a request to show a page, open a url, or go back. `OnIntent` receives a popup or a named intent. `OnTitle` receives the page title, or null when the phase is not `Rendered`. `Loading`, `Rendered`, and `Failed` are optional views. A blank url fails with `A document URL is required.`
+
+`Data` accepts a node or a callback. The view stays on `Loading` until the callback completes. A new callback, and a new `Url`, cancel the one still running. A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A callback that returns null renders against an empty object.
+
+The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new data callback for that page renders again and keeps the screen state.
+
+The call shapes are in the [reference](reference.md#forgeservice) and [ForgeView](reference.md#forgeview).
+
+## Caching
+
+Two stores, and they hold different things.
+
+`Forge.Parse` keeps the lowered document for one `version`. The cache holds the opcodes and the packed properties. The same version returns that document. Screen state is not part of it.
+
+`ConfigureCache` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one.
+
+| Policy | What it does |
+|---|---|
+| `None` | Fetches and leaves the store unread. This is the start. |
+| `NetworkFirst` | Fetches, writes a body that parses and is accepted, and renders a fresh stored body when the request fails or times out. |
+| `CacheFirst` | Renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. |
+| `CacheOnly` | Renders the stored body and sends no request. A missing body is `Failed` with `A stored document is missing.` |
+
+`maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected. A failed fetch on `CacheFirst` or `NetworkFirst` leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes. A body that fails `Parse` is removed. A rejected body is not stored.
+
+A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
+
+`Scope` is the app's label for whose copy of a URL is stored. The default is an empty string. `ClearAsync(null)` removes every label. `ClearAsync(scope)` removes one.
+
+`Store` takes an `IForgeCacheStore`, or a delegate the service calls when it is created. The service does not dispose the store. A policy other than `None` with no store uses `ForgeFileCacheStore` under the MAUI cache directory. `new ForgeService(client)` keeps no store. A screen passes a policy to `Load` or to `ForgeView`. The store and the scope stay on the builder.
+
+The file layout and the sample SQLite table are in the [reference](reference.md#document-cache).
+
+## ConfigureDocumentValidator
+
+The hook runs after `Parse` and before the page is drawn. It receives the raw JSON, the parsed document, and the call's cancellation token. It returns `bool` or `ValueTask<bool>`. `false` is `Failed` with `The document was rejected.` and nothing is drawn. A later call replaces the earlier one. When the hook is absent, load and render are unchanged.
+
+`Load` checks a fetched body and a stored body. `Forge.Parse` and `Forge.Render` do not call the hook.
+
+The template accepts a document that has a `home` page. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. `Parse` does not read the signature.
+
+## Tokens
+
+`token` names a literal the app resolves when the node renders. The document stores the name. `Parse` keeps the opcode, so one document serves both appearances. `Render` reads the name from the map passed to `Tokens` and converts that literal with the property's converter. A color, a size, or a radius is that literal. A missing name fails `Render`. Replacing the map and rendering again uses the new literal. The names are not read from the data document.
+
+```csharp
+builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["color.ink"] = "#1C1C1E",
+    ["type.body"] = "17",
+}));
+```
+
+```csharp
+ForgeDsl.Label("title")
+    .TextColor(ForgeDsl.Token("color.ink"))
+    .FontSize(ForgeDsl.Token("type.body"));
+```
+
+## Errors
+
+`Check` and `Parse` share one set of messages. The message starts with the node path, for example `pages.home.children[2].properties.fontSize: Unknown property 'fontSizee' on 'label'.` A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+
+`Render` throws `FormatException` for a row that matches no case, a null item, a key that is not a string, a duplicate key, and a missing token. The case and key messages name the items path.
+
+`Load` turns `HttpRequestException` and `TaskCanceledException` into `Failed`. `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`. An empty page is `Failed` with `The page is empty.` A cancelled load throws `OperationCanceledException`.
+
+A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs. A popup or a named intent with no `OnIntent` handler throws when that action runs. A submit with no `Forge.Submit` handler throws when that action runs. `set` still writes the screen state.

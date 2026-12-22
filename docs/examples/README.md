@@ -1,0 +1,10 @@
+# Examples
+
+Four documents. Each one is a shape the library already has.
+
+- [Home and detail](home-and-detail.md) is two pages, a push, and a back.
+- [List with cases](list-cases.md) is one child for every row, then `Case`, `Case`, `Default`.
+- [Form](form.md) keeps typed values in screen state and sends them with `Submit`.
+- [Custom component](custom-component.md) registers a name and reads `Property` values.
+
+The sample app under `samples/` shows the same behaviors on a device. The route list is in the [reference](../reference.md#sample).

@@ -1,0 +1,99 @@
+# Architecture
+
+Reactor.Forge sends a document from the server and renders it in a MauiReactor app. The server and the app share the document package. They do not share a UI stack.
+
+## Packages
+
+```mermaid
+flowchart LR
+  subgraph server [Server]
+    DSL[Reactor.Forge.DSL]
+    MotionDSL[Reactor.Forge.Motion.DSL]
+  end
+  subgraph shared [Shared]
+    Doc[Reactor.Forge.Document]
+  end
+  subgraph app [App]
+    Client[Reactor.Forge]
+    Motion[Reactor.Forge.Motion]
+  end
+  DSL --> Doc
+  MotionDSL --> Doc
+  Client --> Doc
+  Motion --> Client
+  Motion --> MotionDSL
+  Motion --> RM[Reactor.Motion]
+```
+
+`Reactor.Forge.Document` is the JSON shape. It references neither MAUI nor the builder.
+
+`Reactor.Forge.DSL` is the server builder, `ForgeDsl`. It references the document package and does not reference MAUI or MauiReactor.
+
+`Reactor.Forge` is the client. `Forge` parses and renders. `ForgeView` loads a page. The client references the document package and does not reference the DSL.
+
+`Reactor.Forge.Motion.DSL` records a Reactor.Motion recipe on the server. `Reactor.Forge.Motion` plays that recipe in the app through the `Reactor.Motion` package. Both are optional. A document with no motion leaves them out.
+
+JSON is the payload. The host sends the document. The app does not compile the server project.
+
+## Server and client
+
+The server fills nodes and returns JSON. `ForgeDsl.Check` can reject a document before that response is written. The server does not render.
+
+The app parses the JSON, checks it when a validator is registered, and renders one page into a `VisualNode`. It registers the MauiReactor primitives, any component the app invented, and the token map. It owns the `HttpClient`, the document cache, and the screen the user is looking at.
+
+Motion follows the same split. The server records the recipe. The app replays it after the children exist. Binding a player does not start playback.
+
+## Document, data, and local literals
+
+Three JSON values meet at render.
+
+The structure document is the layout. It holds node names, paths, presentation literals, and properties. `Label("title")` stores the path `title`. `Lit("Open")` stores the characters Open. A color, a size, and a radius belong in `properties`. The structure carries no domain sentence such as a prayer title.
+
+The data document holds those domain values. The app passes it to `ForgeView` or to `Render`. Paths read it. Inside a row, a path reads that row.
+
+Screen state holds the literals that belong to the open page: the initial `State` values, what `Set` writes, and what an `entry` id stores as the user types. That bag is not the data document, and it is not part of the structure cache. A counter or a field can change while the structure stays put.
+
+## Request, cache, parse, render
+
+```mermaid
+sequenceDiagram
+  participant Host
+  participant View as ForgeView
+  participant Cache
+  participant Parse as Forge.Parse
+  participant Render as Forge.Render
+  Host->>View: Url, Data, Page
+  View->>Cache: structure for this scope and URL
+  Cache-->>View: stored body, or the fetch
+  View->>Parse: JSON
+  Note over Parse: same version returns the lowered document
+  Parse-->>View: document
+  View->>Render: page, data, screen state
+  Render-->>Host: VisualNode
+```
+
+`ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
+
+`ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id.
+
+The cache policies, the validator, and the errors are in [runtime](runtime.md).
+
+## What the host owns
+
+The app owns every page and the back stack. A navigation button calls `OnNavigation` with a page name, a resolved url, or back. The view does not push, pop, or load that url. A popup and a named intent call `OnIntent`. The view does not open the popup and does not perform the call.
+
+The host also owns the shell, the window, the title bar, the flyout, and the browser. `graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Edge swipe, drag, pinch, scrubbing, audio, lock screen, auth, and payment stay in the app.
+
+The page title on the document is text for a page the host already has. `OnTitle` reports it. The host applies it.
+
+Screen state is the small bag for the current page. Accounts, the navigation stack, and anything that must survive as app state stay in the host.
+
+> **Expressiveness ceiling**
+>
+> Reactor.Forge expressions are intentionally limited (`if`, comparisons, arithmetic, `format`, `token`, and the rest of the opcode list).
+>
+> There are no loops or custom functions.
+>
+> When you need aggregation, grouping, or multi-step logic, compute it on the server and put the result in the data document, or handle it in a custom component.
+
+The opcode list is in [document model](document-model.md). The full reference is [reference](reference.md).

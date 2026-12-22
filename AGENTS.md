@@ -2,7 +2,7 @@
 
 Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. The app renders it from registered components. The public client type is `Forge`, in the same role as Reactor.Motion's `Motion`. The server builder is `ForgeDsl`.
 
-`docs/PLAN.md` is the design and the implementation list. `README.md` describes the code that exists. Until that list is finished, the two files disagree. Read the Implementation section and the source before editing. A section of the plan is a target. The source is the behavior.
+`docs/PLAN.md` is the design and the implementation list. `README.md` is the short landing page. The behavior is in `docs/architecture.md`, `docs/getting-started.md`, `docs/document-model.md`, `docs/runtime.md`, `docs/motion.md`, `docs/examples/`, and the detailed `docs/reference.md`. Until the plan is finished, the plan and those docs disagree. Read the Implementation section and the source before editing. A section of the plan is a target. The source is the behavior.
 
 ## Layout
 
@@ -25,7 +25,7 @@ C# namespaces are `ReactorForge`, `ReactorForge.Document`, and `ReactorForge.DSL
 
 ## What the code does today
 
-`README.md` describes the code that exists. It shows how `ForgeDsl` builds a document, how `Forge` renders one, and how `ForgeService` and `ForgeView` load a page.
+`docs/reference.md` is the field-by-field behavior. The guides next to it cover the architecture, the template, the document model, the runtime, motion, and the examples.
 
 `Forge.Parse` returns the document from `Reactor.Forge.Document`. The client does not reference `Reactor.Forge.DSL`. The host references the DSL and does not reference MAUI. JSON is the payload the host sends.
 
@@ -101,11 +101,13 @@ A sample screen shows a behavior the library already has. Do not add a library A
 
 Update a doc when the change affects it. Skip a doc the change does not touch.
 
-- Public behavior: `README.md` and the XML comments on the public members.
+- Landing page: `README.md`.
+- Behavior: `docs/architecture.md`, `docs/getting-started.md`, `docs/document-model.md`, `docs/runtime.md`, `docs/motion.md`, `docs/examples/`, and `docs/reference.md`.
+- Public member comments: the XML comments.
 - Design or the implementation list: `docs/PLAN.md`.
 - Agent workflow or build rules: `AGENTS.md`.
 
-Leave each doc describing the behavior the code now has. `README.md` is that behavior. `AGENTS.md` and the status paragraph in `docs/PLAN.md` do not copy it. `docs/PLAN.md` describes a target inside the Implementation list and the paragraph that says what the code still has.
+Leave each doc describing the behavior the code now has. `README.md` stays the short landing page. The guides and `docs/reference.md` are the behavior. `AGENTS.md` and the status paragraph in `docs/PLAN.md` do not copy it. `docs/PLAN.md` describes a target inside the Implementation list and the paragraph that says what the code still has.
 
 ## Changes
 

@@ -1,0 +1,121 @@
+# Document model
+
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. `Document` starts it. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name.
+
+The writer sets `version` to the ordinal SHA-256 hex of the components and pages. That field is left out of the hash. The same structure keeps the same hex. A changed node produces a new one.
+
+## Node shape
+
+One node shape. Fields the node does not use are omitted. There is no `kind` field.
+
+A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `case`, `default`, `when`, `children`, `actions`, `properties`, and `state`. Layout and lists are fields on that node. Motion is not one of them. The motion packages add a `motions` array when the server writes the document with `ForgeMotionDsl.Write`.
+
+`value` and `when` are expressions. `properties` are property values. `state` values are literals. An action pairs a source with a command.
+
+`Check` walks the document on the server and throws `FormatException` before the host writes the response. `Parse` uses the same messages. The message starts with the node path. The rules and the path steps are in the [reference](reference.md#document).
+
+## Templates
+
+A template is a named node in `components`. `Render` expands that name before it consults the registry. A repeated card stays in the document. A template cannot replace a registered primitive. A template that expands itself throws `InvalidOperationException`.
+
+```csharp
+var document = ForgeDsl.Document()
+    .Define("line", ForgeDsl.Label("title"))
+    .Page("show", ForgeDsl.Use("line"), "Home");
+```
+
+A name the app invented is a custom component, not a template. The app registers it with `Component` on `UseReactorForge`. See [Custom properties](#custom-properties).
+
+## Lists, cases, and Default
+
+`items` selects an array. `CollectionView` and `CarouselView` take that path and the children. A picker uses `Items` for an array of strings, which is not a prototype list.
+
+One child, with no `Case` and no `Default`, is the row for every item.
+
+```csharp
+ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
+```
+
+Several children are a case list. Call `Case` on the row and pass the condition. Call `Default` on the last child. `Default` takes no condition. The first true case builds the row. `Default` builds every row the cases missed. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+
+```csharp
+ForgeDsl.CollectionView(
+    "rows",
+    ForgeDsl.Label("title")
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+    ForgeDsl.Label("title")
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
+    ForgeDsl.Label("title").Default());
+```
+
+A case list has one `Default`, and it is last. A `Default` with no `Case` fails. An empty collection fails because it needs a row. A prototype does not set `When`. `Case` and `Default` on a node that is not a collection child fail.
+
+`key` names a path. `Render` evaluates it once per row and reuses the row with that string. A missing key keeps the index. The worked example is [List with cases](examples/list-cases.md). `If`, `When`, and `Case` are three different choices. The side-by-side is in the [reference](reference.md#if-when-and-case).
+
+## Expressions
+
+An object value is an opcode. The list is fixed:
+
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`.
+
+`Parse` lowers the object to opcodes and folds one with no path to a literal. `token` stays an opcode until `Render`. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
+
+`If` chooses a value. It takes a condition, the value when that condition is true, and the value when it is false.
+
+```csharp
+ForgeDsl.Label(
+    ForgeDsl.If(
+        ForgeDsl.Gt(ForgeDsl.Path("count"), ForgeDsl.Lit(0)),
+        ForgeDsl.Path("title"),
+        ForgeDsl.Lit("Empty")));
+```
+
+`When` chooses whether a node is rendered. A false result skips that node and its children.
+
+`format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map passed to `Tokens`. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
+
+> **Expressiveness ceiling**
+>
+> Reactor.Forge expressions are intentionally limited (`if`, comparisons, arithmetic, `format`, `token`, and the rest of the opcode list).
+>
+> There are no loops or custom functions.
+>
+> When you need aggregation, grouping, or multi-step logic, compute it on the server and put the result in the data document, or handle it in a custom component.
+
+Reflection and `Expression.Compile()` break an iOS AOT publish, so a new opcode needs a new app build and a formula inside this list does not.
+
+## Local literals
+
+A string argument to a value is a path. `Label("title")` reads `title` from the data document, or from the current row.
+
+`Lit` writes a presentation literal into the structure: the characters Open, a number, or a bool. Use it for a caption that is part of the layout. Domain text stays in the data document. The structure holds the path.
+
+A color, a size, and a radius are presentation. A string passed to a property method is that literal. Pass an `Expr` when the property follows a path. An omitted property keeps the control's own default.
+
+Screen state is the other local store. `State` on the page root sets the initial literal. `Set` writes one key. An `entry` id uses that id as a key. Those values live with the render. They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them.
+
+```csharp
+ForgeDsl.Button(ForgeDsl.Lit("Open"))
+    .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
+
+ForgeDsl.Label("title");
+```
+
+The button caption is a literal. The label text is data. The [form](examples/form.md) example keeps typed fields in the screen bag.
+
+## Custom properties
+
+Every settable property of a catalog primitive travels under `properties`. The method name is the MAUI setter. The document key is that name in camelCase. `Parse` lowers a known property to an id and a converted value. `Render` calls the generated setter. An unknown property on a catalog primitive fails `Parse`. A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
+
+A name that is not a catalog primitive keeps its properties. `Property` sets one. `Object` builds an object. `Render` evaluates the map and passes it to the factory. There is no method named `Custom`. The call is `Property`.
+
+```csharp
+ForgeDsl.Component("badge")
+    .Value("item.tag")
+    .Property("caption", ForgeDsl.Lit("New"))
+    .Margin(24, 8);
+```
+
+`caption` and `margin` both stay in that map. `Parse` does not pack them, because `badge` is not a catalog primitive. The same `Margin` call on a `label` is packed, and an unknown name on that label fails `Parse`. The app registers `badge` and reads the map. The pair of snippets is in [Custom component](examples/custom-component.md).
+
+`ReactorForge.DSL.Semantics` sets `semanticDescription` and `headingLevel`. Those attached properties are not on `ForgeDsl`. The property catalog, colors, and object shapes are in the [reference](reference.md#properties).
