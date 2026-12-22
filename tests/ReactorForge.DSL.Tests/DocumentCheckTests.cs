@@ -92,7 +92,7 @@ public sealed class DocumentCheckTests
                 ForgeDsl.BoxView().CornerRadius(4).IsEnabled(true),
                 ForgeDsl.Grid().Columns("*", "*"),
                 ForgeDsl.Border().Shadow("#000000", 4, 0.2, 0, 1).StrokeCornerRadius(1, 2, 3, 4),
-                ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"))
+                ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Default())
                     .ItemsLayout(new VerticalGridItemsLayout(2))
                     .Header(ForgeDsl.Label("heading"))
                     .EmptyView(ForgeDsl.Label(ForgeDsl.Lit("None"))),

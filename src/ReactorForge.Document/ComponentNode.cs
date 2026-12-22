@@ -29,12 +29,28 @@ public sealed record class ComponentNode
     public Path? Items { get; init; }
 
     /// <summary>
+    /// True when the children are row prototypes. A picker reads an array of strings.
+    /// </summary>
+    internal bool IsCollection =>
+        Items is not null && !string.Equals(Name, "picker", StringComparison.Ordinal);
+
+    /// <summary>
     /// A path evaluated once per row. The string is that row's identity.
     /// </summary>
     public Expr? Key { get; init; }
 
     /// <summary>
-    /// An expression. Stored and not evaluated.
+    /// Selects this prototype when the expression is true. A node that is not a prototype does not set it.
+    /// </summary>
+    public Expr? Case { get; init; }
+
+    /// <summary>
+    /// Matches every row the cases did not. A collection has one, and it is last.
+    /// </summary>
+    public bool Default { get; init; }
+
+    /// <summary>
+    /// Skips this node when the expression is false. A prototype does not set it.
     /// </summary>
     public Expr? When { get; init; }
 
@@ -44,7 +60,12 @@ public sealed record class ComponentNode
     internal Formula? ValueFormula { get; init; }
 
     /// <summary>
-    /// <see cref="When"/> lowered to postfix opcodes. It is not run.
+    /// <see cref="Case"/> lowered to postfix opcodes. Absent when there is no case.
+    /// </summary>
+    internal Formula? CaseFormula { get; init; }
+
+    /// <summary>
+    /// <see cref="When"/> lowered to postfix opcodes. It is not run until render.
     /// </summary>
     internal Formula? WhenFormula { get; init; }
 

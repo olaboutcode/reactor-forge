@@ -12,6 +12,6 @@ public static class GetWhenEndpoint
         When.Hidden.Map(routes);
         When.HiddenStack.Map(routes);
         When.Matched.Map(routes);
-        When.Omitted.Map(routes);
+        When.Default.Map(routes);
     }
 }

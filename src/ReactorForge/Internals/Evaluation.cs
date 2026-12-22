@@ -33,11 +33,13 @@ internal static class Evaluation
             : throw new InvalidOperationException("A formula did not leave one value.");
     }
 
-    public static bool IsTrue(JsonNode? value)
+    public static bool IsTrue(JsonNode? value) => IsTrue(value, "when");
+
+    public static bool IsTrue(JsonNode? value, string field)
     {
         return TryFlag(value, out var flag)
             ? flag
-            : throw new FormatException("when needs a boolean.");
+            : throw new FormatException($"{field} needs a boolean.");
     }
 
     private static JsonNode? Apply(

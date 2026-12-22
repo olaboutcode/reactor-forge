@@ -1,7 +1,7 @@
 namespace ClientApp.Components.When;
 
 /// <summary>
-/// The first when that is true builds the row. A child with no when matches the rows that remain.
+/// The first case that is true builds the row. The default matches the rows that remain.
 /// </summary>
 internal sealed class MatchedExample : Component
 {

@@ -108,19 +108,22 @@ internal static class EntryField
         List<string> inputs,
         HashSet<string> expanding)
     {
-        if (node.Items is Document.Path items)
+        if (node.IsCollection && node.Items is Document.Path items)
         {
             if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
             {
                 throw new FormatException($"'{items.Key}' is not an array.");
             }
 
-            foreach (var element in array)
+            for (var index = 0; index < array.Count; index++)
             {
-                if (element is JsonNode row && Match(node.Children, row, state) is { } prototype)
+                if (array[index] is not JsonNode row)
                 {
-                    SeedNode(prototype, row, templates, state, isFactory, isField, inputs, expanding);
+                    throw new FormatException($"{items.Key}[{index}] is null.");
                 }
+
+                var prototype = Prototypes.Select(node.Children, row, state, items.Key, index);
+                SeedNode(prototype, row, templates, state, isFactory, isField, inputs, expanding);
             }
 
             return;
@@ -143,20 +146,6 @@ internal static class EntryField
         }
 
         inputs.Add(id);
-    }
-
-    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)
-    {
-        for (var index = 0; index < prototypes.Count; index++)
-        {
-            var prototype = prototypes[index];
-            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row, state)))
-            {
-                return prototype;
-            }
-        }
-
-        return null;
     }
 
     private static bool Skipped(ComponentNode node, JsonNode scope, ScreenState state) =>
@@ -183,7 +172,7 @@ internal static class EntryField
             return (!ReferenceEquals(node, entry) && Mentions(node, key)) || WalkChildren(node, templates, key, entry, isFactory, expanding);
         }
 
-        if (Reads(node.WhenFormula, key))
+        if (Reads(node.WhenFormula, key) || Reads(node.CaseFormula, key))
         {
             return true;
         }
@@ -224,6 +213,7 @@ internal static class EntryField
 
     private static bool Mentions(ComponentNode node, string key) =>
         Reads(node.ValueFormula, key)
+        || Reads(node.CaseFormula, key)
         || Reads(node.WhenFormula, key)
         || Reads(node.KeyFormula, key)
         || Reads(node.PropertyFormulas, key)
@@ -263,6 +253,7 @@ internal static class EntryField
     private static bool Reads(ComponentNode node, string key)
     {
         if (Reads(node.ValueFormula, key)
+            || Reads(node.CaseFormula, key)
             || Reads(node.WhenFormula, key)
             || Reads(node.KeyFormula, key)
             || Reads(node.PropertyFormulas, key)

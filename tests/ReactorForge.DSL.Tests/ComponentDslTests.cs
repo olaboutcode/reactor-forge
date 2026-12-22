@@ -181,6 +181,8 @@ public sealed class ComponentDslTests
         Assert.Null(restored.Value);
         Assert.Null(restored.Items);
         Assert.Null(restored.Key);
+        Assert.Null(restored.Case);
+        Assert.False(restored.Default);
         Assert.Null(restored.When);
         Assert.Null(restored.Properties);
         Assert.Null(restored.State);

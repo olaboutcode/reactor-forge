@@ -94,7 +94,7 @@ new ForgeView()
 
 ## Document
 
-A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
+A document has a `version`, a `components` map, and a `pages` map. Each page has a name, an optional title, and one body node. A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `case`, `default`, `when`, `children`, `actions`, `properties`, and `state`. One node shape keeps layout and lists on the same fields. Empty fields are omitted. There is no `kind` field. The host picks the page it already owns and applies the title.
 
 `Document` starts a document. `Define` stores a template. `Page` stores a named body and an optional title. `Use` places a template by name. The writer sets `version` to the ordinal SHA-256 hex of the components and pages, and that field is left out of the hash. The same structure keeps the same hex. A changed node produces a new one, and `CacheFirst` replaces the open page when it does. A payload keeps the `version` string it carries.
 
@@ -125,7 +125,7 @@ new ForgeView()
 ForgeDsl.Check(document);
 ```
 
-A path step is `components.<name>`, `pages.<name>`, `children[<index>]`, `properties.<name>`, `actions[<index>]`, or `value`. An unknown property on a catalog primitive, a property value of the wrong shape, an unknown opcode, a missing component name, and a blank version fail the check. A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
+A path step is `components.<name>`, `pages.<name>`, `children[<index>]`, `properties.<name>`, `actions[<index>]`, or `value`. An unknown property on a catalog primitive, a property value of the wrong shape, an unknown opcode, a missing component name, and a blank version fail the check. A collection needs one `default`, and that default is last. A prototype sets `case` or `default`, and it does not set `when`. `case` and `default` on any other node fail the check. Two cases that lower to the same opcodes fail the check. The message names the items path. A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
 `Parse` returns the cached document when `version` is unchanged. The cache holds the opcodes and the packed properties. Screen state is not part of the cache.
 
@@ -223,17 +223,17 @@ builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(Str
 
 ### Lists
 
-`items` selects an array. The children are prototypes. The first `when` that matches builds that row. A child with no `when` matches the rest. That row is the scope for `value` and `when`. A row that matches nothing is omitted. The document chooses the row.
+`items` selects an array. The children are prototypes. `Case` marks a conditional prototype. `Default` matches every row the cases did not. A collection has zero or more cases and exactly one `Default`, and that `Default` is last. The first true case builds the row. That row is the scope for `value` and `case`. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
 
-`CollectionView` and `CarouselView` take the items path and the prototypes. A picker uses `Items` for an array of strings. One child with no `when` repeats for every row.
+`CollectionView` and `CarouselView` take the items path and the prototypes. A picker uses `Items` for an array of strings. The repeating child of a one-child list is `Default()`.
 
 ```csharp
 // server
 ForgeDsl.CollectionView(
     "rows",
     ForgeDsl.Label("title")
-        .When(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
-    ForgeDsl.Label("title"));
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+    ForgeDsl.Label("title").Default());
 ```
 
 ```csharp
@@ -253,7 +253,7 @@ new ForgeView()
 `key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
 
 ```csharp
-ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id")
+ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card").Default()).Key("id")
 ```
 
 ```json
@@ -311,7 +311,7 @@ ForgeDsl.BoxView()
 ForgeDsl.Picker("city")
     .ItemDisplayBinding("name");
 
-ForgeDsl.CollectionView("rows")
+ForgeDsl.CollectionView("rows", ForgeDsl.Label("name").Default())
     .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
 
 ForgeDsl.Label("title")
@@ -846,7 +846,7 @@ Changing `Page` builds a bag for that page. The view renders again when `Data`, 
 
 The API listens on `http://localhost:5257` and `https://localhost:7293`. It does not return MauiReactor nodes. The Android emulator reaches that listener at `http://10.0.2.2:5257`, and the sample uses that address on Android.
 
-Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The key screen also shows the open and later data documents. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Server/Forge/{Group}`, and the page is under `samples/ClientApp/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `omitted`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, and `heading`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
+Each example is its own document. Under the note, the page shows the DSL definition and the app call, formatted as C#. The key screen also shows the open and later data documents. A code box scrolls sideways, and a line stays on one row. The route is `GET /{group}/{id}`. The file is under `samples/Server/Forge/{Group}`, and the page is under `samples/ClientApp/Components/{Group}`. Catalog is `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, and `indicator-view`. Navigation is `push` and `sheet`. Commands are `navigate`, `set`, `submit`, `popup`, `intent`, and `back`. Expressions are the opcodes from `eq` through `token`. When is `shown`, `hidden`, `hidden-stack`, `matched`, and `default`. Templates are `rows` and `primitive`. State is `boolean`, `number`, and `path`. Properties are `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, and `heading`. Urls are `path`, `relative`, and `sheet`. Forms are `every-field` and `completed`. Layout is `no-cells`, `column-span`, `row-span`, and `flags`. Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples. A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`. `badge` is `GET /badge`. The document sets `featured`, `count`, `note`, `caption`, `margin`, and `shadow`. `indicator` is `GET /indicator`. The `UseReactorForge` callback registers both names. The value is `models`, and the data document supplies the four slides. One image dot marks the selected slide.
 

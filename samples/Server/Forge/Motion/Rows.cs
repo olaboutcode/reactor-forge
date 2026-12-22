@@ -21,15 +21,21 @@ internal static class Rows
 
     internal const string Dsl = """
         ForgeDsl
-            .Label(ForgeDsl.Path("title"))
-            .Motion(ForgeMotionDsl.Player(
-                "row-one",
-                ForgeMotionDsl.Define(motion => motion
-                    .FadeIn()
-                    .WithDuration(900))))
-            .When(ForgeDsl.Eq(
-                ForgeDsl.Path("title"),
-                ForgeDsl.Lit("One")));
+            .VStack(
+                ForgeDsl
+                    .Label(ForgeDsl.Path("title"))
+                    .Motion(ForgeMotionDsl.Player(
+                        "row-one",
+                        ForgeMotionDsl.Define(motion => motion
+                            .FadeIn()
+                            .WithDuration(900))))
+                    .Case(ForgeDsl.Eq(
+                        ForgeDsl.Path("title"),
+                        ForgeDsl.Lit("One"))),
+                ForgeDsl
+                    .Label(ForgeDsl.Path("title"))
+                    .Default())
+            .Items("rows");
         """;
 
     internal const string App = """
@@ -47,7 +53,8 @@ internal static class Rows
         ForgeDsl.VStack(
             Row("One", One, motion => motion.FadeIn()),
             Row("Two", Two, motion => motion.SlideIn(SlideFrom.Left, 96)),
-            Row("Three", Three, motion => motion.ScaleIn(0.4)))
+            Row("Three", Three, motion => motion.ScaleIn(0.4)),
+            ForgeDsl.Label(ForgeDsl.Path("title")).Default())
         .Items("rows")
         .Spacing(8);
 
@@ -60,6 +67,6 @@ internal static class Rows
             ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(id),
             ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(id))
         .Spacing(8)
-        .When(ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Lit(title)));
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Lit(title)));
     }
 }

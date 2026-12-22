@@ -720,7 +720,7 @@ public sealed class PrimitiveTests
                 "home": {
                   "name": "carouselView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }

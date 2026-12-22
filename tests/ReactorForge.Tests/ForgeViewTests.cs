@@ -685,10 +685,10 @@ public sealed class ForgeViewTests
                   "name": "vStack",
                   "children": [
                     { "name": "label", "value": { "lit": "{{caption}}" } },
-                    { "name": "collectionView", "id": "list", "items": "rows", "children": [ { "name": "label", "value": "name" } ] },
+                    { "name": "collectionView", "id": "list", "items": "rows", "children": [ { "name": "label", "value": "name", "default": true } ] },
                     { "name": "entry", "id": "name", "value": { "lit": "Ada" } },
-                    { "name": "carouselView", "id": "pages", "items": "rows", "children": [ { "name": "label", "value": "name" } ] },
-                    { "name": "collectionView", "id": "{{extraId}}", "items": "rows", "children": [ { "name": "label", "value": "name" } ] }
+                    { "name": "carouselView", "id": "pages", "items": "rows", "children": [ { "name": "label", "value": "name", "default": true } ] },
+                    { "name": "collectionView", "id": "{{extraId}}", "items": "rows", "children": [ { "name": "label", "value": "name", "default": true } ] }
                   ]
                 }
               }

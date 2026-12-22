@@ -32,7 +32,9 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteValue(writer, value.Value);
         WriteString(writer, "items", value.Items?.Key);
         WriteKey(writer, value.Key);
-        WriteWhen(writer, value.When);
+        WriteExpr(writer, "case", value.Case);
+        WriteDefault(writer, value.Default);
+        WriteExpr(writer, "when", value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
         WriteProperties(writer, value.Properties, options);
@@ -105,15 +107,23 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         ExprJson.Write(writer, key.Value);
     }
 
-    private static void WriteWhen(Utf8JsonWriter writer, Expr? value)
+    private static void WriteExpr(Utf8JsonWriter writer, string name, Expr? value)
     {
         if (value is null)
         {
             return;
         }
 
-        writer.WritePropertyName("when");
+        writer.WritePropertyName(name);
         ExprJson.Write(writer, value.Value);
+    }
+
+    private static void WriteDefault(Utf8JsonWriter writer, bool value)
+    {
+        if (value)
+        {
+            writer.WriteBoolean("default", true);
+        }
     }
 
     private static void WriteChildren(
@@ -751,6 +761,16 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return state.Count is 0 ? null : state;
     }
 
+    private static bool ReadDefault(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new JsonException("default must be a boolean."),
+        };
+    }
+
     private static string RequiredString(JsonElement element)
     {
         return element.ValueKind is JsonValueKind.String && element.GetString() is { Length: > 0 } value
@@ -790,6 +810,10 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public Expr? Key { get; set; }
 
+        public Expr? Case { get; set; }
+
+        public bool Default { get; set; }
+
         public Expr? When { get; set; }
 
         public IReadOnlyList<ComponentNode> Children { get; set; } = [];
@@ -822,6 +846,12 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "key":
                     Key = DocumentPath.Read("key", () => ExprJson.Read(property.Value));
                     break;
+                case "case":
+                    Case = DocumentPath.Read("case", () => ExprJson.Read(property.Value));
+                    break;
+                case "default":
+                    Default = DocumentPath.Read("default", () => ReadDefault(property.Value));
+                    break;
                 case "when":
                     When = DocumentPath.Read("when", () => ExprJson.Read(property.Value));
                     break;
@@ -850,6 +880,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 Value = Value,
                 Items = Items,
                 Key = Key,
+                Case = Case,
+                Default = Default,
                 When = When,
                 Children = Children,
                 Actions = Actions,

@@ -19,7 +19,8 @@ internal static class Path
                         ForgeDsl.Path("title"),
                         ForgeDsl.Lit(" · "),
                         ForgeDsl.Path("href")))
-                    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"))))
+                    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href")))
+                    .Default())
             .Items("rows")
             .Spacing(12);
         """;
@@ -40,7 +41,7 @@ internal static class Path
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
 
     private static ComponentNode Body()
-        => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);
+        => ForgeDsl.VStack(Row().Default()).Items("rows").Spacing(12);
 
     private static ComponentNode Row()
         => ForgeDsl

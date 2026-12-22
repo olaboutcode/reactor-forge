@@ -25,7 +25,8 @@ internal static class Key
                     ForgeDsl.Label("id").FontSize(22).WidthRequest(88),
                     ForgeDsl.Label("title").FontSize(22))
                 .Spacing(16)
-                .Padding(16, 8))
+                .Padding(16, 8)
+                .Default())
             .Key("id")
             .Id("rows");
 
@@ -83,7 +84,7 @@ internal static class Key
     {
         return ForgeDsl.VStack(
                 Columns(Caption("id"), Caption("title")),
-                ForgeDsl.CollectionView("rows", Columns(Cell("id"), TitleValue()).Padding(16, 8))
+                ForgeDsl.CollectionView("rows", Columns(Cell("id"), TitleValue()).Padding(16, 8).Default())
                     .Key("id")
                     .Id("rows")
                     .HeightRequest(220)

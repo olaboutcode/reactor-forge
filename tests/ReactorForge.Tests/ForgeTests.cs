@@ -176,7 +176,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "prayers",
-                  "children": [ { "name": "label", "value": "author.city" } ]
+                  "children": [ { "name": "label", "value": "author.city", "default": true } ]
                 }
               }
             }
@@ -615,7 +615,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -648,7 +648,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -760,7 +760,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "state": { "title": "From state" },
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -779,7 +779,7 @@ public sealed class ForgeTests
     }
 
     [Fact]
-    public void Render_picks_the_first_matching_prototype()
+    public void Render_builds_the_matching_case_and_uses_the_default()
     {
         var built = new List<string>();
         Forge.Component("article", (value, _) =>
@@ -791,56 +791,6 @@ public sealed class ForgeTests
         {
             built.Add("audio:" + value?.GetValue<string>());
             return new ProbeNode("audio", 0);
-        });
-        Forge.Component("collectionView", (_, children) => new ProbeNode("collectionView", children.Count));
-
-        var document = Forge.Parse("""
-            {
-              "version": "1",
-              "pages": {
-                "home": {
-                  "name": "collectionView",
-                  "items": "rows",
-                  "children": [
-                    {
-                      "name": "article",
-                      "value": "title",
-                      "when": { "eq": [ { "path": "kind" }, "article" ] }
-                    },
-                    {
-                      "name": "audio",
-                      "value": "title",
-                      "when": { "eq": [ { "path": "kind" }, "audio" ] }
-                    }
-                  ]
-                }
-              }
-            }
-            """);
-
-        var result = Forge.Render(document, "home", Data("""
-            {
-              "rows": [
-                { "kind": "audio", "title": "Two" },
-                { "kind": "article", "title": "One" },
-                { "kind": "other", "title": "Skipped" }
-              ]
-            }
-            """));
-
-        Assert.Equal(["audio:Two", "article:One"], built);
-        var list = Assert.IsType<ProbeNode>(result);
-        Assert.Equal(2, list.ChildCount);
-    }
-
-    [Fact]
-    public void Render_uses_a_prototype_without_when_for_the_rest()
-    {
-        var built = new List<string>();
-        Forge.Component("article", (value, _) =>
-        {
-            built.Add("article:" + value?.GetValue<string>());
-            return new ProbeNode("article", 0);
         });
         Forge.Component("rest", (value, _) =>
         {
@@ -860,25 +810,96 @@ public sealed class ForgeTests
                     {
                       "name": "article",
                       "value": "title",
-                      "when": { "eq": [ { "path": "kind" }, "article" ] }
+                      "case": { "eq": [ { "path": "kind" }, "article" ] }
                     },
-                    { "name": "rest", "value": "title" }
+                    {
+                      "name": "audio",
+                      "value": "title",
+                      "case": { "eq": [ { "path": "kind" }, "audio" ] }
+                    },
+                    { "name": "rest", "value": "title", "default": true }
                   ]
                 }
               }
             }
             """);
 
-        Forge.Render(document, "home", Data("""
+        var result = Forge.Render(document, "home", Data("""
             {
               "rows": [
+                { "kind": "audio", "title": "Two" },
                 { "kind": "article", "title": "One" },
-                { "kind": "other", "title": "Two" }
+                { "kind": "other", "title": "Three" }
               ]
             }
             """));
 
-        Assert.Equal(["article:One", "rest:Two"], built);
+        Assert.Equal(["audio:Two", "article:One", "rest:Three"], built);
+        var list = Assert.IsType<ProbeNode>(result);
+        Assert.Equal(3, list.ChildCount);
+    }
+
+    [Fact]
+    public void Render_fails_when_a_row_matches_no_case()
+    {
+        var choice = new Eq(new ReactorForge.Document.Path("kind"), new Literal(new Text("article")));
+        var row = new ComponentNode
+        {
+            Name = "label",
+            Value = new ReactorForge.Document.Path("title"),
+            ValueFormula = Formula.Lower(new ReactorForge.Document.Path("title")),
+            Case = choice,
+            CaseFormula = Formula.Lower(choice),
+        };
+        var document = new ForgeDocument(
+            new Dictionary<string, ComponentNode>(StringComparer.Ordinal),
+            new Dictionary<string, ComponentNode>(StringComparer.Ordinal)
+            {
+                ["home"] = new ComponentNode
+                {
+                    Name = "vStack",
+                    Items = new ReactorForge.Document.Path("rows"),
+                    Children = [row],
+                },
+            });
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "kind": "audio", "title": "Two" } ] }""")));
+
+        Assert.Equal("rows[0] matched no case.", error.Message);
+    }
+
+    [Fact]
+    public void Render_fails_when_an_item_is_null()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "1",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": "title",
+                      "case": { "eq": [ { "path": "kind" }, "article" ] }
+                    },
+                    { "name": "label", "value": "title", "default": true }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "kind": "article", "title": "One" }, { "kind": "audio", "title": "Two" }, null ] }""")));
+
+        Assert.Equal("rows[2] is null.", error.Message);
     }
 
     [Fact]
@@ -1188,6 +1209,7 @@ public sealed class ForgeTests
                   "children": [
                     {
                       "name": "label",
+                      "default": true,
                       "properties": {
                         "backgroundColor": { "path": "theme.card" },
                         "fontSize": 14
@@ -1787,7 +1809,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "items": "rows",
                   "properties": { "remainingItemsThreshold": 4 },
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -1895,7 +1917,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -1920,7 +1942,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }
@@ -1952,7 +1974,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "card" } ]
+                  "children": [ { "name": "card", "default": true } ]
                 }
               }
             }
@@ -2100,7 +2122,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "items": "rows",
                   "children": [
-                    { "name": "label", "value": "title", "actions": [ { "action": "back" } ] }
+                    { "name": "label", "value": "title", "default": true, "actions": [ { "action": "back" } ] }
                   ]
                 }
               }
@@ -2181,6 +2203,7 @@ public sealed class ForgeTests
                     {
                       "name": "label",
                       "value": "title",
+                      "default": true,
                       "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
                     }
                   ]
@@ -2613,7 +2636,7 @@ public sealed class ForgeTests
                       "name": "collectionView",
                       "items": "rows",
                       "children": [
-                        { "name": "button", "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ] }
+                        { "name": "button", "default": true, "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ] }
                       ]
                     }
                   ]
@@ -2789,7 +2812,7 @@ public sealed class ForgeTests
                   "id": "rows",
                   "items": "rows",
                   {{identity}}
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "default": true } ]
                 }
               }
             }

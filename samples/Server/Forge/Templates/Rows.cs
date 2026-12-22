@@ -31,7 +31,7 @@ internal static class Rows
             .Page(
                 "show",
                 ForgeDsl
-                    .VStack(ForgeDsl.Use("row"))
+                    .VStack(ForgeDsl.Use("row").Default())
                     .Items("rows")
                     .Spacing(16),
                 "Rows");
@@ -72,5 +72,5 @@ internal static class Rows
             .Spacing(4);
     }
 
-    private static ComponentNode Uses() => ForgeDsl.VStack(ForgeDsl.Use("row")).Items("rows").Spacing(16);
+    private static ComponentNode Uses() => ForgeDsl.VStack(ForgeDsl.Use("row").Default()).Items("rows").Spacing(16);
 }

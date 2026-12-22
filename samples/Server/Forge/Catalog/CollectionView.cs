@@ -30,7 +30,8 @@ internal static class CollectionView
                             .VerticalOptions(LayoutOptions.Center))
                     .Spacing(12)
                     .Padding(16)
-                    .BackgroundColor("#F7F5F2"))
+                    .BackgroundColor("#F7F5F2")
+                    .Default())
             .Header(
                 ForgeDsl
                     .Label(ForgeDsl.Lit("Rows"))
@@ -60,7 +61,7 @@ internal static class CollectionView
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CollectionView("rows", CatalogViews.Row())
+            .CollectionView("rows", CatalogViews.Row().Default())
             .Header(CatalogViews.Mark("Rows"))
             .Footer(CatalogViews.Mark("End"))
             .ItemsLayout(new VerticalGridItemsLayout(2))

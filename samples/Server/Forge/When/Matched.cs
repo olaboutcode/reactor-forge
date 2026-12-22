@@ -3,44 +3,45 @@ using ReactorForge.DSL;
 namespace Server.Forge.When;
 
 /// <summary>
-/// The first when that is true builds the row. A child with no when matches the rows that remain.
+/// The first case that is true builds the row. The default matches the rows that remain.
 /// </summary>
 internal static class Matched
 {
     internal const string Title = "Matched";
 
-    internal const string Note = "This vStack sets items to rows, so its children are prototypes. The first when that is true builds the row. A child with no when matches the rows that remain. One is kind article and uses the first child. Two is kind audio and uses the second. Three is kind other, so it uses the child with no when.";
+    internal const string Note = "This vStack sets items to rows, so its children are prototypes. The first case that is true builds the row. The default matches the rows that remain. One is kind article and uses the first child. Two is kind audio and uses the second. Three is kind other, so it uses the default.";
 
     internal const string Dsl = """
         ForgeDsl
             .VStack(
                 ForgeDsl
                     .Label(ForgeDsl.Concat(
-                        ForgeDsl.Lit("First when. kind is "),
+                        ForgeDsl.Lit("First case. kind is "),
                         ForgeDsl.Path("kind"),
                         ForgeDsl.Lit(". title is "),
                         ForgeDsl.Path("title")))
                     .FontSize(22)
-                    .When(ForgeDsl.Eq(
+                    .Case(ForgeDsl.Eq(
                         ForgeDsl.Path("kind"),
                         ForgeDsl.Lit("article"))),
                 ForgeDsl
                     .Label(ForgeDsl.Concat(
-                        ForgeDsl.Lit("Second when. kind is "),
+                        ForgeDsl.Lit("Second case. kind is "),
                         ForgeDsl.Path("kind"),
                         ForgeDsl.Lit(". title is "),
                         ForgeDsl.Path("title")))
                     .FontSize(22)
-                    .When(ForgeDsl.Eq(
+                    .Case(ForgeDsl.Eq(
                         ForgeDsl.Path("kind"),
                         ForgeDsl.Lit("audio"))),
                 ForgeDsl
                     .Label(ForgeDsl.Concat(
-                        ForgeDsl.Lit("No when. kind is "),
+                        ForgeDsl.Lit("Default. kind is "),
                         ForgeDsl.Path("kind"),
                         ForgeDsl.Lit(". title is "),
                         ForgeDsl.Path("title")))
-                    .FontSize(22))
+                    .FontSize(22)
+                    .Default())
             .Items("rows")
             .Spacing(8);
         """;
@@ -57,9 +58,9 @@ internal static class Matched
     {
         return ForgeDsl
             .VStack(
-                WhenView.Text("First when. ").When(WhenView.Kind("article")),
-                WhenView.Text("Second when. ").When(WhenView.Kind("audio")),
-                WhenView.Text("No when. "))
+                WhenView.Text("First case. ").Case(WhenView.Kind("article")),
+                WhenView.Text("Second case. ").Case(WhenView.Kind("audio")),
+                WhenView.Text("Default. ").Default())
             .Items("rows")
             .Spacing(8);
     }

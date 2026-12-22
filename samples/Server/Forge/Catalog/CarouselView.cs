@@ -30,7 +30,8 @@ internal static class CarouselView
                             .VerticalOptions(LayoutOptions.Center))
                     .Spacing(12)
                     .Padding(16)
-                    .BackgroundColor("#F7F5F2"))
+                    .BackgroundColor("#F7F5F2")
+                    .Default())
             .HeightRequest(88)
             .BackgroundColor("#F7F5F2")
             .VStart();
@@ -47,7 +48,7 @@ internal static class CarouselView
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CarouselView("rows", CatalogViews.Row())
+            .CarouselView("rows", CatalogViews.Row().Default())
             .HeightRequest(88)
             .BackgroundColor(ExampleViews.Paper)
             .VStart();

@@ -3,7 +3,7 @@ using ReactorForge.DSL;
 namespace Server.Forge.When;
 
 /// <summary>
-/// A row label. The prefix names which when built it.
+/// A row label. The prefix names which case or default built it.
 /// </summary>
 internal static class WhenView
 {

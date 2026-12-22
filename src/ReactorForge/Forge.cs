@@ -128,6 +128,7 @@ public static class Forge
             Properties = properties,
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
+            CaseFormula = node.Case is { } choice ? Formula.Lower(choice) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
             KeyFormula = node.Key is { } key ? Formula.Lower(key) : null,
             Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
@@ -378,9 +379,11 @@ public static class Forge
 
     /// <summary>
     /// Renders <paramref name="page"/> from <paramref name="document"/> against <paramref name="data"/>.
-    /// A false <c>when</c> skips that node and its children. A name in the document's components expands in place.
-    /// A registered name is not replaced by a template. <c>items</c> repeats one prototype per element.
-    /// The first <c>when</c> that matches builds that row. A child with no <c>when</c> matches the rest.
+    /// A false <c>when</c> skips that node and its children. A prototype uses <c>case</c> or <c>default</c> instead of <c>when</c>.
+    /// A name in the document's components expands in place.
+    /// A registered name is not replaced by a template. <c>items</c> repeats the matching prototype per element.
+    /// The first <c>case</c> that matches builds that row. <c>default</c> matches the rows that remain.
+    /// A row that matches nothing, and a null item, throw <see cref="FormatException"/>.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
     /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
@@ -716,7 +719,7 @@ public static class Forge
     {
         return node.Children.Count == 0
             ? []
-            : node.Items is { } items
+            : node.IsCollection && node.Items is { } items
                 ? Rows(node, items, screen, scope, templates, expanding, state, inputs, link, pending)
                 : Once(node, screen, scope, templates, expanding, state, inputs, link, pending, row);
     }
@@ -737,11 +740,12 @@ public static class Forge
             ? throw new FormatException($"'{items.Key}' is not an array.")
             : node.KeyFormula is { } key && RowCache.Applies(node)
                 ? Keyed(node, key, items, array, screen, templates, expanding, state, inputs, link, pending)
-                : Indexed(node.Children, array, screen, templates, expanding, state, inputs, link, pending);
+                : Indexed(node.Children, items, array, screen, templates, expanding, state, inputs, link, pending);
     }
 
     private static List<VisualNode> Indexed(
         IReadOnlyList<ComponentNode> prototypes,
+        Document.Path items,
         JsonArray array,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -752,15 +756,20 @@ public static class Forge
         object? pending)
     {
         var rendered = new List<VisualNode>(array.Count);
-        var row = 0;
-        foreach (var element in array)
+        for (var index = 0; index < array.Count; index++)
         {
-            if (element is JsonNode item && Match(prototypes, item, state) is { } prototype
-                && Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, row) is { } child)
-            {
-                rendered.Add(child);
-                row++;
-            }
+            rendered.Add(Row(
+                prototypes,
+                items,
+                array[index],
+                index,
+                screen,
+                templates,
+                expanding,
+                state,
+                inputs,
+                link,
+                pending));
         }
 
         return rendered;
@@ -783,12 +792,11 @@ public static class Forge
         var built = new List<RowCache.Slot>(array.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var list = RowCache.Scope(node, items);
-        var row = 0;
-        foreach (var element in array)
+        for (var index = 0; index < array.Count; index++)
         {
-            if (element is not JsonNode item)
+            if (array[index] is not JsonNode item)
             {
-                continue;
+                throw new FormatException($"{items.Key}[{index}] is null.");
             }
 
             var identity = KeyOf(key, item, state);
@@ -797,20 +805,39 @@ public static class Forge
                 throw new FormatException($"Duplicate key '{identity}'.");
             }
 
-            if (Match(node.Children, item, state) is { } prototype
-                && Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, row) is { } child)
-            {
-                var slot = RowCache.Take(state, list, identity);
-                var shown = child.WithKey(identity);
-                slot.Show(shown);
-                built.Add(slot);
-                rendered.Add(shown);
-                row++;
-            }
+            var child = Row(node.Children, items, item, index, screen, templates, expanding, state, inputs, link, pending);
+            var slot = RowCache.Take(state, list, identity);
+            var shown = child.WithKey(identity);
+            slot.Show(shown);
+            built.Add(slot);
+            rendered.Add(shown);
         }
 
         RowCache.Keep(state, list, built);
         return rendered;
+    }
+
+    private static VisualNode Row(
+        IReadOnlyList<ComponentNode> prototypes,
+        Document.Path items,
+        JsonNode? element,
+        int index,
+        ComponentNode screen,
+        IReadOnlyDictionary<string, ComponentNode> templates,
+        HashSet<string> expanding,
+        ScreenState state,
+        List<string> inputs,
+        Navigation.Link link,
+        object? pending)
+    {
+        if (element is not JsonNode item)
+        {
+            throw new FormatException($"{items.Key}[{index}] is null.");
+        }
+
+        var prototype = Prototypes.Select(prototypes, item, state, items.Key, index);
+        return Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, index)
+            ?? throw new FormatException($"{items.Key}[{index}] matched no case.");
     }
 
     private static string KeyOf(Formula formula, JsonNode row, ScreenState state)
@@ -819,20 +846,6 @@ public static class Forge
         return value is JsonValue literal && literal.TryGetValue(out string? text) && text is not null
             ? text
             : throw new FormatException("A collection key must be a string.");
-    }
-
-    private static ComponentNode? Match(IReadOnlyList<ComponentNode> prototypes, JsonNode row, ScreenState state)
-    {
-        for (var index = 0; index < prototypes.Count; index++)
-        {
-            var prototype = prototypes[index];
-            if (prototype.WhenFormula is not { } when || Evaluation.IsTrue(Evaluation.Run(when, row, state)))
-            {
-                return prototype;
-            }
-        }
-
-        return null;
     }
 
     private static List<VisualNode> Once(
