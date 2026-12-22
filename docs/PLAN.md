@@ -382,6 +382,7 @@ The landed code has:
 - One collection child is the row. Several children are cases and one default. The first true case builds the row, and the default matches the rest. A row that matches nothing fails Render.
 - A collection can name a key path. Render evaluates it once per row, and the same key reuses that row.
 - A catalog primitive can set `semanticDescription` and `headingLevel`. The builder is `ReactorForge.DSL.Semantics`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse.
+- `Custom` sets a property outside the generated table. The name is camelCase and must not collide with a generated property of that primitive. A catalog factory receives that map. Packed properties still use the generated setters.
 - The client references `Reactor.Forge.Document` and does not reference `Reactor.Forge.DSL`.
 - `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document.
 - `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts the home page.

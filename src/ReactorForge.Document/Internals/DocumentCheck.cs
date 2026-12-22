@@ -47,6 +47,7 @@ internal static class DocumentCheck
     private static void Walk(string path, ComponentNode node, bool prototype)
     {
         CheckState(path, node);
+        CheckCustom(path, node);
         if (!prototype && (node.Case is not null || node.Default))
         {
             var field = node.Case is not null ? "case" : "default";
@@ -121,6 +122,66 @@ internal static class DocumentCheck
                 throw new FormatException($"{path}.state: {LocalLiterals.OverBudget}");
             }
         }
+    }
+
+    private static void CheckCustom(string path, ComponentNode node)
+    {
+        if (node.Custom is not { } custom)
+        {
+            return;
+        }
+
+        var catalog = PropertyCatalog.IsPrimitive(node.Name);
+        foreach (var property in custom)
+        {
+            var key = property.Key;
+            var propertyPath = key.Length == 0 ? $"{path}.custom" : $"{path}.custom.{key}";
+            if (!IsCamelCase(key))
+            {
+                throw new FormatException($"{propertyPath}: '{key}' is not camelCase.");
+            }
+
+            if (catalog && (PropertyCatalog.TryGet(node.Name, key, out _) || key is "semanticDescription" or "headingLevel"))
+            {
+                throw new FormatException($"{propertyPath}: '{key}' is a generated property on '{node.Name}'.");
+            }
+
+            if (node.Properties is { } properties && properties.ContainsKey(key))
+            {
+                throw new FormatException($"{propertyPath}: '{key}' is already a property.");
+            }
+
+            if (property.Value is not ComponentNode nested)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(nested.Name))
+            {
+                throw new FormatException($"{propertyPath}: {Named}");
+            }
+
+            Walk(propertyPath, nested, prototype: false);
+        }
+    }
+
+    private static bool IsCamelCase(string name)
+    {
+        if (name.Length == 0 || !char.IsLetter(name[0]) || !char.IsLower(name[0]))
+        {
+            return false;
+        }
+
+        for (var index = 1; index < name.Length; index++)
+        {
+            var character = name[index];
+            if (!char.IsLetter(character) && !char.IsDigit(character))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void CheckPrototypes(string path, ComponentNode node)

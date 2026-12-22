@@ -37,7 +37,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteExpr(writer, "when", value.When);
         WriteChildren(writer, value.Children, options);
         WriteActions(writer, value.Actions);
-        WriteProperties(writer, value.Properties, options);
+        WriteProperties(writer, "properties", value.Properties, options);
+        WriteProperties(writer, "custom", value.Custom, options);
         WriteState(writer, value.State);
         writer.WriteEndObject();
     }
@@ -222,6 +223,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
     private static void WriteProperties(
         Utf8JsonWriter writer,
+        string name,
         IReadOnlyDictionary<string, PropertyValue>? properties,
         JsonSerializerOptions options)
     {
@@ -230,7 +232,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             return;
         }
 
-        writer.WritePropertyName("properties");
+        writer.WritePropertyName(name);
         writer.WriteStartObject();
         foreach (var property in properties)
         {
@@ -634,18 +636,22 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return fields;
     }
 
-    private static Dictionary<string, PropertyValue>? ReadProperties(JsonElement element)
+    private static Dictionary<string, PropertyValue>? ReadProperties(JsonElement element) => ReadPropertyMap(element, "properties");
+
+    private static Dictionary<string, PropertyValue>? ReadCustom(JsonElement element) => ReadPropertyMap(element, "custom");
+
+    private static Dictionary<string, PropertyValue>? ReadPropertyMap(JsonElement element, string field)
     {
         if (element.ValueKind is not JsonValueKind.Object)
         {
-            throw DocumentPath.Fail("properties", new JsonException("properties must be a JSON object."));
+            throw DocumentPath.Fail(field, new JsonException($"{field} must be a JSON object."));
         }
 
         var properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
             properties[property.Name] = DocumentPath.Read(
-                $"properties.{property.Name}",
+                $"{field}.{property.Name}",
                 () => ReadProperty(property.Name, property.Value));
         }
 
@@ -822,6 +828,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public IReadOnlyDictionary<string, PropertyValue>? Properties { get; set; }
 
+        public IReadOnlyDictionary<string, PropertyValue>? Custom { get; set; }
+
         public IReadOnlyDictionary<string, Literal>? State { get; set; }
 
         public void Read(JsonProperty property)
@@ -864,6 +872,9 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 case "properties":
                     Properties = ReadProperties(property.Value);
                     break;
+                case "custom":
+                    Custom = ReadCustom(property.Value);
+                    break;
                 case "state":
                     State = DocumentPath.Read("state", () => ReadState(property.Value));
                     break;
@@ -886,6 +897,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 Children = Children,
                 Actions = Actions,
                 Properties = Properties,
+                Custom = Custom,
                 State = State,
             };
         }

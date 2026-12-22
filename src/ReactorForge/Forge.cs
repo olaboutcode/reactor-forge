@@ -33,6 +33,7 @@ public static class Forge
     /// <summary>
     /// Reads a document. Paths become segments, expressions become opcodes, and built-in properties become packed records.
     /// An unknown property on a catalog primitive throws <see cref="FormatException"/>.
+    /// A custom property keeps its name and value for the factory. A bad custom name throws <see cref="FormatException"/>.
     /// The message starts with the node path, the same text the server check throws.
     /// A name that is not a catalog primitive keeps its properties for the factory.
     /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
@@ -122,10 +123,12 @@ public static class Forge
         }
 
         var properties = LowerComponents(node.Properties);
+        var custom = LowerComponents(node.Custom);
         return node with
         {
             Children = children ?? node.Children,
             Properties = properties,
+            Custom = custom,
             Actions = Lower(node.Actions),
             ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
             CaseFormula = node.Case is { } choice ? Formula.Lower(choice) : null,
@@ -137,6 +140,7 @@ public static class Forge
             PropertyFormulas = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) == 0
                 ? LowerProperties(properties)
                 : null,
+            CustomFormulas = custom is { Count: > 0 } ? LowerProperties(custom) : null,
         };
     }
 
@@ -249,8 +253,9 @@ public static class Forge
     /// <summary>
     /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
     /// The factory receives the resolved value, the rendered children, and the evaluated properties.
-    /// A catalog name still applies its packed properties and passes an empty map.
-    /// A name that is not a catalog primitive receives the map and is not packed.
+    /// A catalog name still applies its packed properties and passes the custom map.
+    /// That map is empty when the node sets no custom properties.
+    /// A name that is not a catalog primitive receives its properties and its custom properties, and is not packed.
     /// A replacement for <c>entry</c> does not seed screen state or record keystrokes.
     /// </summary>
     internal static void Component(string name, ComponentPropertiesFactory factory)
@@ -293,27 +298,53 @@ public static class Forge
                 : null;
         }
 
-        var properties = PropertyTables.IdOf(node.Name) == 0
-            ? EvaluateProperties(node, scope, state)
-            : NoProperties;
+        var properties = FactoryProperties(node, scope, state);
         return (value, children) => registered(value, children, properties);
+    }
+
+    private static Dictionary<string, JsonNode?> FactoryProperties(
+        ComponentNode node,
+        JsonNode scope,
+        ScreenState state)
+    {
+        var properties = PropertyTables.IdOf(node.Name) == 0
+            ? Evaluate(node.PropertyFormulas, node.Properties, scope, state)
+            : NoProperties;
+        var custom = Evaluate(node.CustomFormulas, node.Custom, scope, state);
+        if (ReferenceEquals(custom, NoProperties))
+        {
+            return properties;
+        }
+
+        if (ReferenceEquals(properties, NoProperties))
+        {
+            return custom;
+        }
+
+        foreach (var entry in custom)
+        {
+            properties.Add(entry.Key, entry.Value);
+        }
+
+        return properties;
     }
 
     private static bool HasFactory(string name) =>
         Registry.ContainsKey(name) || Layouts.TryGet(name, out _) || Contents.TryGet(name, out _);
 
-    private static Dictionary<string, JsonNode?> EvaluateProperties(
-        ComponentNode node,
+    private static Dictionary<string, JsonNode?> Evaluate(
+        IReadOnlyDictionary<string, Formula>? formulas,
+        IReadOnlyDictionary<string, PropertyValue>? properties,
         JsonNode scope,
         ScreenState state)
     {
-        if (node.PropertyFormulas is null && node.Properties is null)
+        if (formulas is null && properties is null)
         {
             return NoProperties;
         }
 
         var map = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
-        if (node.PropertyFormulas is { } formulas)
+        if (formulas is not null)
         {
             foreach (var entry in formulas)
             {
@@ -321,7 +352,7 @@ public static class Forge
             }
         }
 
-        if (node.Properties is { } properties)
+        if (properties is not null)
         {
             foreach (var property in properties)
             {

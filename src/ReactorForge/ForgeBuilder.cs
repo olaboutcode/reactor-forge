@@ -83,6 +83,8 @@ public sealed class ForgeBuilder
     /// <summary>
     /// Adds a factory for <paramref name="name"/>, or replaces the one already registered.
     /// The factory receives the resolved value, the rendered children, and the evaluated properties.
+    /// A catalog name still applies its packed properties. The map then holds the custom properties.
+    /// A name that is not a catalog primitive receives its properties and its custom properties.
     /// </summary>
     public ForgeBuilder Component(string name, ComponentPropertiesFactory factory)
     {

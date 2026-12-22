@@ -1,6 +1,6 @@
 # Custom component
 
-A custom component is a name the app draws. The server sets `Property` values. The app registers a factory and reads the map. There is no method named `Custom`.
+A custom component is a name the app draws. The server sets `Custom` for a name outside the generated table. The app registers a factory and reads the map.
 
 ## Server
 
@@ -11,11 +11,11 @@ var document = ForgeDsl.Document().Page(
     "home",
     ForgeDsl.Component("badge")
         .Value("item.tag")
-        .Property("caption", ForgeDsl.Lit("New"))
+        .Custom("caption", ForgeDsl.Lit("New"))
         .Margin(24, 8));
 ```
 
-`caption` and `margin` stay in the map the factory reads. `Parse` keeps both because `badge` is not a catalog primitive. `Value` is the path `item.tag`. An unknown property on a catalog primitive such as `label` fails `Parse`.
+`caption` is a custom property. `margin` stays in `properties`. The factory receives both, because `badge` is not a catalog primitive. `Value` is the path `item.tag`. An unknown name in `properties` on a catalog primitive such as `label` fails `Parse`. `Custom("fontSize")` on that label also fails, because `fontSize` is a generated property. `Custom("caption")` on the label stays in the custom map, and the packed properties still apply.
 
 ## Data
 
@@ -48,6 +48,6 @@ static VisualNode Draw(
 }
 ```
 
-`ComponentFactory` receives `value` and `children` and drops the map. A catalog name still applies its packed properties and passes an empty map. A replacement for `entry` does not seed screen state or record keystrokes.
+`ComponentFactory` receives `value` and `children` and drops the map. A catalog name still applies its packed properties and passes the custom map, which is empty when the node sets none. A replacement for `entry` does not seed screen state or record keystrokes.
 
 The property rules are in [Document model](../document-model.md#custom-properties).

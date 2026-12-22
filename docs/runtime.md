@@ -91,6 +91,7 @@ ForgeDsl.Label("title")
 
 - A document with no pages throws `FormatException`.
 - A payload that is not a JSON object throws `JsonException`.
+- A custom name that is not camelCase, or that collides with a generated property, throws `FormatException`. The path starts with `custom`, for example `pages.home.custom.fontSize`.
 
 `Check` and `Parse` also throw `FormatException` when a `state` key is not an identifier, or when those literals are over 4 KB. A `state` value that is not a string, a number, or a bool fails `Parse`. An expression there says `Screen state holds literals.`
 

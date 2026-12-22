@@ -415,7 +415,8 @@ These two are attached properties, so they are outside the generated setter tabl
 #### Objects
 
 - An unknown property on a catalog primitive fails `Parse`.
-- A name that is not a catalog primitive keeps its properties.
+- `Custom` sets a property outside that table. The JSON field is `custom`. The name is camelCase. On a catalog primitive it must not be a generated property, `semanticDescription`, or `headingLevel`, and it must not also appear in `properties`.
+- A name that is not a catalog primitive keeps its properties. `Custom` values are added to the map the factory reads.
 - `Object` builds an object. Any other object on a catalog primitive fails `Parse`.
 - Swipe view is outside the catalog.
 - `LeftItems`, `RightItems`, `TopItems`, and `BottomItems` are objects a custom component reads.
@@ -490,9 +491,9 @@ ForgeDsl.VStack()
 
 ForgeDsl.Component("badge")
     .Value("item.tag")
-    .Property("caption", ForgeDsl.Lit("New"))
+    .Custom("caption", ForgeDsl.Lit("New"))
     .Margin(24, 8)
-    .Property(
+    .Custom(
         "shadow",
         ForgeDsl.Object()
             .Set("brush", "#000000")
@@ -799,7 +800,8 @@ A custom component is a name the app draws. `Component` on the `UseReactorForge`
 - A `ComponentPropertiesFactory` receives `value`, `children`, and `properties`.
 - A `ComponentFactory` receives `value` and `children` and drops the map.
 - The catalog covers the primitives. A badge, a canvas, a browser, or a bridge is a custom component.
-- A catalog name still applies its packed properties and passes an empty map. A custom component receives the map.
+- A catalog name still applies its packed properties. The factory receives the custom map, which is empty when the node sets none.
+- A name that is not a catalog primitive receives its properties and its custom properties.
 - Register the factory before render.
 - A replacement for `entry` does not seed screen state or record keystrokes.
 

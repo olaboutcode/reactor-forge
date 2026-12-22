@@ -128,19 +128,27 @@ Every settable property of a catalog primitive travels under `properties`.
 - An unknown property on a catalog primitive fails `Parse`.
 - A property that was not in that build needs a new app build, because an iOS publish keeps only the setters the table calls.
 
-A name that is not a catalog primitive keeps its properties.
+`Custom` sets a property outside that table. It is a `custom` object on the node.
 
-- `Property` sets one. `Object` builds an object.
-- `Render` evaluates the map and passes it to the factory.
-- There is no method named `Custom`. The call is `Property`.
+- The name is camelCase: a lowercase letter, then letters or digits.
+- On a catalog primitive, the name must not be a generated property of that primitive, or `semanticDescription` or `headingLevel`.
+- The name must not also appear in `properties`.
+- The value is a literal, an expression, a thickness, an object, or a component. `Check` and `Parse` only check that shape.
+- `Render` does not interpret the value. The factory reads it.
+
+A name that is not a catalog primitive keeps its properties. `Custom` values are added to that map. A catalog factory receives only the custom map, and packed properties still apply. The map is empty when the node sets none.
 
 ```csharp
+ForgeDsl.Label("title")
+    .FontSize(22)
+    .Custom("caption", ForgeDsl.Lit("New"));
+
 ForgeDsl.Component("badge")
     .Value("item.tag")
-    .Property("caption", ForgeDsl.Lit("New"))
+    .Custom("caption", ForgeDsl.Lit("New"))
     .Margin(24, 8);
 ```
 
-`caption` and `margin` both stay in that map. `Parse` does not pack them, because `badge` is not a catalog primitive. The same `Margin` call on a `label` is packed, and an unknown name on that label fails `Parse`. The app registers `badge` and reads the map. The pair of snippets is in [Custom component](examples/custom-component.md).
+`FontSize` on the label is packed. `caption` stays in `custom`. `Margin` on the badge stays in `properties`, because `badge` is not a catalog primitive, and `caption` is added beside it. An unknown name in `properties` on a label still fails `Parse`. The pair of snippets is in [Custom component](examples/custom-component.md).
 
 `ReactorForge.DSL.Semantics` sets `semanticDescription` and `headingLevel`. Those attached properties are not on `ForgeDsl`. The property catalog, colors, and object shapes are in the [reference](reference.md#properties).

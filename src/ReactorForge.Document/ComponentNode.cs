@@ -80,6 +80,11 @@ public sealed record class ComponentNode
 
     public IReadOnlyDictionary<string, PropertyValue>? Properties { get; init; }
 
+    /// <summary>
+    /// Properties outside the generated table. <c>Check</c> validates the names. <c>Render</c> does not interpret the values.
+    /// </summary>
+    public IReadOnlyDictionary<string, PropertyValue>? Custom { get; init; }
+
     public IReadOnlyDictionary<string, Literal>? State { get; init; }
 
     /// <summary>
@@ -94,4 +99,10 @@ public sealed record class ComponentNode
     /// </summary>
     [JsonIgnore]
     internal IReadOnlyDictionary<string, Formula>? PropertyFormulas { get; init; }
+
+    /// <summary>
+    /// <see cref="Custom"/> literals and expressions lowered to opcodes. JSON does not carry it.
+    /// </summary>
+    [JsonIgnore]
+    internal IReadOnlyDictionary<string, Formula>? CustomFormulas { get; init; }
 }

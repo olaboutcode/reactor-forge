@@ -291,6 +291,30 @@ public static partial class ForgeDsl
         };
     }
 
+    /// <summary>
+    /// Sets a property outside the generated table. It does not render.
+    /// </summary>
+    public static ComponentNode Custom(this ComponentNode component, string name, string literal)
+    {
+        ArgumentNullException.ThrowIfNull(literal);
+        return SetCustom(component, name, new Literal(new Text(literal)));
+    }
+
+    /// <summary>
+    /// Sets a property outside the generated table. It does not render.
+    /// </summary>
+    public static ComponentNode Custom(this ComponentNode component, string name, Expr expression) =>
+        SetCustom(component, name, expression);
+
+    /// <summary>
+    /// Sets an object property outside the generated table. The factory reads the object.
+    /// </summary>
+    public static ComponentNode Custom(this ComponentNode component, string name, FieldMap fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return SetCustom(component, name, fields.ToFields());
+    }
+
     public static ComponentNode Property(this ComponentNode component, string name, string literal)
     {
         ArgumentNullException.ThrowIfNull(literal);
@@ -386,6 +410,20 @@ public static partial class ForgeDsl
         return component with
         {
             State = state,
+        };
+    }
+
+    private static ComponentNode SetCustom(ComponentNode component, string name, PropertyValue value)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(name);
+        var custom = component.Custom is null
+            ? [with(StringComparer.Ordinal)]
+            : new Dictionary<string, PropertyValue>(component.Custom, StringComparer.Ordinal);
+        custom[name] = value;
+        return component with
+        {
+            Custom = custom,
         };
     }
 

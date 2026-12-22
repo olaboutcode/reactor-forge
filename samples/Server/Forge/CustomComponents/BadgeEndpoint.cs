@@ -3,24 +3,24 @@ using ReactorForge.DSL;
 namespace Server.Forge.CustomComponents;
 
 /// <summary>
-/// The app draws each badge from the properties on that node. The first value is item.tag and featured is true. The second value is the literal Later.
+/// The app draws each badge from the custom properties on that node. The first value is item.tag and featured is true. The second value is the literal Later.
 /// </summary>
 internal static class BadgeEndpoint
 {
     internal const string Title = "Badge";
 
-    internal const string Note = "The app draws each badge from the properties on that node. The first value is item.tag and featured is true. The second value is the literal Later.";
+    internal const string Note = "The app draws each badge from the custom properties on that node. The first value is item.tag and featured is true. The second value is the literal Later.";
 
     internal const string Dsl = """
         ForgeDsl
             .Component("badge")
             .Value(ForgeDsl.Path("item.tag"))
-            .Property("featured", ForgeDsl.Lit(value: true))
-            .Property("count", ForgeDsl.Lit(2))
-            .Property("note", "Pinned")
-            .Property("caption", ForgeDsl.Path("item.caption"))
+            .Custom("featured", ForgeDsl.Lit(value: true))
+            .Custom("count", ForgeDsl.Lit(2))
+            .Custom("note", "Pinned")
+            .Custom("caption", ForgeDsl.Path("item.caption"))
             .Margin(24, 16, 24, 8)
-            .Property(
+            .Custom(
                 "shadow",
                 ForgeDsl
                     .Object()
@@ -37,12 +37,12 @@ internal static class BadgeEndpoint
         ForgeDsl
             .Component("badge")
             .Value(ForgeDsl.Lit("Later"))
-            .Property("featured", ForgeDsl.Lit(value: false))
-            .Property("count", ForgeDsl.Lit(5))
-            .Property("note", "Queued")
-            .Property("caption", ForgeDsl.Lit("Afternoon"))
+            .Custom("featured", ForgeDsl.Lit(value: false))
+            .Custom("count", ForgeDsl.Lit(5))
+            .Custom("note", "Queued")
+            .Custom("caption", ForgeDsl.Lit("Afternoon"))
             .Margin(24, 8, 24, 24)
-            .Property(
+            .Custom(
                 "shadow",
                 ForgeDsl
                     .Object()
@@ -58,7 +58,10 @@ internal static class BadgeEndpoint
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/badge", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetBadge");
+    internal static void Map(IEndpointRouteBuilder routes)
+        => routes
+            .MapGet("/badge", () => ExamplePage.Serve(Title, Note, Dsl, App, Body()))
+            .WithName("GetBadge");
 
     private static ComponentNode Body()
     {
@@ -105,12 +108,12 @@ internal static class BadgeEndpoint
         var node = ForgeDsl
             .Component("badge")
             .Value(value)
-            .Property("featured", featured)
-            .Property("count", count)
-            .Property("note", note)
-            .Property("caption", caption)
+            .Custom("featured", featured)
+            .Custom("count", count)
+            .Custom("note", note)
+            .Custom("caption", caption)
             .Margin(left, top, right, bottom)
-            .Property(
+            .Custom(
                 "shadow",
                 ForgeDsl
                     .Object()

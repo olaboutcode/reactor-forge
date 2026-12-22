@@ -228,6 +228,8 @@ internal static class EntryField
         || Reads(node.KeyFormula, key)
         || Reads(node.PropertyFormulas, key)
         || Reads(node.Properties, key)
+        || Reads(node.CustomFormulas, key)
+        || Reads(node.Custom, key)
         || Reads(node.Packed as Style, key)
         || Reads(node.Actions, key);
 
@@ -268,6 +270,8 @@ internal static class EntryField
             || Reads(node.KeyFormula, key)
             || Reads(node.PropertyFormulas, key)
             || Reads(node.Properties, key)
+            || Reads(node.CustomFormulas, key)
+            || Reads(node.Custom, key)
             || Reads(node.Packed as Style, key)
             || Reads(node.Actions, key))
         {
