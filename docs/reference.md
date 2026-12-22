@@ -712,15 +712,71 @@ The server side of that badge is the `Object` property in [Properties](#properti
 
 ## Motion
 
-Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one. The app registers the client with `UseReactorForge`. `ConfigureMotion` on that callback installs playback, so a later `Forge.Parse` keeps a `motions` array. Motion documents are written with `ForgeMotionDsl.Write`. An app that skips it leaves the array unread. `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. Binding does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. A button can carry a `player` object with one call, `forward`, `reverse`, `pause`, `reset`, or `resume`, whose value is that id. The tap looks the player up. A tap before the view loads does nothing. `Forward` on a finished player does nothing until `Reset`. The page still receives only the visual. `ForgeView` uses `Forge.Parse`, so `ConfigureMotion` runs before that view loads.
+Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play one.
 
-A motion is one recipe. `id` on that object names its `MotionPlayer`. A beat `id` is a different name. `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it. `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`. On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own. That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`. A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
+### Playback
 
-`steps` keeps call order. Each step has one key, and that key is the Reactor.Motion method: `fadeIn`, `fadeOut`, `slideIn`, `slideOut`, `scaleIn`, `scaleOut`, `opacity`, `translate`, `translateX`, `translateY`, `anchorX`, `anchorY`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `perspective`, `withDuration`, `withDelay`, `withEasing`, `withRate`, `withReduceMotion`, `repeat`, `yoyo`, `stagger`, `then`, `add`, `and`, `withSpring`, `settle`, `withPose`, `fromPlace`, `withColorSpace`, `path`, `backgroundColor`, `width`, `height`, `widthToContent`, `heightToContent`, `cornerRadius`, and `keyframes`. A numeric track is a number, `{ "from", "to" }`, or an array of `{ "at", "value", "easing" }` stops. `withEasing` is a built-in name (`linear`, `sinIn`, `sinOut`, `sinInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `bounceIn`, `bounceOut`, `springIn`, `springOut`) or `{ "cubicBezier": [x1, y1, x2, y2] }`. `stagger` is `Motion.Stagger`: step, origin (`start`, `center`, `end`), and an optional grid. `spring` is `default`, `snappy`, `gentle`, or `{ "stiffness", "damping", "mass" }`. `path` is an SVG `d` string. `then` and `add` place beats. A beat `target` is a view name or a bind index, and `id` names the beat. `Then(motion, "box")` sets the beat id. The view name is `target`. An unknown key fails in `Reactor.Forge.Motion.DSL`. A missing child id fails the render.
+- The app registers the client with `UseReactorForge`.
+- `ConfigureMotion` on that callback installs playback, so a later `Forge.Parse` keeps a `motions` array.
+- Motion documents are written with `ForgeMotionDsl.Write`. An app that skips it leaves the array unread.
+- `ForgeView` uses `Forge.Parse`, so `ConfigureMotion` runs before that view loads.
+- `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`.
+- Binding does not start playback. The page still receives only the visual.
 
-`Transform`, `OnBeat`, and the other recipe callbacks are not document calls. `Property` needs a bindable property, so it is not a call either. Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app. `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
+### The player
 
-Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call. `ForgeMotionDsl.Write` emits the `motions` array and the `player` object, and sets `version` from that JSON. The core serializer leaves both out, and its `version` is the hash of the components and pages. A document with no motions has the same hex either way. A changed motion changes the hex `Write` returns.
+- `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none.
+- Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player.
+- A button can carry a `player` object with one call: `forward`, `reverse`, `pause`, `reset`, or `resume`. The value is that id. The tap looks the player up.
+- A tap before the view loads does nothing.
+- `Forward` on a finished player does nothing until `Reset`.
+
+### The recipe
+
+A motion is one recipe.
+
+- `id` on that object names its `MotionPlayer`. A beat `id` is a different name.
+- `target` is the child `id` `Bind` uses as the view name. When `target` is omitted, the recipe binds to the node that carries it.
+- `timeline` calls `Motion.Timeline`. Without it, `steps` run through `Motion.Define`.
+- On an empty timeline, `duration` and `easing` are the defaults for beats that did not set their own.
+- That object can also carry `delay`, `repeat`, `yoyo`, `rate`, `reduceMotion`, `stagger`, `colorSpace` (`hsv` or `rgb`), `perspective`, `spring`, `springVelocity`, and `pose`.
+- A timeline whose object contains `steps` and an optional `id` is the first beat, `Timeline(configure, id)`. Later `withDuration` and `withEasing` calls then apply to every beat that did not set its own.
+
+### Steps
+
+`steps` keeps call order. Each step has one key, and that key is the Reactor.Motion method.
+
+- Show and hide: `fadeIn`, `fadeOut`, `slideIn`, `slideOut`, `scaleIn`, `scaleOut`, `opacity`.
+- Move: `translate`, `translateX`, `translateY`, `anchorX`, `anchorY`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `perspective`.
+- Timing: `withDuration`, `withDelay`, `withEasing`, `withRate`, `withReduceMotion`, `repeat`, `yoyo`, `stagger`.
+- Sequence: `then`, `add`, `and`.
+- Spring and pose: `withSpring`, `settle`, `withPose`, `fromPlace`, `withColorSpace`.
+- Tracks: `path`, `backgroundColor`, `width`, `height`, `widthToContent`, `heightToContent`, `cornerRadius`, `keyframes`.
+
+The values:
+
+- A numeric track is a number, `{ "from", "to" }`, or an array of `{ "at", "value", "easing" }` stops.
+- `withEasing` is a built-in name or `{ "cubicBezier": [x1, y1, x2, y2] }`. The names are `linear`, `sinIn`, `sinOut`, `sinInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `bounceIn`, `bounceOut`, `springIn`, and `springOut`.
+- `stagger` is `Motion.Stagger`: step, origin (`start`, `center`, `end`), and an optional grid.
+- `spring` is `default`, `snappy`, `gentle`, or `{ "stiffness", "damping", "mass" }`.
+- `path` is an SVG `d` string.
+- `then` and `add` place beats. A beat `target` is a view name or a bind index, and `id` names the beat. `Then(motion, "box")` sets the beat id. The view name is `target`.
+- An unknown key fails in `Reactor.Forge.Motion.DSL`. A missing child id fails the render.
+
+### Outside the document
+
+- `Transform`, `OnBeat`, and the other recipe callbacks are not document calls.
+- `Property` needs a bindable property, so it is not a call either.
+- Drag, pinch, press, scrub, enter and exit, in view, and collection stay in the app.
+- `SvgPath.Parse` stays in the app. The document stores the `d` string on `path`.
+
+### Writing it
+
+- Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment.
+- The same rule applies to `On` for a player call.
+- `ForgeMotionDsl.Write` emits the `motions` array and the `player` object, and sets `version` from that JSON.
+- The core serializer leaves both out. Its `version` is the hash of the components and pages.
+- A document with no motions has the same hex either way. A changed motion changes the hex `Write` returns.
 
 ```csharp
 // server
