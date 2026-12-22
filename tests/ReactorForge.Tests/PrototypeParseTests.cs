@@ -23,11 +23,18 @@ public sealed class PrototypeParseTests
     }
 
     [Fact]
-    public void Parse_accepts_a_default_with_no_cases()
-    {
+    public void Parse_accepts_one_child() =>
         Forge.Parse(Document(
+            "one-child",
+            """{ "name": "collectionView", "items": "rows", "children": [ { "name": "label" } ] }"""));
+
+    [Fact]
+    public void Parse_rejects_a_default_with_no_cases()
+    {
+        Reject(
             "default-only",
-            """{ "name": "collectionView", "items": "rows", "children": [ { "name": "label", "default": true } ] }"""));
+            """{ "name": "collectionView", "items": "rows", "children": [ { "name": "label", "default": true } ] }""",
+            "pages.home: Collection 'rows' has a default and no case.");
     }
 
     [Fact]
@@ -50,7 +57,7 @@ public sealed class PrototypeParseTests
         Reject(
             "empty",
             """{ "name": "vStack", "items": "rows" }""",
-            "pages.home: Collection 'rows' needs a default.");
+            "pages.home: Collection 'rows' needs a row.");
     }
 
     [Fact]
@@ -113,7 +120,11 @@ public sealed class PrototypeParseTests
             {
               "name": "collectionView",
               "items": "rows",
-              "children": [ { "name": "label", "value": "title" } ]
+              "children": [
+                { "name": "label", "value": "title" },
+                { "name": "label", "value": "title", "case": { "lit": true } },
+                { "name": "label", "value": "title", "default": true }
+              ]
             }
             """,
             "pages.home.children[0]: A prototype of 'rows' needs a case or a default.");
@@ -202,12 +213,12 @@ public sealed class PrototypeParseTests
                 {
                   "name": "collectionView",
                   "items": "feed",
-                  "children": [ { "name": "label", "value": "title" } ]
+                  "children": [ { "name": "label", "value": "title", "case": { "lit": true } } ]
                 }
               ]
             }
             """,
-            "pages.home.children[0].children[0]: A prototype of 'feed' needs a case or a default.");
+            "pages.home.children[0]: Collection 'feed' needs a default.");
     }
 
     private static void Reject(string version, string body, string message)

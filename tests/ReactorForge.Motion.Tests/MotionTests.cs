@@ -116,7 +116,6 @@ public sealed class MotionTests
                     {
                       "name": "label",
                       "value": "title",
-                      "default": true,
                       "motions": [
                         {
                           "steps": [

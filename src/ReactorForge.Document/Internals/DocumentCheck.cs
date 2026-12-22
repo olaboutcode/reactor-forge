@@ -103,45 +103,55 @@ internal static class DocumentCheck
     {
         var items = node.Items!.Key;
         var children = node.Children;
+        var cases = new List<Formula>();
         var defaults = 0;
         var lastDefault = -1;
-        var cases = new List<Formula>();
+        var plain = -1;
         for (var index = 0; index < children.Count; index++)
         {
-            if (IsDefault(children[index], $"{path}.children[{index}]", items, cases))
+            var role = Role(children[index], $"{path}.children[{index}]", items, cases);
+            if (role == PrototypeRole.Default)
             {
                 defaults++;
                 lastDefault = index;
             }
+            else if (role == PrototypeRole.Plain && plain < 0)
+            {
+                plain = index;
+            }
         }
 
-        RequireDefault(path, items, children.Count, defaults, lastDefault);
+        RequireShape(path, items, children.Count, cases.Count, defaults, lastDefault, plain);
     }
 
-    private static bool IsDefault(ComponentNode child, string childPath, string items, List<Formula> cases)
+    private static PrototypeRole Role(ComponentNode child, string childPath, string items, List<Formula> cases)
     {
         if (child.When is not null)
         {
             throw new FormatException($"{childPath}: A prototype of '{items}' sets when.");
         }
 
-        var hasCase = child.Case is not null;
-        if (hasCase && child.Default)
+        if (child.Case is not null && child.Default)
         {
             throw new FormatException($"{childPath}: A prototype of '{items}' sets case and default.");
         }
 
-        if (!hasCase && !child.Default)
-        {
-            throw new FormatException($"{childPath}: A prototype of '{items}' needs a case or a default.");
-        }
-
         if (child.Default)
         {
-            return true;
+            return PrototypeRole.Default;
         }
 
-        var expression = child.Case ?? throw new FormatException($"{childPath}: A prototype of '{items}' needs a case or a default.");
+        if (child.Case is { } expression)
+        {
+            Remember(childPath, items, expression, cases);
+            return PrototypeRole.Case;
+        }
+
+        return PrototypeRole.Plain;
+    }
+
+    private static void Remember(string childPath, string items, Expr expression, List<Formula> cases)
+    {
         var formula = LowerCase(childPath, expression);
         for (var seen = 0; seen < cases.Count; seen++)
         {
@@ -152,14 +162,35 @@ internal static class DocumentCheck
         }
 
         cases.Add(formula);
-        return false;
     }
 
-    private static void RequireDefault(string path, string items, int count, int defaults, int lastDefault)
+    private static void RequireShape(
+        string path,
+        string items,
+        int count,
+        int cases,
+        int defaults,
+        int lastDefault,
+        int plain)
     {
-        if (defaults == 0)
+        if (cases == 0 && defaults == 0)
         {
-            throw new FormatException($"{path}: Collection '{items}' needs a default.");
+            if (count == 1)
+            {
+                return;
+            }
+
+            if (count == 0)
+            {
+                throw new FormatException($"{path}: Collection '{items}' needs a row.");
+            }
+
+            throw new FormatException($"{path}.children[{plain}]: A prototype of '{items}' needs a case or a default.");
+        }
+
+        if (plain >= 0)
+        {
+            throw new FormatException($"{path}.children[{plain}]: A prototype of '{items}' needs a case or a default.");
         }
 
         if (defaults > 1)
@@ -167,10 +198,27 @@ internal static class DocumentCheck
             throw new FormatException($"{path}: Collection '{items}' has more than one default.");
         }
 
+        if (cases == 0)
+        {
+            throw new FormatException($"{path}: Collection '{items}' has a default and no case.");
+        }
+
+        if (defaults == 0)
+        {
+            throw new FormatException($"{path}: Collection '{items}' needs a default.");
+        }
+
         if (lastDefault != count - 1)
         {
             throw new FormatException($"{path}: The default of '{items}' is not last.");
         }
+    }
+
+    private enum PrototypeRole
+    {
+        Case,
+        Default,
+        Plain,
     }
 
     private static Formula LowerCase(string path, Expr expression)

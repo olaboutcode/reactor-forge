@@ -176,7 +176,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "prayers",
-                  "children": [ { "name": "label", "value": "author.city", "default": true } ]
+                  "children": [ { "name": "label", "value": "author.city" } ]
                 }
               }
             }
@@ -615,7 +615,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -648,7 +648,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -760,7 +760,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "state": { "title": "From state" },
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -1209,7 +1209,6 @@ public sealed class ForgeTests
                   "children": [
                     {
                       "name": "label",
-                      "default": true,
                       "properties": {
                         "backgroundColor": { "path": "theme.card" },
                         "fontSize": 14
@@ -1809,7 +1808,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "items": "rows",
                   "properties": { "remainingItemsThreshold": 4 },
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -1917,7 +1916,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -1942,7 +1941,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }
@@ -1974,7 +1973,7 @@ public sealed class ForgeTests
                 "home": {
                   "name": "collectionView",
                   "items": "rows",
-                  "children": [ { "name": "card", "default": true } ]
+                  "children": [ { "name": "card" } ]
                 }
               }
             }
@@ -2122,7 +2121,7 @@ public sealed class ForgeTests
                   "name": "collectionView",
                   "items": "rows",
                   "children": [
-                    { "name": "label", "value": "title", "default": true, "actions": [ { "action": "back" } ] }
+                    { "name": "label", "value": "title", "actions": [ { "action": "back" } ] }
                   ]
                 }
               }
@@ -2203,7 +2202,6 @@ public sealed class ForgeTests
                     {
                       "name": "label",
                       "value": "title",
-                      "default": true,
                       "actions": [ { "action": "navigate", "url": { "path": "href" } } ]
                     }
                   ]
@@ -2636,7 +2634,7 @@ public sealed class ForgeTests
                       "name": "collectionView",
                       "items": "rows",
                       "children": [
-                        { "name": "button", "default": true, "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ] }
+                        { "name": "button", "actions": [ { "source": "submit", "form": "draft", "fields": ["title"] } ] }
                       ]
                     }
                   ]
@@ -2812,7 +2810,7 @@ public sealed class ForgeTests
                   "id": "rows",
                   "items": "rows",
                   {{identity}}
-                  "children": [ { "name": "label", "value": "title", "default": true } ]
+                  "children": [ { "name": "label", "value": "title" } ]
                 }
               }
             }

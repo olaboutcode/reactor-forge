@@ -223,16 +223,20 @@ builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(Str
 
 ### Lists
 
-`items` selects an array. The children are prototypes. `Case` marks a conditional prototype. `Default` matches every row the cases did not. A collection has zero or more cases and exactly one `Default`, and that `Default` is last. The first true case builds the row. That row is the scope for `value` and `case`. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+`items` selects an array. One child is the row. Several children are a case list: `Case` marks a conditional prototype, and `Default` matches every row the cases did not. The cases come first and the `Default` is last. The first true case builds the row. That row is the scope for `value` and `case`. A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
 
-`CollectionView` and `CarouselView` take the items path and the prototypes. A picker uses `Items` for an array of strings. The repeating child of a one-child list is `Default()`.
+`CollectionView` and `CarouselView` take the items path and the children. A picker uses `Items` for an array of strings.
 
 ```csharp
 // server
+ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
+
 ForgeDsl.CollectionView(
     "rows",
     ForgeDsl.Label("title")
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+    ForgeDsl.Label("title")
+        .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
     ForgeDsl.Label("title").Default());
 ```
 
@@ -244,7 +248,8 @@ new ForgeView()
         """
         { "rows": [
           { "title": "One", "kind": "article" },
-          { "title": "Two", "kind": "audio" }
+          { "title": "Two", "kind": "audio" },
+          { "title": "Three", "kind": "other" }
         ] }
         """)!)
     .Page("show");
@@ -253,7 +258,7 @@ new ForgeView()
 `key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
 
 ```csharp
-ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card").Default()).Key("id")
+ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id")
 ```
 
 ```json
@@ -311,7 +316,7 @@ ForgeDsl.BoxView()
 ForgeDsl.Picker("city")
     .ItemDisplayBinding("name");
 
-ForgeDsl.CollectionView("rows", ForgeDsl.Label("name").Default())
+ForgeDsl.CollectionView("rows", ForgeDsl.Label("name"))
     .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
 
 ForgeDsl.Label("title")

@@ -15,8 +15,16 @@ public sealed class PrototypeTests
     }
 
     [Fact]
-    public void Check_accepts_a_default_with_no_cases() =>
-        ForgeDsl.Check(Page(ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Default())));
+    public void Check_accepts_one_child() =>
+        ForgeDsl.Check(Page(ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"))));
+
+    [Fact]
+    public void Check_rejects_a_default_with_no_cases()
+    {
+        Reject(
+            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Default()),
+            "pages.home: Collection 'rows' has a default and no case.");
+    }
 
     [Fact]
     public void Check_accepts_a_picker_without_children() =>
@@ -30,7 +38,7 @@ public sealed class PrototypeTests
             "pages.home: Collection 'rows' needs a default.");
         Reject(
             ForgeDsl.CollectionView("rows"),
-            "pages.home: Collection 'rows' needs a default.");
+            "pages.home: Collection 'rows' needs a row.");
     }
 
     [Fact]
@@ -67,7 +75,11 @@ public sealed class PrototypeTests
     public void Check_rejects_a_prototype_with_neither_case_nor_default()
     {
         Reject(
-            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title")),
+            ForgeDsl.CollectionView(
+                "rows",
+                ForgeDsl.Label("title"),
+                ForgeDsl.Label("title").Case(Kind("article")),
+                ForgeDsl.Label("title").Default()),
             "pages.home.children[0]: A prototype of 'rows' needs a case or a default.");
     }
 
@@ -123,8 +135,8 @@ public sealed class PrototypeTests
     public void Check_names_the_items_path_of_a_nested_collection()
     {
         Reject(
-            ForgeDsl.VStack(ForgeDsl.CollectionView("feed", ForgeDsl.Label("title"))),
-            "pages.home.children[0].children[0]: A prototype of 'feed' needs a case or a default.");
+            ForgeDsl.VStack(ForgeDsl.CollectionView("feed", ForgeDsl.Label("title").Case(Kind("article")))),
+            "pages.home.children[0]: Collection 'feed' needs a default.");
     }
 
     [Fact]

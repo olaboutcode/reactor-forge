@@ -35,8 +35,7 @@ internal static class Version
                                 .VerticalOptions(LayoutOptions.Center))
                         .Spacing(12)
                         .Padding(16)
-                        .BackgroundColor("#F7F5F2")
-                        .Default())
+                        .BackgroundColor("#F7F5F2"))
                 .Id("list")
                 .HeightRequest(240)
                 .BackgroundColor("#F7F5F2"),
@@ -60,8 +59,7 @@ internal static class Version
                         .TextColor("#1C1C1E")
                         .Padding(16)
                         .HorizontalOptions(LayoutOptions.Center)
-                        .VerticalOptions(LayoutOptions.Center)
-                        .Default())
+                        .VerticalOptions(LayoutOptions.Center))
                 .Id("pages")
                 .HeightRequest(88)
                 .BackgroundColor("#F7F5F2"))
@@ -102,7 +100,7 @@ internal static class Version
     private static ComponentNode List()
     {
         return ForgeDsl
-            .CollectionView("rows", Catalog.CatalogViews.Row().Default())
+            .CollectionView("rows", Catalog.CatalogViews.Row())
             .Id("list")
             .HeightRequest(240)
             .BackgroundColor(ExampleViews.Paper);
@@ -120,7 +118,7 @@ internal static class Version
     private static ComponentNode Slides()
     {
         return ForgeDsl
-            .CarouselView("rows", Slide().Default())
+            .CarouselView("rows", Slide())
             .Id("pages")
             .HeightRequest(88)
             .BackgroundColor(ExampleViews.Paper);

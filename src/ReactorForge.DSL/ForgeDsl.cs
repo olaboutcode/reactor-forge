@@ -213,7 +213,7 @@ public static partial class ForgeDsl
     public static Command Back() => new Back();
 
     /// <summary>
-    /// Sets the items path. A picker reads an array of strings. Any other node treats its children as prototypes.
+    /// Sets the items path. A picker reads an array of strings. One child is the row. Several children are cases and one default.
     /// </summary>
     public static ComponentNode Items(this ComponentNode component, string path)
     {
@@ -251,7 +251,7 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Skips this node when <paramref name="expression"/> is false. A collection prototype uses <see cref="Case"/> or <see cref="Default"/>.
+    /// Skips this node when <paramref name="expression"/> is false. A case list uses <see cref="Case"/> and <see cref="Default"/>.
     /// </summary>
     public static ComponentNode When(this ComponentNode component, Expr expression)
     {
@@ -263,7 +263,7 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Selects this prototype when <paramref name="expression"/> is true.
+    /// Selects this prototype when <paramref name="expression"/> is true. <see cref="Default"/> is the last child.
     /// </summary>
     public static ComponentNode Case(this ComponentNode component, Expr expression)
     {
@@ -275,7 +275,7 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Matches every row the cases did not. A collection has one, and it is last.
+    /// Matches every row the cases did not. It follows the cases, and it is last.
     /// </summary>
     public static ComponentNode Default(this ComponentNode component)
     {
