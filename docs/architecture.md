@@ -81,7 +81,7 @@ sequenceDiagram
 
 `ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 
-The cache policies, the validator, and the errors are in [runtime](runtime.md).
+The cache policies, the validator, and the errors are in [runtime](runtime.md). The six loads, from a cold start through a callback that is still running, are in [Lifecycle scenarios](runtime.md#lifecycle-scenarios).
 
 ## What the host owns
 
@@ -97,8 +97,8 @@ The page title on the document is text for a page the host already has. `OnTitle
 
 Screen state is the small bag for the current page. Accounts, the navigation stack, and anything that must survive as app state stay in the host.
 
-> **Expressiveness ceiling**
->
+### Expressiveness ceiling
+
 > Reactor.Forge expressions are intentionally limited (`if`, comparisons, arithmetic, `format`, `token`, and the rest of the opcode list).
 >
 > There are no loops or custom functions.

@@ -59,6 +59,72 @@ A version change keeps the scroll offset, focus, and carousel index of a node th
 
 The file layout and the sample SQLite table are in the [reference](reference.md#document-cache).
 
+## Lifecycle scenarios
+
+A reader can answer “what happens if …” from this list. Policies are in the [table](#caching) above. Failures are in [Errors](#errors). Expressions stay inside the [expressiveness ceiling](architecture.md#expressiveness-ceiling).
+
+`BindMotion` runs when `Render` builds the tree, and it does not start playback. `ForgeMotion.OnBind` receives the player.
+
+### 1. First load (cold, no cache)
+
+**Trigger.** The view mounts with a `Url`, and the store has no fresh body for that scope and URL.
+
+**What Forge does.** The phase is `Loading`. A data callback is awaited first. `Load` fetches the structure. `Parse` lowers that `version` and keeps it. The validator runs, then `Render` builds the page from the page's initial literals and binds each motion.
+
+**Preserved / reset.** The bag, the places, and the players start empty. Omitted data is an empty object.
+
+**What the user sees.** The loading view, then the page. A blank URL or a rejected body is the failed view.
+
+### 2. Same version, new data document
+
+**Trigger.** `Data` changes, and the structure already loaded has the same `version`.
+
+**What Forge does.** The view renders that structure again. `Parse` returns the lowered document it already stored. The host does not fetch. Motion binds again and stays stopped.
+
+**Preserved / reset.** The page bag stays. Scroll offset, focus, and carousel index are written back onto the same `id`. The structure store is left as it is.
+
+**What the user sees.** The same layout, with the new data values.
+
+### 3. Version change with stable ids
+
+**Trigger.** A fetch returns a new `version` for the open page.
+
+**What Forge does.** `Parse` stores the new version. The view draws the new tree and binds motion again, still stopped. The [policy](#caching) writes the body when that policy stores one.
+
+**Preserved / reset.** Scroll offset, focus, and carousel index return to a node that still has the same `id`. A changed `id` starts fresh. The bag stays while the page name stays, so a literal the bag already holds is kept. An entry `id` the bag does not hold is seeded from its value. A new page name builds a new bag from that page's initial literals.
+
+**What the user sees.** The new layout, with those places restored.
+
+### 4. Local literal update
+
+**Trigger.** A `Set` action runs, or an `entry` with an `id` changes.
+
+**What Forge does.** The write goes into the page bag. `Set` renders the page again. An entry renders again only when another node reads that key. A render binds motion again and leaves it stopped.
+
+**Preserved / reset.** The structure, the data document, and the `version` stay. The bag keeps the new literal. An entry edit that no other node reads leaves the tree and the player in place.
+
+**What the user sees.** Nodes that read `state.<key>` show the new literal. An entry no other node reads keeps the typed text on that control. A value outside the bag rules fails. See [Errors](#errors).
+
+### 5. Async data callback and `CacheFirst`
+
+**Trigger.** `Data` is a callback and `Cache` is `CacheFirst`.
+
+**What Forge does.** The view stays on `Loading` until the callback returns. A null node is an empty object. A fresh stored body is drawn next, then the fetch runs. A different `version` replaces the tree and binds motion again. The same `version` leaves that tree in place.
+
+**Preserved / reset.** The bag for the page stays. A failed fetch leaves the stored body on screen, including an expired one. The other policies are in the [table](#caching).
+
+**What the user sees.** Loading, then the stored page once the callback returns, then the fetched page when its `version` changed. A missing stored body stays on loading until the fetch finishes.
+
+### 6. Version change while a data callback is in flight
+
+**Trigger.** The data callback has not returned, and a newer structure would carry another `version`.
+
+**What Forge does.** This load fetches only after the callback returns, so the new version waits. A new callback, a new `Url`, or disposing the view cancels the callback and the load that is still running. A new callback on a page that already has a structure renders that structure and does not fetch, which drops the cancelled version. A new `Url` starts at `Loading` and fetches after its own callback.
+
+**Preserved / reset.** A cancelled callback does not become `Failed`, and its node is dropped. A new `Url` clears the bag, the places, and the loaded structure. A new callback on the same page keeps the bag.
+
+**What the user sees.** The loading view, or the page already shown, until the callback that is still current returns.
+
 ## ConfigureDocumentValidator
 
 The hook runs after `Parse` and before the page is drawn. It receives the raw JSON, the parsed document, and the call's cancellation token. It returns `bool` or `ValueTask<bool>`. `false` is `Failed` with `The document was rejected.` and nothing is drawn. A later call replaces the earlier one. When the hook is absent, load and render are unchanged.
