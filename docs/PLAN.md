@@ -134,7 +134,7 @@ The data document is separate:
 Forge.Render(document, "home", data);
 ```
 
-A string `value` or `items` is a key path into that JSON. It is not text and not a C# property path.
+In the document, a string `value` or `items` is a key path into that JSON. It is not text and not a C# property path. The DSL writes that path with `Path` and characters with `Lit`.
 
 - `author.city` means: index `author`, then index `city`.
 - The current row is the scope, so `title` reads the row's title.
@@ -195,11 +195,11 @@ The generator runs when Reactor.Forge is compiled. It is not part of a payload c
 
 An unknown property name fails at `Parse`.
 
-`Label("title").TextColor("#FFFFFF").FontSize(22).CornerRadius(12)` writes `properties`. It does not build a `VisualNode`. The client generator does not emit those methods again.
+`Label(Path("title")).TextColor("#FFFFFF").FontSize(22).CornerRadius(12)` writes `properties`. It does not build a `VisualNode`. The client generator does not emit those methods again.
 
 ## Expressions
 
-A string is a path. An object is an expression. `Parse` lowers either one into a flat opcode list. `Render` switches on those opcodes against the current row and the screen state. It does not compile a C# expression, and it does not reflect.
+On a node, a string `value` or `items` is a key path. Inside a formula, a string is a literal and an object is an opcode. The DSL writes a path with `Path` and characters with `Lit`. `Parse` lowers either form into a flat opcode list. `Render` switches on those opcodes against the current row and the screen state. It does not compile a C# expression, and it does not reflect.
 
 ```json
 { "concat": [ { "path": "author.city" }, ", ", { "path": "author.country" } ] }
@@ -258,7 +258,7 @@ Forge.Submit((form, fields, item, state) => { });
 A collection's children are prototypes, in order. For each row, the first child whose `when` is true is the row. A child with no `when` matches any row that reached it. A collection with one child and no `when` repeats that child, which is today's list.
 
 ```csharp
-ForgeDsl.CollectionView("feed",
+ForgeDsl.CollectionView(ForgeDsl.Path("feed"),
     ForgeDsl.Use("article-card").When(ForgeDsl.Eq(ForgeDsl.Path("kind"), "article")),
     ForgeDsl.Use("audio-card").When(ForgeDsl.Eq(ForgeDsl.Path("kind"), "audio")));
 ```
@@ -344,13 +344,13 @@ ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80))
 ```csharp
 ForgeDsl.Define("prayer-card",
     ForgeDsl.VStack(
-        ForgeDsl.Label("title").Id("title").FontSize(22).TextColor("#FFFFFF"),
-        ForgeDsl.Label("author.city").FontSize(14).TextColor("#9CA3AF"))
+        ForgeDsl.Label(ForgeDsl.Path("title")).Id("title").FontSize(22).TextColor("#FFFFFF"),
+        ForgeDsl.Label(ForgeDsl.Path("author.city")).FontSize(14).TextColor("#9CA3AF"))
     .On("tap", ForgeDsl.Navigate("player"))
     .Motion(ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)).Target("title")));
 
 ForgeDsl.Screen("home",
-    ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")));
+    ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Use("prayer-card")));
 ```
 
 Each MauiReactor primitive has a matching `ForgeDsl` method, and each of its setters has a `ForgeDsl` method. `Define` stores a template. `Use` places it.

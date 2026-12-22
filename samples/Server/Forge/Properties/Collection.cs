@@ -14,8 +14,8 @@ internal static class Collection
     internal const string Dsl = """
         ForgeDsl
             .CollectionView(
-                "rows",
-                ForgeDsl.Label("title").FontSize(22))
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22))
             .Header(ForgeDsl.Label(ForgeDsl.Lit("Rows")))
             .Footer(ForgeDsl.Label(ForgeDsl.Lit("End")));
         """;
@@ -31,7 +31,7 @@ internal static class Collection
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CollectionView("rows", PropertyView.Row())
+            .CollectionView(ForgeDsl.Path("rows"), PropertyView.Row())
             .Header(ExampleViews.Heading("Rows"))
             .Footer(ExampleViews.Note("End"))
             .HeightRequest(240)

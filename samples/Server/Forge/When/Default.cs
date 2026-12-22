@@ -42,7 +42,7 @@ internal static class Default
                         ForgeDsl.Path("title")))
                     .FontSize(22)
                     .Default())
-            .Items("rows")
+            .Items(ForgeDsl.Path("rows"))
             .Spacing(8);
         """;
 
@@ -61,7 +61,7 @@ internal static class Default
                 WhenView.Text("Article case. ").Case(WhenView.Kind("article")),
                 WhenView.Text("Audio case. ").Case(WhenView.Kind("audio")),
                 WhenView.Text("Default. ").Default())
-            .Items("rows")
+            .Items(ForgeDsl.Path("rows"))
             .Spacing(8);
     }
 }

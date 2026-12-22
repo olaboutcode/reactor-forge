@@ -8,36 +8,36 @@ public sealed class PrototypeTests
     public void Check_accepts_cases_followed_by_one_default()
     {
         ForgeDsl.Check(Page(ForgeDsl.CollectionView(
-            "rows",
-            ForgeDsl.Label("title").Case(Kind("article")),
-            ForgeDsl.Label("title").Case(Kind("audio")),
-            ForgeDsl.Label("title").Default())));
+            ForgeDsl.Path("rows"),
+            ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")),
+            ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("audio")),
+            ForgeDsl.Label(ForgeDsl.Path("title")).Default())));
     }
 
     [Fact]
     public void Check_accepts_one_child() =>
-        ForgeDsl.Check(Page(ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"))));
+        ForgeDsl.Check(Page(ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")))));
 
     [Fact]
     public void Check_rejects_a_default_with_no_cases()
     {
         Reject(
-            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Default()),
+            ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")).Default()),
             "pages.home: Collection 'rows' has a default and no case.");
     }
 
     [Fact]
     public void Check_accepts_a_picker_without_children() =>
-        ForgeDsl.Check(Page(ForgeDsl.Picker("city").Items("cities")));
+        ForgeDsl.Check(Page(ForgeDsl.Picker(ForgeDsl.Path("city")).Items(ForgeDsl.Path("cities"))));
 
     [Fact]
     public void Check_rejects_a_collection_with_no_default()
     {
         Reject(
-            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Case(Kind("article"))),
+            ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article"))),
             "pages.home: Collection 'rows' needs a default.");
         Reject(
-            ForgeDsl.CollectionView("rows"),
+            ForgeDsl.CollectionView(ForgeDsl.Path("rows")),
             "pages.home: Collection 'rows' needs a row.");
     }
 
@@ -46,9 +46,9 @@ public sealed class PrototypeTests
     {
         Reject(
             ForgeDsl.CollectionView(
-                "rows",
-                ForgeDsl.Label("title").Default(),
-                ForgeDsl.Label("title").Case(Kind("article"))),
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default(),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article"))),
             "pages.home: The default of 'rows' is not last.");
     }
 
@@ -57,9 +57,9 @@ public sealed class PrototypeTests
     {
         Reject(
             ForgeDsl.CollectionView(
-                "rows",
-                ForgeDsl.Label("title").Default(),
-                ForgeDsl.Label("title").Default()),
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default(),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default()),
             "pages.home: Collection 'rows' has more than one default.");
     }
 
@@ -67,7 +67,7 @@ public sealed class PrototypeTests
     public void Check_rejects_a_prototype_that_sets_case_and_default()
     {
         Reject(
-            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").Case(Kind("article")).Default()),
+            ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")).Default()),
             "pages.home.children[0]: A prototype of 'rows' sets case and default.");
     }
 
@@ -76,10 +76,10 @@ public sealed class PrototypeTests
     {
         Reject(
             ForgeDsl.CollectionView(
-                "rows",
-                ForgeDsl.Label("title"),
-                ForgeDsl.Label("title").Case(Kind("article")),
-                ForgeDsl.Label("title").Default()),
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default()),
             "pages.home.children[0]: A prototype of 'rows' needs a case or a default.");
     }
 
@@ -87,7 +87,7 @@ public sealed class PrototypeTests
     public void Check_rejects_a_prototype_that_sets_when()
     {
         Reject(
-            ForgeDsl.CollectionView("rows", ForgeDsl.Label("title").When(Kind("article")).Default()),
+            ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")).When(Kind("article")).Default()),
             "pages.home.children[0]: A prototype of 'rows' sets when.");
     }
 
@@ -95,7 +95,7 @@ public sealed class PrototypeTests
     public void Check_rejects_case_outside_a_collection()
     {
         Reject(
-            ForgeDsl.VStack(ForgeDsl.Label("title").Case(Kind("article"))),
+            ForgeDsl.VStack(ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article"))),
             "pages.home.children[0]: case belongs to a collection child.");
     }
 
@@ -103,7 +103,7 @@ public sealed class PrototypeTests
     public void Check_rejects_default_outside_a_collection()
     {
         Reject(
-            ForgeDsl.Label("title").Default(),
+            ForgeDsl.Label(ForgeDsl.Path("title")).Default(),
             "pages.home: default belongs to a collection child.");
     }
 
@@ -112,10 +112,10 @@ public sealed class PrototypeTests
     {
         Reject(
             ForgeDsl.CollectionView(
-                "rows",
-                ForgeDsl.Label("title").Case(Kind("article")),
-                ForgeDsl.Label("title").Case(Kind("article")),
-                ForgeDsl.Label("title").Default()),
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default()),
             "pages.home.children[1]: Collection 'rows' repeats a case.");
     }
 
@@ -124,10 +124,10 @@ public sealed class PrototypeTests
     {
         Reject(
             ForgeDsl.CollectionView(
-                "rows",
-                ForgeDsl.Label("title").Case(ForgeDsl.Lit(true)),
-                ForgeDsl.Label("title").Case(ForgeDsl.Eq(ForgeDsl.Lit("a"), ForgeDsl.Lit("a"))),
-                ForgeDsl.Label("title").Default()),
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(ForgeDsl.Lit(true)),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Case(ForgeDsl.Eq(ForgeDsl.Lit("a"), ForgeDsl.Lit("a"))),
+                ForgeDsl.Label(ForgeDsl.Path("title")).Default()),
             "pages.home.children[1]: Collection 'rows' repeats a case.");
     }
 
@@ -135,15 +135,15 @@ public sealed class PrototypeTests
     public void Check_names_the_items_path_of_a_nested_collection()
     {
         Reject(
-            ForgeDsl.VStack(ForgeDsl.CollectionView("feed", ForgeDsl.Label("title").Case(Kind("article")))),
+            ForgeDsl.VStack(ForgeDsl.CollectionView(ForgeDsl.Path("feed"), ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article")))),
             "pages.home.children[0]: Collection 'feed' needs a default.");
     }
 
     [Fact]
     public void Case_and_default_round_trip()
     {
-        var choice = ForgeDsl.Label("title").Case(Kind("article"));
-        var fallback = ForgeDsl.Label("title").Default();
+        var choice = ForgeDsl.Label(ForgeDsl.Path("title")).Case(Kind("article"));
+        var fallback = ForgeDsl.Label(ForgeDsl.Path("title")).Default();
         var choiceJson = JsonSerializer.Serialize(choice, JsonSerializerOptions.Web);
         var fallbackJson = JsonSerializer.Serialize(fallback, JsonSerializerOptions.Web);
 

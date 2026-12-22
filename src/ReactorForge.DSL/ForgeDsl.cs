@@ -78,7 +78,10 @@ public static partial class ForgeDsl
             : throw new ArgumentException($"'{name}' is already in the document.", nameof(name));
     }
 
-    public static Expr Path(string key)
+    /// <summary>
+    /// Reads <paramref name="key"/> from the data document. Inside a row, the row is the scope.
+    /// </summary>
+    public static Path Path(string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         return new Path(key);
@@ -220,32 +223,26 @@ public static partial class ForgeDsl
     /// <summary>
     /// Sets the items path. A picker reads an array of strings. One child is the row. Several children are cases and one default.
     /// </summary>
-    public static ComponentNode Items(this ComponentNode component, string path)
+    public static ComponentNode Items(this ComponentNode component, Path path)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return component with { Items = new Path(path) };
+        ArgumentNullException.ThrowIfNull(path);
+        return component with { Items = path };
     }
 
     /// <summary>
     /// Names the path evaluated once per row. The string is that row's identity.
     /// </summary>
-    public static ComponentNode Key(this ComponentNode component, string path)
+    public static ComponentNode Key(this ComponentNode component, Path path)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return component with { Key = new Path(path) };
+        ArgumentNullException.ThrowIfNull(path);
+        return component with { Key = path };
     }
 
-    public static ComponentNode Value(this ComponentNode component, string path)
-    {
-        ArgumentNullException.ThrowIfNull(component);
-        return component with
-        {
-            Value = Path(path),
-        };
-    }
-
+    /// <summary>
+    /// Sets the value. <see cref="Path"/> reads the data document. <see cref="Lit(string)"/> writes characters.
+    /// </summary>
     public static ComponentNode Value(this ComponentNode component, Expr value)
     {
         ArgumentNullException.ThrowIfNull(component);

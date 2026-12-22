@@ -10,7 +10,7 @@ using ReactorForge.DSL;
 var document = ForgeDsl.Document().Page(
     "home",
     ForgeDsl.Component("badge")
-        .Value("item.tag")
+        .Value(ForgeDsl.Path("item.tag"))
         .Custom("caption", ForgeDsl.Lit("New"))
         .Margin(24, 8));
 ```

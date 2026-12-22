@@ -12,7 +12,7 @@ public sealed class ComponentDslTests
     {
         var when = ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"));
         var stack = ForgeDsl.VStack(
-            ForgeDsl.Label("title")
+            ForgeDsl.Label(ForgeDsl.Path("title"))
                 .TextColor("#FFFFFF")
                 .When(when));
 
@@ -61,7 +61,7 @@ public sealed class ComponentDslTests
     public void Collection_factory_sets_the_items_path()
     {
         var stack = ForgeDsl.VStack(
-            ForgeDsl.CollectionView("prayers", ForgeDsl.Label(ForgeDsl.Lit("Caption"))),
+            ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Label(ForgeDsl.Lit("Caption"))),
             ForgeDsl.BoxView());
 
         Assert.Equal("vStack", stack.Name);
@@ -76,7 +76,7 @@ public sealed class ComponentDslTests
     [Fact]
     public void Key_round_trips_and_is_omitted_when_absent()
     {
-        var list = ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id");
+        var list = ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Use("prayer-card")).Key(ForgeDsl.Path("id"));
         var json = JsonSerializer.Serialize(list, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
@@ -84,7 +84,7 @@ public sealed class ComponentDslTests
         Assert.True(restored?.Key is Path { Key: "id" });
 
         var plain = JsonSerializer.Serialize(
-            ForgeDsl.CollectionView("prayers", ForgeDsl.Label("title")),
+            ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Label(ForgeDsl.Path("title"))),
             JsonSerializerOptions.Web);
         Assert.DoesNotContain("\"key\"", plain, StringComparison.Ordinal);
         var omitted = JsonSerializer.Deserialize<ComponentNode>(
@@ -97,8 +97,8 @@ public sealed class ComponentDslTests
     public void Id_sets_the_child()
     {
         var card = ForgeDsl.VStack(
-            ForgeDsl.Label("title").Id("title"),
-            ForgeDsl.Label("author.city"));
+            ForgeDsl.Label(ForgeDsl.Path("title")).Id("title"),
+            ForgeDsl.Label(ForgeDsl.Path("author.city")));
 
         Assert.Equal("title", card.Children[0].Id);
         Assert.Null(card.Children[1].Id);
@@ -115,7 +115,7 @@ public sealed class ComponentDslTests
     [Fact]
     public void Property_methods_write_literals_and_expressions()
     {
-        var label = ForgeDsl.Label("title")
+        var label = ForgeDsl.Label(ForgeDsl.Path("title"))
             .FontSize(22)
             .TextColor("#FFFFFF")
             .Padding(16, 8)
@@ -132,7 +132,7 @@ public sealed class ComponentDslTests
     [Fact]
     public void Named_color_serializes_as_its_name()
     {
-        var label = ForgeDsl.Label("title").TextColor(Colors.White);
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).TextColor(Colors.White);
         var json = JsonSerializer.Serialize(label, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
 
@@ -253,8 +253,8 @@ public sealed class ComponentDslTests
     [Fact]
     public void Version_matches_when_the_documents_match()
     {
-        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
-        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")));
+        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")));
 
         Assert.Equal(first.Version, second.Version, StringComparer.Ordinal);
         Assert.Equal(64, first.Version.Length);
@@ -263,8 +263,8 @@ public sealed class ComponentDslTests
     [Fact]
     public void Version_changes_when_a_node_changes()
     {
-        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
-        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label("note"));
+        var first = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")));
+        var second = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("note")));
 
         Assert.NotEqual(first.Version, second.Version, StringComparer.Ordinal);
     }
@@ -273,7 +273,7 @@ public sealed class ComponentDslTests
     public void Document_parses_two_pages()
     {
         var document = ForgeDsl.Document()
-            .Define("title", ForgeDsl.Label("document.title"))
+            .Define("title", ForgeDsl.Label(ForgeDsl.Path("document.title")))
             .Page("home", ForgeDsl.VStack(ForgeDsl.Use("title")), "Home")
             .Page("detail", ForgeDsl.Label(ForgeDsl.Lit("More")), "Detail");
 
@@ -310,9 +310,9 @@ public sealed class ComponentDslTests
     [Fact]
     public void Define_rejects_a_duplicate_name()
     {
-        var document = ForgeDsl.Document().Define("title", ForgeDsl.Label("document.title"));
+        var document = ForgeDsl.Document().Define("title", ForgeDsl.Label(ForgeDsl.Path("document.title")));
 
-        Assert.Throws<ArgumentException>(() => document.Define("title", ForgeDsl.Label("other")));
+        Assert.Throws<ArgumentException>(() => document.Define("title", ForgeDsl.Label(ForgeDsl.Path("other"))));
     }
 
     [Fact]

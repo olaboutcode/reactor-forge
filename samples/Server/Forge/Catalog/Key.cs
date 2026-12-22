@@ -20,13 +20,13 @@ internal static class Key
 
         ForgeDsl
             .CollectionView(
-                "rows",
+                ForgeDsl.Path("rows"),
                 ForgeDsl.HStack(
-                    ForgeDsl.Label("id").FontSize(22).WidthRequest(88),
-                    ForgeDsl.Label("title").FontSize(22))
+                    ForgeDsl.Label(ForgeDsl.Path("id")).FontSize(22).WidthRequest(88),
+                    ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22))
                 .Spacing(16)
                 .Padding(16, 8))
-            .Key("id")
+            .Key(ForgeDsl.Path("id"))
             .Id("rows");
 
         ForgeDsl
@@ -83,8 +83,8 @@ internal static class Key
     {
         return ForgeDsl.VStack(
                 Columns(Caption("id"), Caption("title")),
-                ForgeDsl.CollectionView("rows", Columns(Cell("id"), TitleValue()).Padding(16, 8))
-                    .Key("id")
+                ForgeDsl.CollectionView(ForgeDsl.Path("rows"), Columns(Cell("id"), TitleValue()).Padding(16, 8))
+                    .Key(ForgeDsl.Path("id"))
                     .Id("rows")
                     .HeightRequest(220)
                     .BackgroundColor(ExampleViews.Paper)

@@ -7,7 +7,7 @@ public sealed class LocalLiteralTests
     {
         var document = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.Label("title").State("note", "A").State("ready", false).State("count", 1).State("_ok", "B"));
+            ForgeDsl.Label(ForgeDsl.Path("title")).State("note", "A").State("ready", false).State("count", 1).State("_ok", "B"));
 
         ForgeDsl.Check(document);
     }
@@ -17,7 +17,7 @@ public sealed class LocalLiteralTests
     {
         var document = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.Label("title").State("n", new string('a', 4095)));
+            ForgeDsl.Label(ForgeDsl.Path("title")).State("n", new string('a', 4095)));
 
         ForgeDsl.Check(document);
     }
@@ -25,7 +25,7 @@ public sealed class LocalLiteralTests
     [Fact]
     public void Check_rejects_a_dotted_key()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").State("user.name", "A"));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).State("user.name", "A"));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -35,7 +35,7 @@ public sealed class LocalLiteralTests
     [Fact]
     public void Check_rejects_a_bag_over_4_kb()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").State("n", new string('a', 4096)));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).State("n", new string('a', 4096)));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 

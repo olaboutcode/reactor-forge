@@ -20,7 +20,7 @@ A template is a named node in `components`. `Render` expands that name before it
 
 ```csharp
 var document = ForgeDsl.Document()
-    .Define("line", ForgeDsl.Label("title"))
+    .Define("line", ForgeDsl.Label(ForgeDsl.Path("title")))
     .Page("show", ForgeDsl.Use("line"), "Home");
 ```
 
@@ -33,7 +33,7 @@ A name the app invented is a custom component, not a template. The app registers
 One child, with no `Case` and no `Default`, is the row for every item.
 
 ```csharp
-ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
+ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")));
 ```
 
 Several children are a case list.
@@ -44,12 +44,12 @@ Several children are a case list.
 
 ```csharp
 ForgeDsl.CollectionView(
-    "rows",
-    ForgeDsl.Label("title")
+    ForgeDsl.Path("rows"),
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
-    ForgeDsl.Label("title")
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
-    ForgeDsl.Label("title").Default());
+    ForgeDsl.Label(ForgeDsl.Path("title")).Default());
 ```
 
 A case list has these rules:
@@ -95,7 +95,7 @@ Reflection and `Expression.Compile()` break an iOS AOT publish, so a new opcode 
 
 ## Local literals
 
-A string argument to a value is a path. `Label("title")` reads `title` from the data document, or from the current row.
+`Path` reads the data document. `Label(Path("title"))` reads `title` from the current row.
 
 `Lit` writes a presentation literal into the structure: the characters Open, a number, or a bool. Use it for a caption that is part of the layout. Domain text stays in the data document. The structure holds the path.
 
@@ -114,7 +114,7 @@ Screen state is the other local store. Forge keeps only a small per-page bag of 
 ForgeDsl.Button(ForgeDsl.Lit("Open"))
     .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
 
-ForgeDsl.Label("title");
+ForgeDsl.Label(ForgeDsl.Path("title"));
 ```
 
 The button caption is a literal. The label text is data. The [form](examples/form.md) example keeps typed fields in the screen bag.
@@ -139,12 +139,12 @@ Every settable property of a catalog primitive travels under `properties`.
 A name that is not a catalog primitive keeps its properties. `Custom` values are added to that map. A catalog factory receives only the custom map, and packed properties still apply. The map is empty when the node sets none.
 
 ```csharp
-ForgeDsl.Label("title")
+ForgeDsl.Label(ForgeDsl.Path("title"))
     .FontSize(22)
     .Custom("caption", ForgeDsl.Lit("New"));
 
 ForgeDsl.Component("badge")
-    .Value("item.tag")
+    .Value(ForgeDsl.Path("item.tag"))
     .Custom("caption", ForgeDsl.Lit("New"))
     .Margin(24, 8);
 ```

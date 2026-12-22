@@ -19,7 +19,7 @@ internal static class Version
                 .TextColor("#1C1C1E"),
             ForgeDsl
                 .CollectionView(
-                    "rows",
+                    ForgeDsl.Path("rows"),
                     ForgeDsl
                         .HStack(
                             ForgeDsl
@@ -29,7 +29,7 @@ internal static class Version
                                 .WidthRequest(40)
                                 .CornerRadius(8),
                             ForgeDsl
-                                .Label("title")
+                                .Label(ForgeDsl.Path("title"))
                                 .TextColor("#1C1C1E")
                                 .FontSize(16)
                                 .VerticalOptions(LayoutOptions.Center))
@@ -52,9 +52,9 @@ internal static class Version
                 .BackgroundColor("#FFFFFF"),
             ForgeDsl
                 .CarouselView(
-                    "rows",
+                    ForgeDsl.Path("rows"),
                     ForgeDsl
-                        .Label("title")
+                        .Label(ForgeDsl.Path("title"))
                         .FontSize(22)
                         .TextColor("#1C1C1E")
                         .Padding(16)
@@ -123,7 +123,7 @@ internal static class Version
     private static ComponentNode List()
     {
         return ForgeDsl
-            .CollectionView("rows", Catalog.CatalogViews.Row())
+            .CollectionView(ForgeDsl.Path("rows"), Catalog.CatalogViews.Row())
             .Id("list")
             .HeightRequest(240)
             .BackgroundColor(ExampleViews.Paper);
@@ -141,7 +141,7 @@ internal static class Version
     private static ComponentNode Slides()
     {
         return ForgeDsl
-            .CarouselView("rows", Slide())
+            .CarouselView(ForgeDsl.Path("rows"), Slide())
             .Id("pages")
             .HeightRequest(88)
             .BackgroundColor(ExampleViews.Paper);
@@ -150,7 +150,7 @@ internal static class Version
     private static ComponentNode Slide()
     {
         return ForgeDsl
-            .Label("title")
+            .Label(ForgeDsl.Path("title"))
             .FontSize(22)
             .TextColor(ExampleViews.Ink)
             .Padding(16)

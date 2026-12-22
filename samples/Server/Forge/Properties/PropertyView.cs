@@ -7,5 +7,5 @@ namespace Server.Forge.Properties;
 /// </summary>
 internal static class PropertyView
 {
-    internal static ComponentNode Row() => ForgeDsl.Label("title").FontSize(22).TextColor(ExampleViews.Ink).Padding(16, 8);
+    internal static ComponentNode Row() => ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(ExampleViews.Ink).Padding(16, 8);
 }

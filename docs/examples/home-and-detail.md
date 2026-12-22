@@ -11,7 +11,7 @@ var document = ForgeDsl.Document()
     .Page(
         "home",
         ForgeDsl.VStack(
-            ForgeDsl.Label("title").FontSize(22),
+            ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22),
             ForgeDsl.Button(ForgeDsl.Lit("Open"))
                 .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
             .Spacing(12)
@@ -20,7 +20,7 @@ var document = ForgeDsl.Document()
     .Page(
         "detail",
         ForgeDsl.VStack(
-            ForgeDsl.Label("body"),
+            ForgeDsl.Label(ForgeDsl.Path("body")),
             ForgeDsl.Button(ForgeDsl.Lit("Back"))
                 .On("tap", ForgeDsl.Back()))
             .Spacing(12)

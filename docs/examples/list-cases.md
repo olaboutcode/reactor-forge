@@ -5,7 +5,7 @@ One child is the row for every item. Several children are a case list: `Case`, `
 ## One row
 
 ```csharp
-ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
+ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")));
 ```
 
 Every item uses that label. `title` reads the row.
@@ -14,12 +14,12 @@ Every item uses that label. `title` reads the row.
 
 ```csharp
 ForgeDsl.CollectionView(
-    "rows",
-    ForgeDsl.Label("title")
+    ForgeDsl.Path("rows"),
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
-    ForgeDsl.Label("title")
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
-    ForgeDsl.Label("title").Default());
+    ForgeDsl.Label(ForgeDsl.Path("title")).Default());
 ```
 
 Call `Case` on the row and pass the condition. Call `Default` on the last child. `Default` takes no condition. The first true case builds the row. One matches the article case. Two matches the audio case. Three is `other`, so `Default` builds that row.

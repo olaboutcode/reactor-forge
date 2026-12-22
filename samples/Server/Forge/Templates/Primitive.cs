@@ -23,7 +23,7 @@ internal static class Primitive
             .Page(
                 "show",
                 ForgeDsl
-                    .Label("title")
+                    .Label(ForgeDsl.Path("title"))
                     .FontSize(22),
                 "Primitive");
         """;
@@ -47,7 +47,7 @@ internal static class Primitive
                     ExampleViews.Stack(
                         ExampleViews.Note(Note),
                         ExampleViews.Code(Dsl, App, TemplateData.Document),
-                        ForgeDsl.Label("title").FontSize(22).TextColor(ExampleViews.Ink)),
+                        ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(ExampleViews.Ink)),
                     Title));
     }
 

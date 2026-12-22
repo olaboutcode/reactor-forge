@@ -14,7 +14,7 @@ internal static class CarouselView
     internal const string Dsl = """
         ForgeDsl
             .CarouselView(
-                "rows",
+                ForgeDsl.Path("rows"),
                 ForgeDsl
                     .HStack(
                         ForgeDsl
@@ -24,7 +24,7 @@ internal static class CarouselView
                             .WidthRequest(40)
                             .CornerRadius(8),
                         ForgeDsl
-                            .Label("title")
+                            .Label(ForgeDsl.Path("title"))
                             .TextColor("#1C1C1E")
                             .FontSize(16)
                             .VerticalOptions(LayoutOptions.Center))
@@ -42,12 +42,15 @@ internal static class CarouselView
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Title, Note, Dsl, App, CatalogData.Rows, Body())).WithName("GetCatalogCarouselView");
+    internal static void Map(IEndpointRouteBuilder routes)
+        => routes
+            .MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Title, Note, Dsl, App, CatalogData.Rows, Body()))
+            .WithName("GetCatalogCarouselView");
 
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CarouselView("rows", CatalogViews.Row())
+            .CarouselView(ForgeDsl.Path("rows"), CatalogViews.Row())
             .HeightRequest(88)
             .BackgroundColor(ExampleViews.Paper)
             .VStart();

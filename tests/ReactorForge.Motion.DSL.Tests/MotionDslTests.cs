@@ -10,7 +10,7 @@ public sealed class MotionDslTests
     [Fact]
     public void Define_round_trips_a_reactor_motion_recipe()
     {
-        var node = ForgeDsl.VStack(ForgeDsl.Label("title").Id("title"))
+        var node = ForgeDsl.VStack(ForgeDsl.Label(ForgeDsl.Path("title")).Id("title"))
             .Motion(ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title"));
 
         var json = ForgeMotionDsl.Write(node);
@@ -28,7 +28,7 @@ public sealed class MotionDslTests
     public void Slide_stagger_and_then_round_trip()
     {
         var pulse = ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(200));
-        var node = ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion
+        var node = ForgeDsl.Label(ForgeDsl.Path("title")).Motion(ForgeMotionDsl.Define(motion => motion
             .SlideIn(SlideFrom.Left)
             .Stagger(40, StaggerFrom.Center, columns: 3, rows: 4)
             .Then(pulse, id: "pulse", target: "title", offset: 80)));
@@ -54,7 +54,7 @@ public sealed class MotionDslTests
     [Fact]
     public void A_document_round_trips_motions_on_a_page_and_a_template()
     {
-        var card = ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()));
+        var card = ForgeDsl.Label(ForgeDsl.Path("title")).Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()));
         var page = ForgeDsl.Use("card").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()).Target("title"));
         var document = ForgeDsl.Document().Define("card", card).Page("show", page);
         var json = ForgeMotionDsl.Write(document);
@@ -70,7 +70,7 @@ public sealed class MotionDslTests
     [Fact]
     public void Version_matches_the_dsl_when_the_document_has_no_motions()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")));
         var json = ForgeMotionDsl.Write(document);
 
         Assert.Equal(document.Version, VersionOf(json), StringComparer.Ordinal);
@@ -79,13 +79,13 @@ public sealed class MotionDslTests
     [Fact]
     public void Version_changes_when_a_motion_changes()
     {
-        var plain = ForgeDsl.Document().Page("home", ForgeDsl.Label("title"));
+        var plain = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")));
         var faded = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn())));
+            ForgeDsl.Label(ForgeDsl.Path("title")).Motion(ForgeMotionDsl.Define(motion => motion.FadeIn())));
         var moved = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeOut())));
+            ForgeDsl.Label(ForgeDsl.Path("title")).Motion(ForgeMotionDsl.Define(motion => motion.FadeOut())));
 
         var fadedVersion = VersionOf(ForgeMotionDsl.Write(faded));
 
@@ -96,7 +96,7 @@ public sealed class MotionDslTests
     [Fact]
     public void The_core_serializer_leaves_the_motions_array_out()
     {
-        var node = ForgeDsl.Label("title").Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()).Target("title"));
+        var node = ForgeDsl.Label(ForgeDsl.Path("title")).Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()).Target("title"));
 
         var core = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
 
@@ -107,7 +107,7 @@ public sealed class MotionDslTests
     [Fact]
     public void Motion_appends_and_an_empty_call_changes_nothing()
     {
-        var node = ForgeDsl.Label("title")
+        var node = ForgeDsl.Label(ForgeDsl.Path("title"))
             .Motion()
             .Motion(ForgeMotionDsl.Define(motion => motion.FadeIn()))
             .Motion(ForgeMotionDsl.Define(motion => motion.SlideIn(SlideFrom.Bottom)));
@@ -120,7 +120,7 @@ public sealed class MotionDslTests
     [Fact]
     public void A_titled_page_keeps_a_motion_added_on_the_stored_node()
     {
-        var body = ForgeDsl.Label("title") with
+        var body = ForgeDsl.Label(ForgeDsl.Path("title")) with
         {
             Title = "Home",
         };
@@ -164,7 +164,7 @@ public sealed class MotionDslTests
     [Fact]
     public void Motion_rejects_a_null_instruction()
     {
-        var node = ForgeDsl.Label("title");
+        var node = ForgeDsl.Label(ForgeDsl.Path("title"));
 
         Assert.Throws<ArgumentNullException>(() => node.Motion(null!));
     }
@@ -178,7 +178,7 @@ public sealed class MotionDslTests
             .Add(intro, id: "intro")
             .Then(pulse, "pulse");
 
-        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion))).Motions());
 
         Assert.True(restored.Timeline is { Duration: 280, Easing: "cubicOut", Delay: 300, Beat: null });
         Assert.True(restored.Steps[0] is Add { Id: "intro" });
@@ -193,7 +193,7 @@ public sealed class MotionDslTests
             .WithDuration(280)
             .WithEasing("cubicOut");
 
-        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion))).Motions());
 
         Assert.Equal("intro", restored.Timeline?.Id);
         Assert.True(restored.Timeline?.Beat?.Steps[0] is FadeIn);
@@ -215,7 +215,7 @@ public sealed class MotionDslTests
             pose: true);
         var sprung = ForgeMotionDsl.Timeline(spring: Spring.Gentle, springVelocity: 2);
 
-        var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion, sprung))).Motions();
+        var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion, sprung))).Motions();
 
         Assert.True(restored[0].Timeline is
         {
@@ -251,7 +251,7 @@ public sealed class MotionDslTests
             .Keyframes((0, state => state.Scale(1)), (1, state => state.Opacity(1).Scale(1)))
             .WithSpring(new Spring(220, 18, 1), velocity: 4));
 
-        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion))).Motions());
 
         Assert.True(restored.Steps[1] is Settle { Spring.Stiffness: 400, Velocity: 0 });
         Assert.True(restored.Steps[4] is BackgroundColor { From: "Red", To: "Lime" });
@@ -275,7 +275,7 @@ public sealed class MotionDslTests
             .Add(ForgeMotionDsl.Define(child => child.TranslateX(0, 48).WithDuration(300)), target: 0)
             .Add(ForgeMotionDsl.Define(child => child.Rotate(0, 80).WithDuration(300)), at: 100, target: 1);
 
-        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion))).Motions());
 
         Assert.True(restored.Steps[0] is Add { Index: 0, Target: null });
         Assert.True(restored.Steps[1] is Add { At: 100, Index: 1, Target: null });
@@ -286,7 +286,7 @@ public sealed class MotionDslTests
     {
         var motion = ForgeMotionDsl.Define(motion => motion.Id("intro").FadeIn().WithDuration(280)).Target("title");
 
-        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label("title").Motion(motion))).Motions());
+        var restored = Assert.Single(ForgeMotionDsl.Read(ForgeMotionDsl.Write(ForgeDsl.Label(ForgeDsl.Path("title")).Motion(motion))).Motions());
 
         Assert.Equal("intro", restored.Id);
         Assert.Equal("title", restored.Target);
@@ -326,11 +326,11 @@ public sealed class MotionDslTests
     public void A_player_call_round_trips_on_the_button()
     {
         var node = ForgeDsl.VStack(
-            ForgeDsl.Button("Play").Forward("intro"),
-            ForgeDsl.Button("Back").Reverse("intro"),
-            ForgeDsl.Button("Hold").Pause("intro"),
-            ForgeDsl.Button("Start").Reset("intro"),
-            ForgeDsl.Button("Go").Resume("intro"));
+            ForgeDsl.Button(ForgeDsl.Path("Play")).Forward("intro"),
+            ForgeDsl.Button(ForgeDsl.Path("Back")).Reverse("intro"),
+            ForgeDsl.Button(ForgeDsl.Path("Hold")).Pause("intro"),
+            ForgeDsl.Button(ForgeDsl.Path("Start")).Reset("intro"),
+            ForgeDsl.Button(ForgeDsl.Path("Go")).Resume("intro"));
 
         var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(node));
 
@@ -344,7 +344,7 @@ public sealed class MotionDslTests
     [Fact]
     public void The_core_serializer_leaves_the_player_call_out()
     {
-        var node = ForgeDsl.Button("Play").Forward("intro");
+        var node = ForgeDsl.Button(ForgeDsl.Path("Play")).Forward("intro");
 
         var core = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
 
@@ -356,7 +356,7 @@ public sealed class MotionDslTests
     [Fact]
     public void A_later_with_drops_the_player_call()
     {
-        var button = ForgeDsl.Button("Play").Forward("intro") with
+        var button = ForgeDsl.Button(ForgeDsl.Path("Play")).Forward("intro") with
         {
             Id = "go",
         };
@@ -367,7 +367,7 @@ public sealed class MotionDslTests
 
     [Fact]
     public void Forward_rejects_an_empty_id() =>
-        Assert.Throws<ArgumentException>(() => ForgeDsl.Button("Play").Forward(""));
+        Assert.Throws<ArgumentException>(() => ForgeDsl.Button(ForgeDsl.Path("Play")).Forward(""));
 
     [Fact]
     public void Read_rejects_an_unknown_player_call()

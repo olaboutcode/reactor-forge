@@ -7,7 +7,7 @@ public sealed class TokenTests
     [Fact]
     public void Token_round_trips()
     {
-        var label = ForgeDsl.Label("title")
+        var label = ForgeDsl.Label(ForgeDsl.Path("title"))
             .TextColor(ForgeDsl.Token("color.ink"))
             .FontSize(ForgeDsl.Token("type.body"));
 

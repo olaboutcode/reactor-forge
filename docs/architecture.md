@@ -47,7 +47,7 @@ Motion follows the same split. The server records the recipe. The app replays it
 
 Three JSON values meet at render.
 
-The structure document is the layout. It holds node names, paths, presentation literals, and properties. `Label("title")` stores the path `title`. `Lit("Open")` stores the characters Open. A color, a size, and a radius belong in `properties`. The structure carries no domain sentence such as a prayer title.
+The structure document is the layout. It holds node names, paths, presentation literals, and properties. `Label(Path("title"))` stores the path `title`. `Lit("Open")` stores the characters Open. A color, a size, and a radius belong in `properties`. The structure carries no domain sentence such as a prayer title.
 
 The data document holds those domain values. The app passes it to `ForgeView` or to `Render`. Paths read it. Inside a row, a path reads that row.
 

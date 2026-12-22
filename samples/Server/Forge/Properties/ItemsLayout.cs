@@ -14,8 +14,8 @@ internal static class ItemsLayout
     internal const string Dsl = """
         ForgeDsl
             .CollectionView(
-                "rows",
-                ForgeDsl.Label("title").FontSize(22))
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22))
             .ItemsLayout(new VerticalGridItemsLayout(2));
         """;
 
@@ -30,7 +30,7 @@ internal static class ItemsLayout
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CollectionView("rows", PropertyView.Row())
+            .CollectionView(ForgeDsl.Path("rows"), PropertyView.Row())
             .ItemsLayout(new VerticalGridItemsLayout(2))
             .HeightRequest(180)
             .BackgroundColor(ExampleViews.Paper);

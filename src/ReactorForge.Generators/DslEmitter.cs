@@ -270,6 +270,6 @@ internal static class DslEmitter
         return "(byte)(" + mask + ")";
     }
 
-    // Value(string) and Value(Expr) set the node value. The slider and stepper property is Value(double).
+    // Value(Expr) sets the node value. The slider and stepper property is Value(double).
     private static bool Keep(string method, string overload) => method is not "Value" || overload is "double";
 }

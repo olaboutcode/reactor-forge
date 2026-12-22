@@ -14,11 +14,11 @@ internal static class EveryField
     internal const string Dsl = """
         ForgeDsl.VStack(
             ForgeDsl
-                .Entry("name")
+                .Entry(ForgeDsl.Path("name"))
                 .Id("name")
                 .Placeholder("Name"),
             ForgeDsl
-                .Entry("city")
+                .Entry(ForgeDsl.Path("city"))
                 .Id("city")
                 .Placeholder("City"),
             ForgeDsl
@@ -42,8 +42,8 @@ internal static class EveryField
     private static ComponentNode Body()
     {
         return ForgeDsl.VStack(
-                Field(ForgeDsl.Entry("name").Id("name").Placeholder("Name")),
-                Field(ForgeDsl.Entry("city").Id("city").Placeholder("City")),
+                Field(ForgeDsl.Entry(ForgeDsl.Path("name")).Id("name").Placeholder("Name")),
+                Field(ForgeDsl.Entry(ForgeDsl.Path("city")).Id("city").Placeholder("City")),
                 ForgeDsl
                     .Label(ForgeDsl.Lit("mark is not an entry."))
                     .FontSize(16)

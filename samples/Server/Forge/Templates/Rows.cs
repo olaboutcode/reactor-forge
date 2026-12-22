@@ -17,7 +17,7 @@ internal static class Rows
             .Define(
                 "line",
                 ForgeDsl
-                    .Label("title")
+                    .Label(ForgeDsl.Path("title"))
                     .FontSize(22))
             .Define(
                 "row",
@@ -25,14 +25,14 @@ internal static class Rows
                     .VStack(
                         ForgeDsl.Use("line"),
                         ForgeDsl
-                            .Label("note")
+                            .Label(ForgeDsl.Path("note"))
                             .FontSize(16))
                     .Spacing(4))
             .Page(
                 "show",
                 ForgeDsl
                     .VStack(ForgeDsl.Use("row"))
-                    .Items("rows")
+                    .Items(ForgeDsl.Path("rows"))
                     .Spacing(16),
                 "Rows");
         """;
@@ -61,16 +61,16 @@ internal static class Rows
                     Title));
     }
 
-    private static ComponentNode Line() => ForgeDsl.Label("title").FontSize(22).TextColor(ExampleViews.Ink);
+    private static ComponentNode Line() => ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(ExampleViews.Ink);
 
     private static ComponentNode Row()
     {
         return ForgeDsl
             .VStack(
                 ForgeDsl.Use("line"),
-                ForgeDsl.Label("note").FontSize(16).TextColor(ExampleViews.Muted))
+                ForgeDsl.Label(ForgeDsl.Path("note")).FontSize(16).TextColor(ExampleViews.Muted))
             .Spacing(4);
     }
 
-    private static ComponentNode Uses() => ForgeDsl.VStack(ForgeDsl.Use("row")).Items("rows").Spacing(16);
+    private static ComponentNode Uses() => ForgeDsl.VStack(ForgeDsl.Use("row")).Items(ForgeDsl.Path("rows")).Spacing(16);
 }

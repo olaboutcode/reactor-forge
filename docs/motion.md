@@ -21,8 +21,8 @@ using ReactorForge.DSL;
 using ReactorForge.Motion.DSL;
 
 var card = ForgeDsl.VStack(
-        ForgeDsl.Label("title").Id("title"),
-        ForgeDsl.Label("note").Id("note"))
+        ForgeDsl.Label(ForgeDsl.Path("title")).Id("title"),
+        ForgeDsl.Label(ForgeDsl.Path("note")).Id("note"))
     .Motion(
         ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title"),
         ForgeMotionDsl.Timeline(duration: 280, easing: "cubicOut", delay: 300)
@@ -60,7 +60,7 @@ A document button carries a `player` object with one call: `forward`, `reverse`,
 ```csharp
 var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
 var page = ForgeDsl.VStack(
-    ForgeDsl.Label("title").Motion(intro),
+    ForgeDsl.Label(ForgeDsl.Path("title")).Motion(intro),
     ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
     ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
     ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));

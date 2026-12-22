@@ -13,7 +13,7 @@ internal static class Completed
 
     internal const string Dsl = """
         ForgeDsl
-            .Entry("note")
+            .Entry(ForgeDsl.Path("note"))
             .Id("note")
             .Placeholder("Note")
             .On("submit", ForgeDsl.Submit("note", "note"));
@@ -33,7 +33,7 @@ internal static class Completed
     {
         return ExampleViews.Field(
             ForgeDsl
-                .Entry("note")
+                .Entry(ForgeDsl.Path("note"))
                 .Id("note")
                 .Placeholder("Note")
                 .On("submit", ForgeDsl.Submit("note", "note")));

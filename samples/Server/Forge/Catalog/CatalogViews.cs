@@ -88,7 +88,7 @@ internal static class CatalogViews
                     .WidthRequest(40)
                     .CornerRadius(8),
                 ForgeDsl
-                    .Label("title")
+                    .Label(ForgeDsl.Path("title"))
                     .TextColor(ExampleViews.Ink)
                     .FontSize(16)
                     .VerticalOptions(LayoutOptions.Center))

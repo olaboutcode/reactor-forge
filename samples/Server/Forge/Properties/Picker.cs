@@ -14,7 +14,7 @@ internal static class Picker
     internal const string Dsl = """
         ForgeDsl
             .Picker(ForgeDsl.Lit("Kigali"))
-            .Items("cities")
+            .Items(ForgeDsl.Path("cities"))
             .ItemDisplayBinding(".")
             .Title("City");
         """;
@@ -31,7 +31,7 @@ internal static class Picker
     {
         return ForgeDsl
             .Picker(ForgeDsl.Lit("Kigali"))
-            .Items("cities")
+            .Items(ForgeDsl.Path("cities"))
             .ItemDisplayBinding(".")
             .Title("City")
             .HeightRequest(44);

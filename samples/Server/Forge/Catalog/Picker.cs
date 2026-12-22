@@ -14,7 +14,7 @@ internal static class Picker
     internal const string Dsl = """
         ForgeDsl
             .Picker(ForgeDsl.Lit("One"))
-            .Items("choices")
+            .Items(ForgeDsl.Path("choices"))
             .ItemDisplayBinding(".")
             .HeightRequest(44)
             .Title("picker")
@@ -34,7 +34,7 @@ internal static class Picker
     {
         return ForgeDsl
             .Picker(ForgeDsl.Lit("One"))
-            .Items("choices")
+            .Items(ForgeDsl.Path("choices"))
             .ItemDisplayBinding(".")
             .HeightRequest(44)
             .Title("picker")

@@ -25,7 +25,7 @@ app.MapGet("/forge", () => ForgeDsl.Document().Page("home", ForgeDsl.Label(Forge
 ContentPage(new ForgeView().Url("http://localhost:5080/forge"));
 ```
 
-Run `ForgeServer`, then run `ForgeClient`. The label reads Hello. `Lit` writes those characters. A string such as `Label("title")` is a path into the data document.
+Run `ForgeServer`, then run `ForgeClient`. The label reads Hello. `Lit` writes those characters. `Path` reads a key from the data document, as in `Label(Path("title"))`.
 
 The rest of the walk, a second page, and navigation are in [Getting started](docs/getting-started.md).
 

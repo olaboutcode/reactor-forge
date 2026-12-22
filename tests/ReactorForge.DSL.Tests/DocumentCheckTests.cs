@@ -7,7 +7,7 @@ public sealed class DocumentCheckTests
     [Fact]
     public void Check_names_an_unknown_property()
     {
-        var label = ForgeDsl.Label("title") with
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")) with
         {
             Properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal)
             {
@@ -16,7 +16,7 @@ public sealed class DocumentCheckTests
         };
         var document = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.VStack(ForgeDsl.Label("one"), ForgeDsl.Label("two"), label));
+            ForgeDsl.VStack(ForgeDsl.Label(ForgeDsl.Path("one")), ForgeDsl.Label(ForgeDsl.Path("two")), label));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -66,7 +66,7 @@ public sealed class DocumentCheckTests
     [Fact]
     public void Check_rejects_a_property_value_of_the_wrong_shape()
     {
-        var label = ForgeDsl.Label("title") with
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")) with
         {
             Properties = new Dictionary<string, PropertyValue>(StringComparer.Ordinal)
             {
@@ -87,14 +87,14 @@ public sealed class DocumentCheckTests
     public void Check_accepts_a_valid_document()
     {
         var body = ForgeDsl.VStack(
-                ForgeDsl.Label("title").FontSize(22).TextColor(Colors.White).Padding(12),
+                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(Colors.White).Padding(12),
                 ForgeDsl.Label(ForgeDsl.Path("note")).FontSize(ForgeDsl.Path("size")),
                 ForgeDsl.BoxView().CornerRadius(4).IsEnabled(true),
                 ForgeDsl.Grid().Columns("*", "*"),
                 ForgeDsl.Border().Shadow("#000000", 4, 0.2, 0, 1).StrokeCornerRadius(1, 2, 3, 4),
-                ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"))
+                ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")))
                     .ItemsLayout(new VerticalGridItemsLayout(2))
-                    .Header(ForgeDsl.Label("heading"))
+                    .Header(ForgeDsl.Label(ForgeDsl.Path("heading")))
                     .EmptyView(ForgeDsl.Label(ForgeDsl.Lit("None"))),
                 ForgeDsl.Use("badge"))
             .SafeAreaEdges(SafeAreaEdges.Container);

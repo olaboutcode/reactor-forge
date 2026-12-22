@@ -14,8 +14,8 @@ internal static class Empty
     internal const string Dsl = """
         ForgeDsl
             .CollectionView(
-                "none",
-                ForgeDsl.Label("title").FontSize(22))
+                ForgeDsl.Path("none"),
+                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22))
             .EmptyView(
                 ForgeDsl
                     .Label(ForgeDsl.Lit("None"))
@@ -33,7 +33,7 @@ internal static class Empty
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CollectionView("none", PropertyView.Row())
+            .CollectionView(ForgeDsl.Path("none"), PropertyView.Row())
             .EmptyView(ForgeDsl.Label(ForgeDsl.Lit("None")).FontSize(22).TextColor(ExampleViews.Ink))
             .HeightRequest(72)
             .BackgroundColor(ExampleViews.Paper);

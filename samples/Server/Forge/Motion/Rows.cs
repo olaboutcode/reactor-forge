@@ -35,7 +35,7 @@ internal static class Rows
                 ForgeDsl
                     .Label(ForgeDsl.Path("title"))
                     .Default())
-            .Items("rows");
+            .Items(ForgeDsl.Path("rows"));
         """;
 
     internal const string App = """
@@ -65,7 +65,7 @@ internal static class Rows
             Row("Two", Two, motion => motion.SlideIn(SlideFrom.Left, 96)),
             Row("Three", Three, motion => motion.ScaleIn(0.4)),
             ForgeDsl.Label(ForgeDsl.Path("title")).Default())
-        .Items("rows")
+        .Items(ForgeDsl.Path("rows"))
         .Spacing(8);
 
     private static ComponentNode Row(string title, string id, Func<DocumentMotion, DocumentMotion> recipe)

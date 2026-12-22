@@ -36,7 +36,7 @@ ContentPage(new ForgeView().Url("http://localhost:5080/forge"));
 
 Run the server with `dotnet run --project ForgeServer`, then run `ForgeClient`. The label reads Hello.
 
-`Lit` writes those characters into the structure. A string such as `Label("title")` is a path into the data document, not the characters title. See [Document model](document-model.md#local-literals).
+`Lit` writes those characters into the structure. `Path` reads a key from the data document. `Label(Path("title"))` reads `title`. It does not write the characters title. See [Document model](document-model.md#local-literals).
 
 ## A document that reads data
 
@@ -46,7 +46,7 @@ Return a path, and pass the data document from the client.
 app.MapGet("/forge", () =>
     ForgeDsl.Document().Page(
         "home",
-        ForgeDsl.Label("title").FontSize(22),
+        ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22),
         "Home"));
 ```
 
@@ -72,7 +72,7 @@ app.MapGet("/forge", () =>
         .Page(
             "home",
             ForgeDsl.VStack(
-                ForgeDsl.Label("title").FontSize(22),
+                ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22),
                 ForgeDsl.Button(ForgeDsl.Lit("Open"))
                     .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
                 .Spacing(12)
@@ -81,7 +81,7 @@ app.MapGet("/forge", () =>
         .Page(
             "detail",
             ForgeDsl.VStack(
-                ForgeDsl.Label("body"),
+                ForgeDsl.Label(ForgeDsl.Path("body")),
                 ForgeDsl.Button(ForgeDsl.Lit("Back"))
                     .On("tap", ForgeDsl.Back()))
                 .Spacing(12)

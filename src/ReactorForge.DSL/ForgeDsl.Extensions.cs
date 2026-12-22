@@ -1,7 +1,7 @@
 namespace ReactorForge.DSL;
 
 /// <summary>
-/// Primitive factories. A string argument is a key path.
+/// Primitive factories. A value is an expression. <see cref="ForgeDsl.Path"/> reads the data document. <see cref="ForgeDsl.Lit(string)"/> writes characters.
 /// </summary>
 public static partial class ForgeDsl
 {
@@ -27,71 +27,39 @@ public static partial class ForgeDsl
 
     public static ComponentNode RefreshView(params ComponentNode[] children) => Layout("refreshView", children);
 
-    public static ComponentNode CollectionView(string items, params ComponentNode[] children) => Repeat("collectionView", items, children);
+    public static ComponentNode CollectionView(Path items, params ComponentNode[] children) => Repeat("collectionView", items, children);
 
-    public static ComponentNode CarouselView(string items, params ComponentNode[] children) => Repeat("carouselView", items, children);
-
-    public static ComponentNode Label(string path) => Leaf("label", path);
+    public static ComponentNode CarouselView(Path items, params ComponentNode[] children) => Repeat("carouselView", items, children);
 
     public static ComponentNode Label(Expr value) => Leaf("label", value);
 
-    public static ComponentNode Button(string path) => Leaf("button", path);
-
     public static ComponentNode Button(Expr value) => Leaf("button", value);
-
-    public static ComponentNode Image(string path) => Leaf("image", path);
 
     public static ComponentNode Image(Expr value) => Leaf("image", value);
 
-    public static ComponentNode ImageButton(string path) => Leaf("imageButton", path);
-
     public static ComponentNode ImageButton(Expr value) => Leaf("imageButton", value);
-
-    public static ComponentNode Entry(string path) => Leaf("entry", path);
 
     public static ComponentNode Entry(Expr value) => Leaf("entry", value);
 
-    public static ComponentNode Editor(string path) => Leaf("editor", path);
-
     public static ComponentNode Editor(Expr value) => Leaf("editor", value);
-
-    public static ComponentNode SearchBar(string path) => Leaf("searchBar", path);
 
     public static ComponentNode SearchBar(Expr value) => Leaf("searchBar", value);
 
-    public static ComponentNode CheckBox(string path) => Leaf("checkBox", path);
-
     public static ComponentNode CheckBox(Expr value) => Leaf("checkBox", value);
-
-    public static ComponentNode Switch(string path) => Leaf("switch", path);
 
     public static ComponentNode Switch(Expr value) => Leaf("switch", value);
 
-    public static ComponentNode Slider(string path) => Leaf("slider", path);
-
     public static ComponentNode Slider(Expr value) => Leaf("slider", value);
-
-    public static ComponentNode Stepper(string path) => Leaf("stepper", path);
 
     public static ComponentNode Stepper(Expr value) => Leaf("stepper", value);
 
-    public static ComponentNode DatePicker(string path) => Leaf("datePicker", path);
-
     public static ComponentNode DatePicker(Expr value) => Leaf("datePicker", value);
-
-    public static ComponentNode TimePicker(string path) => Leaf("timePicker", path);
 
     public static ComponentNode TimePicker(Expr value) => Leaf("timePicker", value);
 
-    public static ComponentNode Picker(string path) => Leaf("picker", path);
-
     public static ComponentNode Picker(Expr value) => Leaf("picker", value);
 
-    public static ComponentNode RadioButton(string path) => Leaf("radioButton", path);
-
     public static ComponentNode RadioButton(Expr value) => Leaf("radioButton", value);
-
-    public static ComponentNode ProgressBar(string path) => Leaf("progressBar", path);
 
     public static ComponentNode ProgressBar(Expr value) => Leaf("progressBar", value);
 
@@ -103,13 +71,11 @@ public static partial class ForgeDsl
 
     private static ComponentNode Layout(string name, params ComponentNode[] children) => Component(name).With(children);
 
-    private static ComponentNode Leaf(string name, string path) => Component(name).Value(path);
-
     private static ComponentNode Leaf(string name, Expr value) => Component(name).Value(value);
 
-    private static ComponentNode Repeat(string name, string items, ComponentNode[] children)
+    private static ComponentNode Repeat(string name, Path items, ComponentNode[] children)
     {
-        ArgumentException.ThrowIfNullOrEmpty(items);
-        return Component(name).With(children) with { Items = new Path(items) };
+        ArgumentNullException.ThrowIfNull(items);
+        return Component(name).With(children) with { Items = items };
     }
 }

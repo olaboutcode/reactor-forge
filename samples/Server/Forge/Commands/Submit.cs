@@ -18,7 +18,7 @@ internal static class Submit
                     .Label(ForgeDsl.Path("state.greeting"))
                     .FontSize(22),
                 ForgeDsl
-                    .Entry("greeting")
+                    .Entry(ForgeDsl.Path("greeting"))
                     .Id("greeting")
                     .Placeholder("Greeting"),
                 ForgeDsl
@@ -52,7 +52,7 @@ internal static class Submit
                 ExampleViews.Value("state.greeting"),
                 ExampleViews.Field(
                     ForgeDsl
-                        .Entry("greeting")
+                        .Entry(ForgeDsl.Path("greeting"))
                         .Id("greeting")
                         .Placeholder("Greeting")),
                 ExampleViews.Button("Submit").On("submit", ForgeDsl.Submit("greeting", "greeting")))

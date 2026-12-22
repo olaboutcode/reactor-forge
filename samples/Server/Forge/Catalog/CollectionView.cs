@@ -14,7 +14,7 @@ internal static class CollectionView
     internal const string Dsl = """
         ForgeDsl
             .CollectionView(
-                "rows",
+                ForgeDsl.Path("rows"),
                 ForgeDsl
                     .HStack(
                         ForgeDsl
@@ -24,7 +24,7 @@ internal static class CollectionView
                             .WidthRequest(40)
                             .CornerRadius(8),
                         ForgeDsl
-                            .Label("title")
+                            .Label(ForgeDsl.Path("title"))
                             .TextColor("#1C1C1E")
                             .FontSize(16)
                             .VerticalOptions(LayoutOptions.Center))
@@ -60,7 +60,7 @@ internal static class CollectionView
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CollectionView("rows", CatalogViews.Row())
+            .CollectionView(ForgeDsl.Path("rows"), CatalogViews.Row())
             .Header(CatalogViews.Mark("Rows"))
             .Footer(CatalogViews.Mark("End"))
             .ItemsLayout(new VerticalGridItemsLayout(2))

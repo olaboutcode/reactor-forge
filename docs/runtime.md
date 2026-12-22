@@ -80,7 +80,7 @@ builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(Str
 ```
 
 ```csharp
-ForgeDsl.Label("title")
+ForgeDsl.Label(ForgeDsl.Path("title"))
     .TextColor(ForgeDsl.Token("color.ink"))
     .FontSize(ForgeDsl.Token("type.body"));
 ```

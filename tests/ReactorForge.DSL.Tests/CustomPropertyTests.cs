@@ -7,7 +7,7 @@ public sealed class CustomPropertyTests
     {
         var document = ForgeDsl.Document().Page(
             "home",
-            ForgeDsl.Label("title")
+            ForgeDsl.Label(ForgeDsl.Path("title"))
                 .FontSize(22)
                 .Custom("caption", "New")
                 .Custom("meta", ForgeDsl.Object().Set("tone", "gold")));
@@ -28,7 +28,7 @@ public sealed class CustomPropertyTests
     [Fact]
     public void Check_rejects_a_name_that_is_not_camel_case()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").Custom("FontSize", "New"));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).Custom("FontSize", "New"));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -38,7 +38,7 @@ public sealed class CustomPropertyTests
     [Fact]
     public void Check_rejects_an_empty_name()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").Custom("", "New"));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).Custom("", "New"));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -48,7 +48,7 @@ public sealed class CustomPropertyTests
     [Fact]
     public void Check_rejects_a_generated_name()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").Custom("fontSize", ForgeDsl.Lit(22)));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).Custom("fontSize", ForgeDsl.Lit(22)));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -61,7 +61,7 @@ public sealed class CustomPropertyTests
     [Fact]
     public void Check_rejects_a_screen_reader_name()
     {
-        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label("title").Custom("headingLevel", "level1"));
+        var document = ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Path("title")).Custom("headingLevel", "level1"));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 

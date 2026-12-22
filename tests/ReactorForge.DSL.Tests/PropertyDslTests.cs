@@ -8,7 +8,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Slider_value_is_the_number_property()
     {
-        var slider = ForgeDsl.Slider("volume").Value(0.4);
+        var slider = ForgeDsl.Slider(ForgeDsl.Path("volume")).Value(0.4);
 
         Assert.True(slider.Value is Path { Key: "volume" });
         Assert.True(slider.Properties?["value"] is Literal literal && literal is Number { Value: 0.4 });
@@ -17,8 +17,8 @@ public sealed class PropertyDslTests
     [Fact]
     public void Class_auto_size_and_on_color_store_text()
     {
-        var editor = ForgeDsl.Editor("body").Class("title").AutoSize(EditorAutoSizeOption.TextChanges);
-        var toggle = ForgeDsl.Switch("ready").OnColor("#512BD4");
+        var editor = ForgeDsl.Editor(ForgeDsl.Path("body")).Class("title").AutoSize(EditorAutoSizeOption.TextChanges);
+        var toggle = ForgeDsl.Switch(ForgeDsl.Path("ready")).OnColor("#512BD4");
 
         Assert.True(editor.Properties?["class"] is Literal className && className is Text { Value: "title" });
         Assert.True(editor.Properties?["autoSize"] is Literal size && size is Text { Value: "TextChanges" });
@@ -28,7 +28,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Theme_key_stores_its_key()
     {
-        var label = ForgeDsl.Label("title").ThemeKey("card");
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).ThemeKey("card");
 
         Assert.True(label.Properties?["themeKey"] is Literal literal && literal is Text { Value: "card" });
     }
@@ -36,9 +36,9 @@ public sealed class PropertyDslTests
     [Fact]
     public void Margin_overloads_write_thickness()
     {
-        var uniform = ForgeDsl.Label("title").Margin(4);
-        var axes = ForgeDsl.Label("title").Margin(4, 8);
-        var sides = ForgeDsl.Label("title").Margin(1, 2, 3, 4);
+        var uniform = ForgeDsl.Label(ForgeDsl.Path("title")).Margin(4);
+        var axes = ForgeDsl.Label(ForgeDsl.Path("title")).Margin(4, 8);
+        var sides = ForgeDsl.Label(ForgeDsl.Path("title")).Margin(1, 2, 3, 4);
 
         Assert.True(uniform.Properties?["margin"] is Thickness { Left: 4, Top: 4, Right: 4, Bottom: 4 });
         Assert.True(axes.Properties?["margin"] is Thickness { Left: 4, Top: 8, Right: 4, Bottom: 8 });
@@ -48,7 +48,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Center_writes_both_options()
     {
-        var label = ForgeDsl.Label("title").Center();
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).Center();
 
         Assert.True(label.Properties?["horizontalOptions"] is Literal horizontal && horizontal is Text { Value: "Center" });
         Assert.True(label.Properties?["verticalOptions"] is Literal vertical && vertical is Text { Value: "Center" });
@@ -57,7 +57,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Absolute_layout_bounds_write_a_rectangle()
     {
-        var label = ForgeDsl.Label("title").AbsoluteLayoutBounds(12, 16, 180, 100);
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).AbsoluteLayoutBounds(12, 16, 180, 100);
 
         var bounds = label.Properties?["absoluteLayoutBounds"] is Fields fields
             ? fields
@@ -106,11 +106,11 @@ public sealed class PropertyDslTests
     public void Object_setters_write_their_fields()
     {
         var border = ForgeDsl.Border().StrokeShape(new RoundRectangle().CornerRadius(8)).StrokeDashArray(4, 2);
-        var button = ForgeDsl.Button("save").ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8));
-        var list = ForgeDsl.CollectionView("rows").ItemsLayout(new VerticalGridItemsLayout(2)).SelectedItem("Ada").SelectedItems("Ada,Grace");
-        var label = ForgeDsl.Label("title").FormattedText(ForgeDsl.Object().Set("name", ForgeDsl.Object().Set("text", "Ada")));
+        var button = ForgeDsl.Button(ForgeDsl.Path("save")).ContentLayout(new ButtonContentLayout(ButtonContentLayout.ImagePosition.Top, 8));
+        var list = ForgeDsl.CollectionView(ForgeDsl.Path("rows")).ItemsLayout(new VerticalGridItemsLayout(2)).SelectedItem("Ada").SelectedItems("Ada,Grace");
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).FormattedText(ForgeDsl.Object().Set("name", ForgeDsl.Object().Set("text", "Ada")));
         var swipe = ForgeDsl.Component("swipeView").LeftItems(ForgeDsl.Object().Set("delete", ForgeDsl.Object().Set("text", "Delete")));
-        var radio = ForgeDsl.RadioButton("choice").Property("value", "red");
+        var radio = ForgeDsl.RadioButton(ForgeDsl.Path("choice")).Property("value", "red");
 
         var shape = border.Properties?["strokeShape"] is Fields stroke
             ? stroke
@@ -155,7 +155,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Is_enabled_accepts_a_formula()
     {
-        var label = ForgeDsl.Label("title").IsEnabled(ForgeDsl.Path("state.on"));
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).IsEnabled(ForgeDsl.Path("state.on"));
 
         Assert.True(label.Properties?["isEnabled"] is Expr enabled && enabled is Path { Key: "state.on" });
     }
@@ -183,9 +183,9 @@ public sealed class PropertyDslTests
     [Fact]
     public void Visual_and_item_display_binding_store_their_names()
     {
-        var label = ForgeDsl.Label("title").Visual(VisualMarker.MatchParent);
-        var picker = ForgeDsl.Picker("city").ItemDisplayBinding("name");
-        var carousel = ForgeDsl.CarouselView("pages").Threshold(2u);
+        var label = ForgeDsl.Label(ForgeDsl.Path("title")).Visual(VisualMarker.MatchParent);
+        var picker = ForgeDsl.Picker(ForgeDsl.Path("city")).ItemDisplayBinding("name");
+        var carousel = ForgeDsl.CarouselView(ForgeDsl.Path("pages")).Threshold(2u);
 
         Assert.True(label.Properties?["visual"] is Literal visual && visual is Text { Value: "MatchParent" });
         Assert.True(picker.Properties?["itemDisplayBinding"] is Literal binding && binding is Text { Value: "name" });
@@ -195,7 +195,7 @@ public sealed class PropertyDslTests
     [Fact]
     public void Header_footer_and_indicator_template_store_a_component()
     {
-        var list = ForgeDsl.CollectionView("rows")
+        var list = ForgeDsl.CollectionView(ForgeDsl.Path("rows"))
             .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")))
             .Footer(ForgeDsl.Label(ForgeDsl.Lit("End")))
             .EmptyView(ForgeDsl.Label(ForgeDsl.Lit("None")));

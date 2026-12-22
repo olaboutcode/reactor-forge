@@ -68,7 +68,7 @@ var document = ForgeDsl.Document()
     .Page(
         "show",
         ForgeDsl.VStack(
-            ForgeDsl.Label("title")
+            ForgeDsl.Label(ForgeDsl.Path("title"))
                 .FontSize(22)
                 .TextColor("#1C1C1E"),
             ForgeDsl.Button(ForgeDsl.Lit("Open"))
@@ -98,7 +98,7 @@ new ForgeView()
     });
 ```
 
-`title` is a path into the data document. `Lit` writes the characters `Open`, because a string argument is a path. The page title `Home` is for the page the host already owns.
+`Path("title")` reads `title` from the data document. `Lit` writes the characters `Open`. The page title `Home` is for the page the host already owns.
 
 ## Document
 
@@ -122,7 +122,7 @@ The writer sets `version` to the ordinal SHA-256 hex of the components and pages
 ```csharp
 // server
 var document = ForgeDsl.Document()
-    .Define("line", ForgeDsl.Label("title"))
+    .Define("line", ForgeDsl.Label(ForgeDsl.Path("title")))
     .Page("show", ForgeDsl.Use("line"), "Home");
 ```
 
@@ -191,8 +191,8 @@ var document = ForgeDsl.Document()
         "row",
         ForgeDsl.VStack(
             ForgeDsl.Use("line"),
-            ForgeDsl.Label("note")))
-    .Define("line", ForgeDsl.Label("title"))
+            ForgeDsl.Label(ForgeDsl.Path("note"))))
+    .Define("line", ForgeDsl.Label(ForgeDsl.Path("title")))
     .Page("show", ForgeDsl.Use("row"));
 ```
 
@@ -208,7 +208,7 @@ A registered name is left as that primitive. `Component` on the `UseReactorForge
 
 ### Values
 
-A string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is one of these opcodes:
+In the document, a string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is one of these opcodes:
 
 `path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`.
 
@@ -217,7 +217,7 @@ A string `value` is a key path. `author.city` is the segment `author`, then `cit
 - `Parse` lowers the expression to opcodes and folds one with no path to a literal.
 - `token` stays an opcode until `Render`. `Render` switches on those opcodes.
 - There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
-- A string argument is the path. `Lit` writes text, a number, or a bool. `Path` is the path inside an expression.
+- `Path` reads the data document. `Lit` writes text, a number, or a bool. A property string, such as a color, is a presentation literal. Pass an expression when that property reads data.
 - A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
 
 ```csharp
@@ -260,7 +260,7 @@ ForgeDsl.Label(ForgeDsl.Format(ForgeDsl.Path("days"), FormatStyle.Count, ForgeDs
 
 ```csharp
 // server
-ForgeDsl.Label("title")
+ForgeDsl.Label(ForgeDsl.Path("title"))
     .TextColor(ForgeDsl.Token("color.ink"))
     .FontSize(ForgeDsl.Token("type.body"));
 ```
@@ -307,12 +307,12 @@ ForgeDsl.VStack(
 
 ```csharp
 ForgeDsl.CollectionView(
-    "rows",
-    ForgeDsl.Label("title")
+    ForgeDsl.Path("rows"),
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
-    ForgeDsl.Label("title")
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
-    ForgeDsl.Label("title").Default());
+    ForgeDsl.Label(ForgeDsl.Path("title")).Default());
 ```
 
 One child, with no `Case` and no `Default`, is the row for every item. The list rules are in [Lists](#lists).
@@ -331,15 +331,15 @@ One child, with no `Case` and no `Default`, is the row for every item. The list 
 
 ```csharp
 // server
-ForgeDsl.CollectionView("rows", ForgeDsl.Label("title"));
+ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")));
 
 ForgeDsl.CollectionView(
-    "rows",
-    ForgeDsl.Label("title")
+    ForgeDsl.Path("rows"),
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
-    ForgeDsl.Label("title")
+    ForgeDsl.Label(ForgeDsl.Path("title"))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio"))),
-    ForgeDsl.Label("title").Default());
+    ForgeDsl.Label(ForgeDsl.Path("title")).Default());
 ```
 
 ```csharp
@@ -360,7 +360,7 @@ new ForgeView()
 `key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
 
 ```csharp
-ForgeDsl.CollectionView("prayers", ForgeDsl.Use("prayer-card")).Key("id")
+ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Use("prayer-card")).Key(ForgeDsl.Path("id"))
 ```
 
 ```json
@@ -384,7 +384,7 @@ The property table is generated when Reactor.Forge is compiled. `ForgeDsl` has a
 - Flags combine with `|`. `FontAttributes.Bold | FontAttributes.Italic` stores `Bold, Italic`.
 - `Colors` lists the named colors the client resolves. `TextColor(Colors.White)` stores `White`.
 - A color can also be `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`, `rgb`, `rgba`, `hsl`, `hsla`, `hsv`, or `hsva`. An eight-digit hex color is `#aarrggbb`.
-- Pass an `Expr` when the value is a path.
+- Pass `Path` or another expression when the property reads data. A string argument stays a presentation literal.
 - An omitted property keeps the control's own default.
 
 #### Arguments
@@ -400,8 +400,8 @@ The property table is generated when Reactor.Forge is compiled. `ForgeDsl` has a
 - `Threshold` takes a double or a uint.
 - `Class`, `Style`, `ThemeKey`, `AutoSize`, and `OnColor` set those properties.
 - `Value(double)` sets a slider or stepper value.
-- `Value(string)` and `Value(Expr)` set the node value.
-- A formula for the value property is `Property("value", expression)`. A radio button uses that call, `Property("value", "red")` or `Property("value", expression)`, because `Value(string)` sets the node value.
+- `Value(Expr)` sets the node value. `Path` reads the data document. `Lit` writes characters.
+- A formula for the value property is `Property("value", expression)`. A radio button uses that call, `Property("value", "red")` or `Property("value", expression)`, because `Value(Expr)` sets the node value and `Value(double)` sets the slider or stepper.
 
 #### Screen reader
 
@@ -447,7 +447,7 @@ The builders:
 // server
 using ReactorForge.DSL.Semantics;
 
-ForgeDsl.Label("title")
+ForgeDsl.Label(ForgeDsl.Path("title"))
     .FontSize(ForgeDsl.Path("size"))
     .TextColor(Colors.White)
     .Padding(24)
@@ -457,10 +457,10 @@ ForgeDsl.Label("title")
 ForgeDsl.Button(ForgeDsl.Lit("Close"))
     .SemanticDescription(ForgeDsl.Lit("Closes this page"));
 
-ForgeDsl.Switch("ready")
+ForgeDsl.Switch(ForgeDsl.Path("ready"))
     .OnColor("#512BD4");
 
-ForgeDsl.Slider("volume")
+ForgeDsl.Slider(ForgeDsl.Path("volume"))
     .Value(0.4);
 
 ForgeDsl.BoxView()
@@ -475,13 +475,13 @@ ForgeDsl.BoxView()
     .CornerRadius(8, 4, 2, 0)
     .Visual(VisualMarker.Default);
 
-ForgeDsl.Picker("city")
+ForgeDsl.Picker(ForgeDsl.Path("city"))
     .ItemDisplayBinding("name");
 
-ForgeDsl.CollectionView("rows", ForgeDsl.Label("name"))
+ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("name")))
     .Header(ForgeDsl.Label(ForgeDsl.Lit("Cities")));
 
-ForgeDsl.Label("title")
+ForgeDsl.Label(ForgeDsl.Path("title"))
     .FormattedText(ForgeDsl.Object()
         .Set("name", ForgeDsl.Object().Set("text", "Ada").Set("fontAttributes", "Bold")))
     .FontAttributes(FontAttributes.Bold | FontAttributes.Italic);
@@ -490,7 +490,7 @@ ForgeDsl.VStack()
     .SafeAreaEdges(new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.SoftInput | SafeAreaRegions.Container, SafeAreaRegions.All));
 
 ForgeDsl.Component("badge")
-    .Value("item.tag")
+    .Value(ForgeDsl.Path("item.tag"))
     .Custom("caption", ForgeDsl.Lit("New"))
     .Margin(24, 8)
     .Custom(
@@ -672,8 +672,8 @@ A page can hold initial literals under `state`. `State` on the page root is what
 // server
 ForgeDsl.ScrollView(
     ForgeDsl.VStack(
-        ForgeDsl.Label("state.count"),
-        ForgeDsl.Entry("name")
+        ForgeDsl.Label(ForgeDsl.Path("state.count")),
+        ForgeDsl.Entry(ForgeDsl.Path("name"))
             .Id("name"),
         ForgeDsl.Button(ForgeDsl.Lit("Add"))
             .On(
@@ -779,10 +779,10 @@ The node `value` is written onto the matching control after the factory returns 
 
 ```csharp
 // server
-ForgeDsl.DatePicker("due")
+ForgeDsl.DatePicker(ForgeDsl.Path("due"))
     .Date("2026-12-07");
 
-ForgeDsl.Image("photo");
+ForgeDsl.Image(ForgeDsl.Path("photo"));
 ```
 
 ```csharp
@@ -905,8 +905,8 @@ using ReactorForge.DSL;
 using ReactorForge.Motion.DSL;
 
 var card = ForgeDsl.VStack(
-        ForgeDsl.Label("title").Id("title"),
-        ForgeDsl.Label("note").Id("note"))
+        ForgeDsl.Label(ForgeDsl.Path("title")).Id("title"),
+        ForgeDsl.Label(ForgeDsl.Path("note")).Id("note"))
     .Motion(
         ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280).WithDelay(80)).Target("title"),
         ForgeMotionDsl.Timeline(duration: 280, easing: "cubicOut", delay: 300)
@@ -944,7 +944,7 @@ A document button passes that player. `On` is the last call on the button.
 ```csharp
 var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
 var page = ForgeDsl.VStack(
-    ForgeDsl.Label("title").Motion(intro),
+    ForgeDsl.Label(ForgeDsl.Path("title")).Motion(intro),
     ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
     ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
     ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));

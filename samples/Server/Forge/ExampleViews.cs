@@ -104,7 +104,7 @@ internal static class ExampleViews
 
     internal static ComponentNode Value(string path)
         => ForgeDsl
-            .Label(path)
+            .Label(ForgeDsl.Path(path))
             .FontSize(22)
             .TextColor(Ink);
 

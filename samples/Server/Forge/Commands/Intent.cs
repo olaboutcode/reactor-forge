@@ -12,7 +12,7 @@ internal static class Intent
     internal const string Note = "Intent names a call. Share reads url. Copy has no value. The host is told, and this build does not perform the call.";
 
     internal const string Dsl = """
-        ForgeDsl.Label("url");
+        ForgeDsl.Label(ForgeDsl.Path("url"));
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Share"))
