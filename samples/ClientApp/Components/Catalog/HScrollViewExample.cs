@@ -1,7 +1,7 @@
 namespace ClientApp.Components.Catalog;
 
 /// <summary>
-/// The horizontal scroll view is 120 tall. Scroll across the tiles.
+/// The horizontal scroll view is 160 tall. Scroll across the tiles.
 /// </summary>
 internal sealed class HScrollViewExample : Component
 {

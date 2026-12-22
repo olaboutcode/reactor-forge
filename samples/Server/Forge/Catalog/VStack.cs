@@ -27,53 +27,50 @@ internal static class VStack
                     .FontSize(16)
                     .TextColor("#8E8E93"),
                 ForgeDsl
-                    .HStack(
+                    .VStack(
                         ForgeDsl
-                            .VStack(
-                                ForgeDsl
-                                    .BoxView()
-                                    .Color("#512BD4")
-                                    .HeightRequest(64)
-                                    .WidthRequest(64)
-                                    .CornerRadius(12),
-                                ForgeDsl
-                                    .Label(ForgeDsl.Lit("One"))
-                                    .FontSize(12)
-                                    .TextColor("#1C1C1E")
-                                    .HorizontalTextAlignment(TextAlignment.Center))
-                            .Spacing(8)
-                            .HorizontalOptions(LayoutOptions.Center),
+                            .BoxView()
+                            .Color("#512BD4")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
                         ForgeDsl
-                            .VStack(
-                                ForgeDsl
-                                    .BoxView()
-                                    .Color("#D600AA")
-                                    .HeightRequest(64)
-                                    .WidthRequest(64)
-                                    .CornerRadius(12),
-                                ForgeDsl
-                                    .Label(ForgeDsl.Lit("Two"))
-                                    .FontSize(12)
-                                    .TextColor("#1C1C1E")
-                                    .HorizontalTextAlignment(TextAlignment.Center))
-                            .Spacing(8)
-                            .HorizontalOptions(LayoutOptions.Center),
+                            .Label(ForgeDsl.Lit("One"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center),
+                ForgeDsl
+                    .VStack(
                         ForgeDsl
-                            .VStack(
-                                ForgeDsl
-                                    .BoxView()
-                                    .Color("#2B0B98")
-                                    .HeightRequest(64)
-                                    .WidthRequest(64)
-                                    .CornerRadius(12),
-                                ForgeDsl
-                                    .Label(ForgeDsl.Lit("Three"))
-                                    .FontSize(12)
-                                    .TextColor("#1C1C1E")
-                                    .HorizontalTextAlignment(TextAlignment.Center))
-                            .Spacing(8)
-                            .HorizontalOptions(LayoutOptions.Center))
-                    .Spacing(16))
+                            .BoxView()
+                            .Color("#D600AA")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("Two"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center),
+                ForgeDsl
+                    .VStack(
+                        ForgeDsl
+                            .BoxView()
+                            .Color("#2B0B98")
+                            .HeightRequest(64)
+                            .WidthRequest(64)
+                            .CornerRadius(12),
+                        ForgeDsl
+                            .Label(ForgeDsl.Lit("Three"))
+                            .FontSize(12)
+                            .TextColor("#1C1C1E")
+                            .HorizontalTextAlignment(TextAlignment.Center))
+                    .Spacing(8)
+                    .HorizontalOptions(LayoutOptions.Center))
             .Spacing(16)
             .Padding(24)
             .BackgroundColor("#F7F5F2")
@@ -98,7 +95,9 @@ internal static class VStack
                     .TextColor(ExampleViews.Ink),
                 ExampleViews.Note("Spacing puts each child on its own row."),
                 ExampleViews.Note("SafeAreaEdges is Container."),
-                CatalogViews.RowOfTiles())
+                CatalogViews.Tile(ExampleViews.Primary, "One"),
+                CatalogViews.Tile(ExampleViews.Magenta, "Two"),
+                CatalogViews.Tile(ExampleViews.Tertiary, "Three"))
             .SafeAreaEdges(SafeAreaEdges.Container);
     }
 }

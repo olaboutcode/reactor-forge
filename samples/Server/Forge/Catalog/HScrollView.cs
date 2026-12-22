@@ -3,13 +3,13 @@ using ReactorForge.DSL;
 namespace Server.Forge.Catalog;
 
 /// <summary>
-/// The horizontal scroll view is 120 tall. Scroll across the tiles.
+/// The horizontal scroll view is 160 tall. Scroll across the tiles.
 /// </summary>
 internal static class HScrollView
 {
     internal const string Title = "Horizontal scroll";
 
-    internal const string Note = "The horizontal scroll view is 120 tall. Scroll across the tiles.";
+    internal const string Note = "The horizontal scroll view is 160 tall. Scroll across the tiles.";
 
     internal const string Dsl = """
         ForgeDsl
@@ -93,7 +93,7 @@ internal static class HScrollView
                             .HorizontalOptions(LayoutOptions.Center))
                     .Spacing(12)
                     .Padding(24))
-            .HeightRequest(120)
+            .HeightRequest(160)
             .BackgroundColor("#F7F5F2")
             .VStart();
         """;
@@ -118,7 +118,7 @@ internal static class HScrollView
                         CatalogViews.Tile(CatalogViews.Secondary, "Five"))
                     .Spacing(12)
                     .Padding(24))
-            .HeightRequest(120)
+            .HeightRequest(160)
             .BackgroundColor(ExampleViews.Paper)
             .VStart();
     }
