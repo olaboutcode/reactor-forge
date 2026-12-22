@@ -33,6 +33,12 @@ internal static class Path
             .Data(data);
         """;
 
+    internal const string Data = """
+        {
+          "source": "Copied"
+        }
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/state/path", Handle).WithName("GetStatePath");
 
     private static IResult Handle()
@@ -40,7 +46,7 @@ internal static class Path
         var page = ExampleViews
             .Stack(
                 ExampleViews.Note(Note),
-                ExampleViews.Code(Dsl, App),
+                ExampleViews.Code(Dsl, App, Data),
                 ExampleViews.Value("state.copied"),
                 ExampleViews.Button("Copy source").On("tap", ForgeDsl.Set("copied", ForgeDsl.Path("source"))))
             .State("copied", "Empty");

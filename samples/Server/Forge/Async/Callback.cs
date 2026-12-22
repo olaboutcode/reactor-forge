@@ -43,7 +43,7 @@ internal static class Callback
 
     internal static void Map(IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/async", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetAsync");
+        routes.MapGet("/async", () => ExamplePage.Serve(Title, Note, Dsl, App, Data, Body())).WithName("GetAsync");
         routes.MapGet("/async/data", () => Results.Text(Data, "application/json")).WithName("GetAsyncData");
     }
 

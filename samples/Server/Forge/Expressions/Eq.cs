@@ -23,7 +23,7 @@ internal static class Eq
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/eq", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsEq");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/eq", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsEq");
 
     private static ComponentNode Body()
     {

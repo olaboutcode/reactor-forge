@@ -46,8 +46,18 @@ internal static class Rows
             .Data(data);
         """;
 
+    internal const string Data = """
+        {
+          "rows": [
+            { "title": "One" },
+            { "title": "Two" },
+            { "title": "Three" }
+          ]
+        }
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rows", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRows");
+        routes.MapGet("/motion/rows", () => MotionPage.Serve(Title, Note, Dsl, App, Data, Body())).WithName("GetMotionRows");
 
     private static ComponentNode Body() =>
         ForgeDsl.VStack(

@@ -27,7 +27,7 @@ internal static class Completed
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/completed", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetFormsCompleted");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/completed", () => ExamplePage.Stack(Title, Note, Dsl, App, FormData.Document, Body())).WithName("GetFormsCompleted");
 
     private static ComponentNode Body()
     {

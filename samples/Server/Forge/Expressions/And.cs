@@ -25,7 +25,7 @@ internal static class And
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/and", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsAnd");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/and", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsAnd");
 
     private static ComponentNode Body()
     {

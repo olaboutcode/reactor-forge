@@ -37,7 +37,16 @@ internal static class Path
             });
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetUrlsPath");
+    internal const string Data = """
+        {
+          "rows": [
+            { "title": "One", "href": "https://example.com/one" },
+            { "title": "Two", "href": "https://example.com/two" }
+          ]
+        }
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/path", () => ExamplePage.Stack(Title, Note, Dsl, App, Data, Body())).WithName("GetUrlsPath");
 
     private static ComponentNode Body()
         => ForgeDsl.VStack(Row()).Items("rows").Spacing(12);

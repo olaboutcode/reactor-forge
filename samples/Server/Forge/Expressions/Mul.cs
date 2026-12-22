@@ -23,7 +23,7 @@ internal static class Mul
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/mul", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsMul");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/mul", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsMul");
 
     private static ComponentNode Body()
     {

@@ -24,7 +24,7 @@ internal static class TextColor
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/text-color", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesTextColor");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/text-color", () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.Ink, Body())).WithName("GetPropertiesTextColor");
 
     private static ComponentNode Body()
     {

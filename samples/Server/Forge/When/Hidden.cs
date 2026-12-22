@@ -26,7 +26,7 @@ internal static class Hidden
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenHidden");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden", () => ExamplePage.Serve(Title, Note, Dsl, App, WhenData.Document, Body())).WithName("GetWhenHidden");
 
     private static ComponentNode Body() => ExampleViews.Literal("Hidden").When(WhenView.Kind("audio"));
 }

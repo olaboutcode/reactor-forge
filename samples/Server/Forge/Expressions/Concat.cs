@@ -24,7 +24,7 @@ internal static class Concat
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/concat", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsConcat");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/concat", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsConcat");
 
     private static ComponentNode Body()
     {

@@ -23,7 +23,7 @@ internal static class Add
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsAdd");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/add", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsAdd");
 
     private static ComponentNode Body()
     {

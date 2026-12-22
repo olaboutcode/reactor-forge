@@ -23,7 +23,7 @@ internal static class Div
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/div", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsDiv");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/div", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsDiv");
 
     private static ComponentNode Body()
     {

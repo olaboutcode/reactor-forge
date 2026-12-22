@@ -22,7 +22,7 @@ internal static class Not
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsNot");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/not", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsNot");
 
     private static ComponentNode Body()
     {

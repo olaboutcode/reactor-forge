@@ -72,6 +72,29 @@ internal static class Version
             .Data(data);
         """;
 
+    internal const string Data = """
+        {
+          "rows": [
+            { "title": "Ada" },
+            { "title": "Grace" },
+            { "title": "Lin" },
+            { "title": "Ida" },
+            { "title": "Noor" },
+            { "title": "Ruth" },
+            { "title": "Joan" },
+            { "title": "Cora" },
+            { "title": "Mae" },
+            { "title": "June" },
+            { "title": "Rose" },
+            { "title": "Nell" },
+            { "title": "Vera" },
+            { "title": "Lois" },
+            { "title": "Enid" },
+            { "title": "Faye" }
+          ]
+        }
+        """;
+
     private static int _calls;
 
     internal static void Map(IEndpointRouteBuilder routes)
@@ -87,7 +110,7 @@ internal static class Version
 
         var call = Interlocked.Increment(ref _calls);
         var caption = call % 2 == 1 ? "One" : "Two";
-        return ExamplePage.Serve(Title, Note, Dsl, App, Body(caption));
+        return ExamplePage.Serve(Title, Note, Dsl, App, Data, Body(caption));
     }
 
     private static ComponentNode Body(string caption)

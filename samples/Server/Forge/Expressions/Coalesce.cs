@@ -23,7 +23,7 @@ internal static class Coalesce
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/coalesce", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsCoalesce");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/coalesce", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsCoalesce");
 
     private static ComponentNode Body()
     {

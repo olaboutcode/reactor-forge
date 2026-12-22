@@ -33,7 +33,7 @@ internal static class Heading
     internal static void Map(IEndpointRouteBuilder routes)
         => routes.MapGet(
                 "/properties/heading",
-                () => ExamplePage.Serve(Title, Note, Dsl, App, Body())
+                () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.Hint, Body())
             ).WithName("GetPropertiesHeading");
 
     private static ComponentNode Body()

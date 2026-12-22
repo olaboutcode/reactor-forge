@@ -56,7 +56,7 @@ internal static class Rows
                     "show",
                     ExampleViews.Stack(
                         ExampleViews.Note(Note),
-                        ExampleViews.Code(Dsl, App),
+                        ExampleViews.Code(Dsl, App, TemplateData.Document),
                         Uses()),
                     Title));
     }

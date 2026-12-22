@@ -25,7 +25,7 @@ internal static class ItemsLayout
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/items-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesItemsLayout");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/items-layout", () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.Rows, Body())).WithName("GetPropertiesItemsLayout");
 
     private static ComponentNode Body()
     {

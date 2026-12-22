@@ -23,7 +23,7 @@ internal static class FontSize
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/font-size", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesFontSize");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/font-size", () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.Size, Body())).WithName("GetPropertiesFontSize");
 
     private static ComponentNode Body()
     {

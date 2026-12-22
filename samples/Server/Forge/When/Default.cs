@@ -52,7 +52,7 @@ internal static class Default
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/default", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenDefault");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/default", () => ExamplePage.Serve(Title, Note, Dsl, App, WhenData.Document, Body())).WithName("GetWhenDefault");
 
     private static ComponentNode Body()
     {

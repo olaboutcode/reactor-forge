@@ -23,7 +23,7 @@ internal static class Sub
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsSub");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/sub", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsSub");
 
     private static ComponentNode Body()
     {

@@ -1,0 +1,18 @@
+namespace Server.Forge.When;
+
+/// <summary>
+/// kind is article. The rows are One article, Two audio, and Three other.
+/// </summary>
+internal static class WhenData
+{
+    internal const string Document = """
+        {
+          "kind": "article",
+          "rows": [
+            { "kind": "article", "title": "One" },
+            { "kind": "audio", "title": "Two" },
+            { "kind": "other", "title": "Three" }
+          ]
+        }
+        """;
+}

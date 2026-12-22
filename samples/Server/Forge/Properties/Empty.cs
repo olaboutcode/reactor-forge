@@ -28,7 +28,7 @@ internal static class Empty
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesEmpty");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/empty", () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.None, Body())).WithName("GetPropertiesEmpty");
 
     private static ComponentNode Body()
     {

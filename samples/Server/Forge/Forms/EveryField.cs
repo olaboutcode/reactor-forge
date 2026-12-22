@@ -37,7 +37,7 @@ internal static class EveryField
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/every-field", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetFormsEveryField");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/forms/every-field", () => ExamplePage.Stack(Title, Note, Dsl, App, FormData.Document, Body())).WithName("GetFormsEveryField");
 
     private static ComponentNode Body()
     {

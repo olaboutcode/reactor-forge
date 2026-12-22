@@ -58,9 +58,15 @@ internal static class BadgeEndpoint
             .Data(data);
         """;
 
+    internal const string Data = """
+        {
+          "item": { "tag": "New", "caption": "Hello" }
+        }
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes)
         => routes
-            .MapGet("/badge", () => ExamplePage.Serve(Title, Note, Dsl, App, Body()))
+            .MapGet("/badge", () => ExamplePage.Serve(Title, Note, Dsl, App, Data, Body()))
             .WithName("GetBadge");
 
     private static ComponentNode Body()

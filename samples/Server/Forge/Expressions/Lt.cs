@@ -23,7 +23,7 @@ internal static class Lt
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/lt", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsLt");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/lt", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsLt");
 
     private static ComponentNode Body()
     {

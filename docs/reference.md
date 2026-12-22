@@ -1197,7 +1197,7 @@ The API listens on `http://localhost:5257` and `https://localhost:7293`. It does
 Each example is its own document. The route is `GET /{group}/{id}`. The file is under `samples/Server/Forge/{Group}`, and the page is under `samples/ClientApp/Components/{Group}`.
 
 - Under the note, the page shows the DSL definition and the app call, formatted as C#.
-- The key screen also shows the open and later data documents.
+- An example that reads a data document shows that JSON between them, in the same kind of box. The key screen shows the open document and the later document.
 - A code box scrolls sideways, and a line stays on one row.
 - Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples.
 - A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
@@ -1244,11 +1244,11 @@ KeepPosition is the one document `GET /keep-position`, under `samples/Server/For
 
 The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, Async, and KeepPosition.
 
-The catalog data document is:
+The catalog pages that read data show the slice that page uses:
 
-- Four rows, titled One through Four.
-- Choices One through Four for the picker.
-- An `item` with `tag` and `caption` for the badge.
+- The collection and the carousel show four rows, titled One through Four.
+- The picker shows choices One through Four.
+- The badge shows an `item` with `tag` and `caption`.
 
 The app owns the page and the back stack.
 

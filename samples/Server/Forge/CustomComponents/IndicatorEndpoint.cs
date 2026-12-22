@@ -23,7 +23,7 @@ internal static class IndicatorEndpoint
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/indicator", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetIndicator");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/indicator", () => ExamplePage.Serve(Title, Note, Dsl, App, IndicatorData.Document, Body())).WithName("GetIndicator");
 
     private static ComponentNode Body()
     {

@@ -23,7 +23,7 @@ internal static class Gt
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsGt");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/gt", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsGt");
 
     private static ComponentNode Body()
     {

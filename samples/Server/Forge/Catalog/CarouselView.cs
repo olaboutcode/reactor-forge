@@ -42,7 +42,7 @@ internal static class CarouselView
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogCarouselView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/carousel-view", () => ExamplePage.Serve(Title, Note, Dsl, App, CatalogData.Rows, Body())).WithName("GetCatalogCarouselView");
 
     private static ComponentNode Body()
     {

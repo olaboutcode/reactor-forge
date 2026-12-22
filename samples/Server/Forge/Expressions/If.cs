@@ -24,7 +24,7 @@ internal static class If
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsIf");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/if", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsIf");
 
     private static ComponentNode Body()
     {

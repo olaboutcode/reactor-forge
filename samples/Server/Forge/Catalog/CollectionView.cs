@@ -55,7 +55,7 @@ internal static class CollectionView
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/collection-view", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogCollectionView");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/collection-view", () => ExamplePage.Serve(Title, Note, Dsl, App, CatalogData.Rows, Body())).WithName("GetCatalogCollectionView");
 
     private static ComponentNode Body()
     {

@@ -28,7 +28,7 @@ internal static class Format
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/format", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsFormat");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/format", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsFormat");
 
     private static ComponentNode Body()
     {

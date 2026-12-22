@@ -37,7 +37,13 @@ internal static class Intent
             });
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/commands/intent", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCommandsIntent");
+    internal const string Data = """
+        {
+          "url": "https://example.com/one"
+        }
+        """;
+
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/commands/intent", () => ExamplePage.Serve(Title, Note, Dsl, App, Data, Body())).WithName("GetCommandsIntent");
 
     private static ComponentNode Body()
     {

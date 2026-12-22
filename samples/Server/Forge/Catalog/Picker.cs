@@ -28,7 +28,7 @@ internal static class Picker
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/picker", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCatalogPicker");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/catalog/picker", () => ExamplePage.Serve(Title, Note, Dsl, App, CatalogData.Choices, Body())).WithName("GetCatalogPicker");
 
     private static ComponentNode Body()
     {

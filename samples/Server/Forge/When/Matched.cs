@@ -52,7 +52,7 @@ internal static class Matched
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/matched", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenMatched");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/matched", () => ExamplePage.Serve(Title, Note, Dsl, App, WhenData.Document, Body())).WithName("GetWhenMatched");
 
     private static ComponentNode Body()
     {

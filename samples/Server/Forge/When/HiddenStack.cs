@@ -28,7 +28,7 @@ internal static class HiddenStack
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden-stack", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenHiddenStack");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/hidden-stack", () => ExamplePage.Serve(Title, Note, Dsl, App, WhenData.Document, Body())).WithName("GetWhenHiddenStack");
 
     private static ComponentNode Body()
     {

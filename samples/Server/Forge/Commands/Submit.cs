@@ -35,6 +35,12 @@ internal static class Submit
             .Data(data);
         """;
 
+    internal const string Data = """
+        {
+          "greeting": ""
+        }
+        """;
+
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/commands/submit", Handle).WithName("GetCommandsSubmit");
 
     private static IResult Handle()
@@ -42,7 +48,7 @@ internal static class Submit
         var page = ExampleViews
             .Stack(
                 ExampleViews.Note(Note),
-                ExampleViews.Code(Dsl, App),
+                ExampleViews.Code(Dsl, App, Data),
                 ExampleViews.Value("state.greeting"),
                 ExampleViews.Field(
                     ForgeDsl

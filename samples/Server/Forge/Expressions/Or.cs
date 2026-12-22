@@ -25,7 +25,7 @@ internal static class Or
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/or", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsOr");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/or", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsOr");
 
     private static ComponentNode Body()
     {

@@ -26,7 +26,7 @@ internal static class Shown
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/shown", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetWhenShown");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/when/shown", () => ExamplePage.Serve(Title, Note, Dsl, App, WhenData.Document, Body())).WithName("GetWhenShown");
 
     private static ComponentNode Body() => ExampleViews.Literal("Shown").When(WhenView.Kind("article"));
 }

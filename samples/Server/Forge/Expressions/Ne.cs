@@ -23,7 +23,7 @@ internal static class Ne
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/ne", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsNe");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/ne", () => ExamplePage.Serve(Title, Note, Dsl, App, ExpressionData.Document, Body())).WithName("GetExpressionsNe");
 
     private static ComponentNode Body()
     {

@@ -26,7 +26,7 @@ internal static class Collection
             .Data(data);
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/collection", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetPropertiesCollection");
+    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/properties/collection", () => ExamplePage.Serve(Title, Note, Dsl, App, PropertyData.Rows, Body())).WithName("GetPropertiesCollection");
 
     private static ComponentNode Body()
     {
