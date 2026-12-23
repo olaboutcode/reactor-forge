@@ -38,7 +38,7 @@ ContentPage(new ForgeView().Url("http://localhost:5080/forge"));
 - `ConfigureCache` uses `CacheFirst`. No store is set, so the structure JSON goes in `ForgeFileCacheStore`. Replace the policy or the store when the host wants something else.
 - `ConfigureDocumentValidator` returns true. Replace it with the check the host owns. A hook that returns `false` draws nothing. The message is `The document was rejected.`
 - `ConfigureTokens` passes an empty map. Add a name and a literal, and return the map. A `token` name reads that literal.
-- `ConfigureDebug` writes the event to the debug output in a debug build. A release build leaves that callback off.
+- `ConfigureDebug` writes the event to the debug output in a debug build. A re-render is `RenderStarted` and its reason. A failure is `RenderFailed`. A release build leaves that callback off.
 
 `ConfigureMotion` lives on `Reactor.Forge.Motion`. The template does not reference that package.
 

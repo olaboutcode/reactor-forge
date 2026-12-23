@@ -1130,13 +1130,13 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 }));
 ```
 
-- `ParseCacheHit` and `ParseCacheMiss` carry the `version` in `Path`.
-- `RenderStarted` carries a `Reason`. Several flags can be set on one render. `VersionUnchanged` does not build another tree. `Invalidated` is a render that had no other reason. `LocalLiteral` is a `Set` or an entry another node reads.
-- `RenderFailed` carries the message, the exception when one was thrown, and a node path only when the throw site has one. The phase can stay `Rendered` when a stored page stays up. `Failed` stays the string the view shows.
+- `ParseCacheHit` and `ParseCacheMiss` carry the `version` in `Path`. A data-only change is a hit, then `DataChanged`.
+- `RenderStarted` carries a `Reason`. Several flags can be set on one render. Read that reason to tell a re-render apart from a new version, a new data node, a stored body, a local literal, or a view that rendered again with no other reason. `VersionUnchanged` does not build another tree. `Invalidated` is a render that had no other reason. `LocalLiteral` is a `Set` or an entry another node reads.
+- `RenderFailed` carries the message, the exception when one was thrown, and a node path only when the throw site has one. `Failed` on the view is that message. The phase stays `Rendered` when a stored page stays up, and the next event is `VersionUnchanged` when that body is the one already drawn. A rejected document uses the message `The document was rejected.` and the phase is `Failed`.
 - `PositionRestored` carries the node `id` and `Scroll`, `Focus`, or `Carousel`. A missing event after `VersionChanged` means that `id` was not in the new tree.
-- `LocalLiteralsCleared` carries `Url`, `CachePolicy`, `Page`, or `Dispose`. The place table drops at the same time.
+- `LocalLiteralsCleared` carries `Url`, `CachePolicy`, `Page`, or `Dispose`. The place table drops at the same time. The event is skipped when neither table exists.
 
-The sample calls `ConfigureDebug` in a debug build and writes one line per event. The line names the kind and the fields that event set. The template writes the event in a debug build. The template cache policy is `CacheFirst`, and its token map starts empty.
+The sample calls `ConfigureDebug` in a debug build and writes one line per event. The line is `Forge`, the kind, then the reason, path, place, cleared reason, message, and exception type that the event set. The template writes the event in a debug build. A release build of either leaves the hook off. The template cache policy is `CacheFirst`, and its token map starts empty. The order of each lifecycle path is in [Runtime](runtime.md#reading-a-failure-or-a-re-render).
 
 ## ForgeView
 

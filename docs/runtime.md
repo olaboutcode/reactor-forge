@@ -182,11 +182,34 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 | `PositionRestored` | A stored scroll, focus, or carousel index is written onto an `id`. | `Path` is that `id`. `Place` is `Scroll`, `Focus`, or `Carousel`. |
 | `LocalLiteralsCleared` | The bag is dropped. The place table drops at the same time. | `Cleared` is `Url`, `CachePolicy`, `Page`, or `Dispose`. |
 
-`VersionUnchanged` does not build another tree. A missing `PositionRestored` after `VersionChanged` means that `id` was not in the new tree. `Failed` stays the string the view shows. The callback receives the exception.
+### Reading a failure or a re-render
 
-`CacheShown` is the fresh stored body drawn before the fetch. A `CacheFirst` fetch that keeps that page emits `RenderFailed` and leaves the phase `Rendered`.
+The hook stays off until the app sets it. A release build of the sample and the template leaves it off. The sample writes one debug line in a debug build: `Forge`, the kind, then the reason, path, place, cleared reason, message, and exception type that the event set. The template writes the event with `Debug.WriteLine`. The hook does not record the structure, the data document, or the literals. There is no counter and no telemetry export.
 
-The sample calls `ConfigureDebug` in a debug build and writes one line per event. The line names the kind and the fields that event set. The template writes the event in a debug build. The template cache policy is `CacheFirst`, and its token map starts empty.
+A re-render is `RenderStarted`. `Reason` names the [lifecycle](#lifecycle-scenarios) path. Several flags can be set on one call.
+
+| Reason | What just happened |
+| --- | --- |
+| `FirstLoad` | The first tree after a fetch. |
+| `CacheShown` | A fresh stored body, drawn before the fetch. |
+| `VersionChanged` | A new `version` replaced the tree. |
+| `VersionUnchanged` | The fetch matched the tree already shown. That path builds no tree. |
+| `DataChanged` | A new data node. `Parse` reused the lowered document. |
+| `PageChanged` | The page name changed. |
+| `HandlersChanged` | `OnNavigation` or `OnIntent` was replaced. |
+| `CallbackCompleted` | A data callback finished on a structure already held. |
+| `LocalLiteral` | A `Set`, or an entry another node reads. |
+| `Invalidated` | The view rendered again with no other reason. |
+
+A failure is `RenderFailed`. `Message` is the text, and `Failed` on the view is that same string. `Error` is the exception when one was thrown. `Path` is a node path only when the throw site has one. A `Parse` or `Check` message already starts with the node path. The messages are in [Errors](#errors).
+
+A failed fetch that keeps a stored page reports `RenderFailed` and leaves the phase `Rendered`. When that body is the one already drawn, the next event is `VersionUnchanged`. A rejected document is `RenderFailed` with `The document was rejected.` and the phase is `Failed`.
+
+`ParseCacheHit` means that `version` was already lowered. `ParseCacheMiss` means `Parse` stored it. A data-only change is a hit, then `DataChanged`.
+
+`PositionRestored` is a scroll, focus, or carousel index written onto an `id`. A missing event after `VersionChanged` means that `id` was not in the new tree.
+
+`LocalLiteralsCleared` means the bag and the place table were dropped. `Cleared` is `Url`, `CachePolicy`, `Page`, or `Dispose`. The event is skipped when neither table exists.
 
 ## ConfigureDocumentValidator
 
