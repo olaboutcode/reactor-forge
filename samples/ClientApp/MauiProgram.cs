@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using MauiReactor.HotReload;
 using Microsoft.Extensions.Logging;
 using ReactorForge;
@@ -32,6 +34,9 @@ public static class MauiProgram
                     cancellation.ThrowIfCancellationRequested();
                     return DocumentSeal.Verify(json, document);
                 });
+#if DEBUG
+            forge.ConfigureDebug(WriteDebug);
+#endif
 
             Badge.Register(forge);
             Indicator.Register(forge);
@@ -49,4 +54,39 @@ public static class MauiProgram
 
         return builder.Build();
     }
+
+#if DEBUG
+    private static void WriteDebug(ForgeDebugEvent debug) => Debug.WriteLine(Describe(debug));
+
+    private static string Describe(ForgeDebugEvent debug)
+    {
+        var line = new StringBuilder();
+        line.Append("Forge ").Append(debug.Kind);
+        if (debug.Reason is { } reason && reason != ForgeRenderReason.None)
+        {
+            Append(line, reason.ToString());
+        }
+
+        Append(line, debug.Path);
+        Append(line, debug.Place?.ToString());
+        Append(line, debug.Cleared?.ToString());
+        Append(line, debug.Message);
+        if (debug.Error is { } error)
+        {
+            Append(line, error.GetType().Name);
+        }
+
+        return line.ToString();
+    }
+
+    private static void Append(StringBuilder line, string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        line.Append(' ').Append(value);
+    }
+#endif
 }

@@ -1135,6 +1135,8 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 - `PositionRestored` carries the node `id` and `Scroll`, `Focus`, or `Carousel`. A missing event after `VersionChanged` means that `id` was not in the new tree.
 - `LocalLiteralsCleared` carries `Url`, `CachePolicy`, `Page`, or `Dispose`. The place table drops at the same time.
 
+The sample calls `ConfigureDebug` in a debug build and writes one line per event to the debug output. The line names the kind and the fields that event set.
+
 ## ForgeView
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.

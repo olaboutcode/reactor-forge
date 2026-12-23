@@ -149,6 +149,8 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 
 `CacheShown` is the fresh stored body drawn before the fetch. A `CacheFirst` fetch that keeps that page emits `RenderFailed` and leaves the phase `Rendered`.
 
+The sample calls `ConfigureDebug` in a debug build and writes one line per event to the debug output. The line names the kind and the fields that event set.
+
 ## ConfigureDocumentValidator
 
 The hook runs after `Parse` and before the page is drawn. It receives the raw JSON, the parsed document, and the call's cancellation token. It returns `bool` or `ValueTask<bool>`. `false` is `Failed` with `The document was rejected.` and nothing is drawn. A later call replaces the earlier one. When the hook is absent, load and render are unchanged.
