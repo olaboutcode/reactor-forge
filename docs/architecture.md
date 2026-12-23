@@ -81,7 +81,7 @@ sequenceDiagram
 
 `ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 
-The cache policies, the validator, and the errors are in [runtime](runtime.md). The six loads, from a cold start through a callback that is still running, are in [Lifecycle scenarios](runtime.md#lifecycle-scenarios).
+The cache policies, the validator, and the errors are in [runtime](runtime.md). Each load is walked in order in [Lifecycle scenarios](runtime.md#lifecycle-scenarios), from a cold start through a callback that is still running.
 
 ## What the host owns
 

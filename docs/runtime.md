@@ -61,27 +61,43 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-A reader can answer “what happens if …” from this list. Policies are in the [table](#caching) above. Failures are in [Errors](#errors). Expressions stay inside the [expressiveness ceiling](architecture.md#expressiveness-ceiling). [ConfigureDebug](#configuredebug) reports which path ran. The callback is off until the app sets it.
+Each case below is the order the pieces run together. Policies are in the [table](#caching) above. Failures are in [Errors](#errors). Expressions stay inside the [expressiveness ceiling](architecture.md#expressiveness-ceiling). [ConfigureDebug](#configuredebug) reports the reason on `RenderStarted`. The callback is off until the app sets it.
 
-`BindMotion` runs when `Render` builds the tree, and it does not start playback. `ForgeMotion.OnBind` receives the player.
+`Parse` keeps the lowered document for one `version`. `Render` walks the page, evaluates every formula, and builds a new tree. `BindMotion` runs on that build and does not start playback. `ForgeMotion.OnBind` receives the player. While the phase is `Rendered`, the view's own render calls `Show` again with `Invalidated` and builds another tree from the structure already held, the current data, and the current bag.
 
 ### 1. First load (cold, no cache)
 
 **Trigger.** The view mounts with a `Url`, and the store has no fresh body for that scope and URL.
 
-**What Forge does.** The phase is `Loading`. A data callback is awaited first. `Load` fetches the structure. `Parse` lowers that `version` and keeps it. The validator runs, then `Render` builds the page from the page's initial literals and binds each motion.
+**Order.**
 
-**Preserved / reset.** The bag, the places, and the players start empty. Omitted data is an empty object.
+1. The phase starts at `Loading`.
+2. A data callback is awaited, and the phase stays `Loading`. A null result is an empty object. A node already in hand is used as it is. Omitted data is an empty object.
+3. `CacheFirst` looks for a fresh stored body the validator accepts. A cold load has none, so nothing is drawn yet. `None` does not read the store.
+4. `Load` fetches the structure.
+5. `Parse` lowers that `version` and keeps the opcodes and the packed properties. The reason is `ParseCacheMiss`.
+6. The validator runs. `false` is `Failed` with `The document was rejected.` and nothing is drawn.
+7. `Show` runs with `FirstLoad`. `Render` builds the page from the page's initial literals and binds each motion. Playback stays stopped. The place table is empty.
+
+**Preserved / reset.** The bag, the places, and the players start empty.
 
 **What the user sees.** The loading view, then the page. A blank URL or a rejected body is the failed view.
 
 ### 2. Same version, new data document
 
-**Trigger.** `Data` changes, and the structure already loaded has the same `version`.
+**Trigger.** `Data` changes to a new node, and the structure already loaded has the same `version`.
 
-**What Forge does.** The view renders that structure again. `Parse` returns the lowered document it already stored. The host does not fetch. Motion binds again and stays stopped.
+**Order.**
 
-**Preserved / reset.** The page bag stays. Scroll offset, focus, and carousel index are written back onto the same `id`. The structure store is left as it is.
+1. The view does not call `Load`. The host does not fetch.
+2. `Show` runs with `DataChanged`.
+3. `Parse` reads the `version` string and returns the lowered document it already stored. The reason is `ParseCacheHit`. The payload is not lowered again.
+4. `Render` walks every node, evaluates every formula against the new data, and builds a new tree. Motion binds again and stays stopped. Scroll, focus, and carousel index are written onto a node that still has the same `id`. The reason for that write is `PositionRestored`.
+5. The view's own render then calls `Show` with `Invalidated` and builds the tree once more. `Parse` is a hit again.
+
+`VersionUnchanged` is a different path. It is the later fetch whose `version` matches a body already drawn from cache, and that path returns before `Show`.
+
+**Preserved / reset.** The page bag stays. The structure store is left as it is. The previous tree is not updated in place. Its label still shows the previous data.
 
 **What the user sees.** The same layout, with the new data values.
 
@@ -89,9 +105,15 @@ A reader can answer “what happens if …” from this list. Policies are in th
 
 **Trigger.** A fetch returns a new `version` for the open page.
 
-**What Forge does.** `Parse` stores the new version. The view draws the new tree and binds motion again, still stopped. The [policy](#caching) writes the body when that policy stores one.
+**Order.**
 
-**Preserved / reset.** Scroll offset, focus, and carousel index return to a node that still has the same `id`. A changed `id` starts fresh. The bag stays while the page name stays, so a literal the bag already holds is kept. An entry `id` the bag does not hold is seeded from its value. A new page name builds a new bag from that page's initial literals.
+1. `Parse` stores the new lowered document. The reason is `ParseCacheMiss`.
+2. The validator runs on that body.
+3. `Show` runs with `VersionChanged`. `Render` builds the new tree and binds motion again. Playback stays stopped.
+4. A node that still has the same `id` gets its scroll, focus, or carousel index back. The reason is `PositionRestored`. A changed `id` has no stored place.
+5. The [policy](#caching) writes the body when that policy stores one.
+
+**Preserved / reset.** The bag stays while the page name stays. A key the bag already holds is kept. An entry `id` the bag does not hold is seeded from its value. A new page name builds a new bag from that page's initial literals and reports `LocalLiteralsCleared` with `Page`.
 
 **What the user sees.** The new layout, with those places restored.
 
@@ -99,9 +121,13 @@ A reader can answer “what happens if …” from this list. Policies are in th
 
 **Trigger.** A `Set` action runs, or an `entry` with an `id` changes.
 
-**What Forge does.** The write goes into the page bag. `Set` renders the page again. An entry renders again only when another node reads that key. A render binds motion again and leaves it stopped.
+**Order.**
 
-**Preserved / reset.** The structure, the data document, and the `version` stay. The bag keeps the new literal. An entry edit that no other node reads leaves the tree and the player in place.
+1. The write goes into the page bag. The structure, the data document, and the `version` stay. There is no fetch and no `Parse`.
+2. `Set` invalidates the view. The next `Show` reports `LocalLiteral`, walks the page, and binds motion again. Playback stays stopped. A node that reads `state.<key>` gets the new literal.
+3. An `entry` invalidates the view only when another node reads that key. An edit no other node reads leaves the tree and the player in place.
+
+**Preserved / reset.** The bag keeps the new literal. The structure store is left as it is.
 
 **What the user sees.** Nodes that read `state.<key>` show the new literal. An entry no other node reads keeps the typed text on that control. A value outside the bag rules fails. See [Errors](#errors).
 
@@ -109,9 +135,17 @@ A reader can answer “what happens if …” from this list. Policies are in th
 
 **Trigger.** `Data` is a callback and `Cache` is `CacheFirst`.
 
-**What Forge does.** The view stays on `Loading` until the callback returns. A null node is an empty object. A fresh stored body is drawn next, then the fetch runs. A different `version` replaces the tree and binds motion again. The same `version` leaves that tree in place.
+**Order.**
 
-**Preserved / reset.** The bag for the page stays. A failed fetch leaves the stored body on screen, including an expired one. The other policies are in the [table](#caching).
+1. The phase stays `Loading` until the callback returns. The stored body is not drawn during that wait. A null result is an empty object.
+2. A fresh stored body the validator accepts is drawn next. `Show` runs with `CacheShown`, and the phase becomes `Rendered`. That build uses the callback's data, the page bag, and binds motion, still stopped.
+3. The fetch then runs with that same data.
+4. The same `version` reports `VersionUnchanged` and leaves the tree `CacheShown` built.
+5. A different `version` runs `Show` with `VersionChanged`, builds a new tree, and binds motion again, still stopped. A stable `id` gets its place back.
+6. A failed or timed-out fetch leaves the stored page on screen, including an expired one, reports `RenderFailed`, and the phase stays `Rendered`.
+7. No fresh stored body leaves the phase on `Loading` until the fetch finishes. That result is `FirstLoad`.
+
+**Preserved / reset.** The bag for the page stays across the stored body and a later version of the same page. The other policies are in the [table](#caching).
 
 **What the user sees.** Loading, then the stored page once the callback returns, then the fetched page when its `version` changed. A missing stored body stays on loading until the fetch finishes.
 
@@ -119,9 +153,12 @@ A reader can answer “what happens if …” from this list. Policies are in th
 
 **Trigger.** The data callback has not returned, and a newer structure would carry another `version`.
 
-**What Forge does.** This load fetches only after the callback returns, so the new version waits. A new callback, a new `Url`, or disposing the view cancels the callback and the load that is still running. A new callback on a page that already has a structure renders that structure and does not fetch, which drops the cancelled version. A new `Url` starts at `Loading` and fetches after its own callback.
+**Order.**
 
-**Preserved / reset.** A cancelled callback does not become `Failed`, and its node is dropped. A new `Url` clears the bag, the places, and the loaded structure. A new callback on the same page keeps the bag.
+1. `Load` awaits the callback before it reads the cache or fetches. The newer structure waits.
+2. A new callback, a new `Url`, or disposing the view cancels the callback and the load still running. A cancelled callback does not become `Failed`. Its node is dropped.
+3. A new callback on a page that already has a structure does not fetch. When that callback returns, `Show` runs with `CallbackCompleted` on the structure already held. The version the cancelled load would have fetched is dropped. The bag stays.
+4. A new `Url` reports `LocalLiteralsCleared` with `Url`, drops the bag, the places, and the loaded structure, sets `Loading`, and fetches only after its own callback returns.
 
 **What the user sees.** The loading view, or the page already shown, until the callback that is still current returns.
 
