@@ -31,7 +31,7 @@ Register the factory before render. `ComponentPropertiesFactory` receives `value
 using System.Text.Json.Nodes;
 using ReactorForge;
 
-builder.UseReactorForge(forge => forge.Component("badge", Draw));
+builder.UseReactorForge(forge => forge.RegisterComponent("badge", Draw));
 
 static VisualNode Draw(
     JsonNode? value,

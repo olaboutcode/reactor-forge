@@ -1283,13 +1283,13 @@ public sealed class ForgeTests
             Assert.All(label.Formulas, formula => Assert.Contains(formula.Steps, step => step.Code == Opcode.Token));
             Assert.All(box.Formulas, formula => Assert.Contains(formula.Steps, step => step.Code == Opcode.Token));
 
-            new ForgeBuilder().Tokens(Appearance("#1C1C1E", "17", "12"));
+            new ForgeBuilder().ConfigureTokens(dict => Appearance(dict, "#1C1C1E", "17", "12"));
             var first = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}"))));
             Assert.Equal(Color.FromArgb("#1C1C1E"), Assigned(first[0], Microsoft.Maui.Controls.Label.TextColorProperty));
             Assert.Equal(17d, Assigned(first[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
             Assert.Equal(new CornerRadius(12), Assigned<CornerRadius>(first[1]));
 
-            new ForgeBuilder().Tokens(Appearance("#FFFFFF", "22", "4"));
+            new ForgeBuilder().ConfigureTokens(dict => Appearance(dict, "#FFFFFF", "22", "4"));
             var second = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("{}"))));
             Assert.Equal(Color.FromArgb("#FFFFFF"), Assigned(second[0], Microsoft.Maui.Controls.Label.TextColorProperty));
             Assert.Equal(22d, Assigned(second[0], Microsoft.Maui.Controls.Label.FontSizeProperty));
@@ -1319,9 +1319,10 @@ public sealed class ForgeTests
                   }
                 }
                 """);
-            new ForgeBuilder().Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+            new ForgeBuilder().ConfigureTokens(dict =>
             {
-                ["color.ink"] = "#1C1C1E",
+                dict["color.ink"] = "#1C1C1E";
+                return dict;
             });
 
             var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("{}")));
@@ -2760,14 +2761,12 @@ public sealed class ForgeTests
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
 
-    private static Dictionary<string, string> Appearance(string ink, string body, string radius)
+    private static Dictionary<string, string> Appearance(Dictionary<string, string> tokens, string ink, string body, string radius)
     {
-        return new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["color.ink"] = ink,
-            ["type.body"] = body,
-            ["radius.card"] = radius,
-        };
+        tokens["color.ink"] = ink;
+        tokens["type.body"] = body;
+        tokens["radius.card"] = radius;
+        return tokens;
     }
 
     private static object? Assigned(VisualNode node, BindableProperty property)

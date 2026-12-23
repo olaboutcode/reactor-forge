@@ -16,7 +16,17 @@ internal static class TokenMap
         Apply(dark: false);
     }
 
-    internal static void Apply(bool dark) => _forge?.Tokens(dark ? Dark : Light);
+    internal static void Apply(bool dark) => _forge?.ConfigureTokens(dict => Copy(dict, dark ? Dark : Light));
+
+    private static Dictionary<string, string> Copy(Dictionary<string, string> dict, Dictionary<string, string> source)
+    {
+        foreach (var pair in source)
+        {
+            dict[pair.Key] = pair.Value;
+        }
+
+        return dict;
+    }
 
     private static Dictionary<string, string> Light { get; } = new(StringComparer.Ordinal)
     {

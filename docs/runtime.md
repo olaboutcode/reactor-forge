@@ -149,7 +149,7 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 
 `CacheShown` is the fresh stored body drawn before the fetch. A `CacheFirst` fetch that keeps that page emits `RenderFailed` and leaves the phase `Rendered`.
 
-The sample calls `ConfigureDebug` in a debug build and writes one line per event to the debug output. The line names the kind and the fields that event set.
+The sample calls `ConfigureDebug` in a debug build and writes one line per event. The line names the kind and the fields that event set. The template writes the event in a debug build. The template cache policy is `CacheFirst`, and its token map starts empty.
 
 ## ConfigureDocumentValidator
 
@@ -157,17 +157,18 @@ The hook runs after `Parse` and before the page is drawn. It receives the raw JS
 
 `Load` checks a fetched body and a stored body. `Forge.Parse` and `Forge.Render` do not call the hook.
 
-The template accepts a document that has a `home` page. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. `Parse` does not read the signature.
+The template registers the hook and accepts every document. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. `Parse` does not read the signature.
 
 ## Tokens
 
-`token` names a literal the app resolves when the node renders. The document stores the name. `Parse` keeps the opcode, so one document serves both appearances. `Render` reads the name from the map passed to `Tokens` and converts that literal with the property's converter. A color, a size, or a radius is that literal. A missing name fails `Render`. Replacing the map and rendering again uses the new literal. The names are not read from the data document.
+`token` names a literal the app resolves when the node renders. The document stores the name. `Parse` keeps the opcode, so one document serves both appearances. `ConfigureTokens` passes an empty map. The comparer is ordinal. The callback returns that map. `Render` reads the name from it and converts that literal with the property's converter. A color, a size, or a radius is that literal. A missing name fails `Render`. Replacing the map and rendering again uses the new literal. The names are not read from the data document.
 
 ```csharp
-builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+builder.UseReactorForge(forge => forge.ConfigureTokens(dict =>
 {
-    ["color.ink"] = "#1C1C1E",
-    ["type.body"] = "17",
+    dict["color.ink"] = "#1C1C1E";
+    dict["type.body"] = "17";
+    return dict;
 }));
 ```
 

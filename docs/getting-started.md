@@ -32,7 +32,15 @@ app.Run("http://localhost:5080");
 ContentPage(new ForgeView().Url("http://localhost:5080/forge"));
 ```
 
-`ForgeClient/MauiProgram.cs` registers `ConfigureDocumentValidator`. The template hook accepts a document whose JSON contains `"home"` and whose pages include `home`. Rename that page and update the hook with it. A hook that returns `false` draws nothing. The message is `The document was rejected.`
+`ForgeClient/MauiProgram.cs` registers the optional hooks on `UseReactorForge`.
+
+- `ConfigureClient` is where the host sets a base address or a default header. The client already times out after 10 seconds.
+- `ConfigureCache` uses `CacheFirst`. No store is set, so the structure JSON goes in `ForgeFileCacheStore`. Replace the policy or the store when the host wants something else.
+- `ConfigureDocumentValidator` returns true. Replace it with the check the host owns. A hook that returns `false` draws nothing. The message is `The document was rejected.`
+- `ConfigureTokens` passes an empty map. Add a name and a literal, and return the map. A `token` name reads that literal.
+- `ConfigureDebug` writes the event to the debug output in a debug build. A release build leaves that callback off.
+
+`ConfigureMotion` lives on `Reactor.Forge.Motion`. The template does not reference that package.
 
 Run the server with `dotnet run --project ForgeServer`, then run `ForgeClient`. The label reads Hello.
 

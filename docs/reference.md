@@ -44,7 +44,7 @@ dotnet new install templates
 dotnet new reactor-forge
 ```
 
-`ForgeClient` calls `UseReactorForge`, registers `ConfigureDocumentValidator`, and references `Reactor.Forge`. `ForgeServer` returns one `ForgeDsl` document and references `Reactor.Forge.DSL`. `ForgeServer` does not reference MAUI or MauiReactor.
+`ForgeClient` calls `UseReactorForge` and references `Reactor.Forge`. It registers `ConfigureClient`, `ConfigureCache` with `CacheFirst`, `ConfigureDocumentValidator`, `ConfigureTokens` with an empty map, and `ConfigureDebug` in a debug build. `ForgeServer` returns one `ForgeDsl` document and references `Reactor.Forge.DSL`. `ForgeServer` does not reference MAUI or MauiReactor.
 
 ```xml
 <!-- ForgeClient -->
@@ -204,7 +204,7 @@ new ForgeView()
     .Page("show");
 ```
 
-A registered name is left as that primitive. `Component` on the `UseReactorForge` builder adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
+A registered name is left as that primitive. `RegisterComponent` on the `UseReactorForge` builder adds a name or replaces one, including a built-in. See [Custom components](#custom-components).
 
 ### Values
 
@@ -253,7 +253,7 @@ ForgeDsl.Label(ForgeDsl.Format(ForgeDsl.Path("days"), FormatStyle.Count, ForgeDs
 `token` names a literal the app resolves when the node renders. The document stores the name.
 
 - `Parse` keeps the opcode, so one document serves both appearances.
-- `Render` reads the name from the map passed to `Tokens` and converts that literal with the property's converter.
+- `ConfigureTokens` passes an empty map. The comparer is ordinal. The callback returns that map. `Render` reads the name from it and converts that literal with the property's converter.
 - A color, a size, or a radius is that literal. A missing name fails `Render`.
 - Replacing the map and rendering again uses the new literal.
 - The names are not read from the data document.
@@ -271,10 +271,11 @@ ForgeDsl.Label(ForgeDsl.Path("title"))
 
 ```csharp
 // app
-builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+builder.UseReactorForge(forge => forge.ConfigureTokens(dict =>
 {
-    ["color.ink"] = "#1C1C1E",
-    ["type.body"] = "17",
+    dict["color.ink"] = "#1C1C1E";
+    dict["type.body"] = "17";
+    return dict;
 }));
 ```
 
@@ -734,7 +735,7 @@ new ForgeView()
     });
 ```
 
-`graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. Register one on the `UseReactorForge` builder when the app owns that canvas, browser, or bridge.
+`graphicsView`, `webView`, and `hybridWebView` are not catalog primitives. `RegisterComponent` on the `UseReactorForge` builder adds one when the app owns that canvas, browser, or bridge.
 
 ### Placement
 
@@ -795,7 +796,7 @@ new ForgeView()
 
 ### Custom components
 
-A custom component is a name the app draws. `Component` on the `UseReactorForge` builder adds a factory for that name, or replaces one.
+A custom component is a name the app draws. `RegisterComponent` on the `UseReactorForge` builder adds a factory for that name, or replaces one.
 
 - A `ComponentPropertiesFactory` receives `value`, `children`, and `properties`.
 - A `ComponentFactory` receives `value` and `children` and drops the map.
@@ -807,7 +808,7 @@ A custom component is a name the app draws. `Component` on the `UseReactorForge`
 
 ```csharp
 // app
-builder.UseReactorForge(forge => forge.Component("badge", Draw));
+builder.UseReactorForge(forge => forge.RegisterComponent("badge", Draw));
 
 static VisualNode Draw(
     JsonNode? value,
@@ -1109,7 +1110,7 @@ builder.UseReactorForge(forge => forge.ConfigureDocumentValidator((json, documen
 
 `Load` checks a fetched body and a stored body. A rejected body is not stored. `Forge.Parse` and `Forge.Render` do not call the hook.
 
-The template registers the hook and accepts a document that has a `home` page. The sample host signs every document response that carries a `version`.
+The template registers the hook and accepts every document. The sample host signs every document response that carries a `version`.
 
 - It takes the SHA-256 of that JSON, with `signature` removed, and signs the digest with ECDSA P-256.
 - The signature is a `signature` property on the same object. `Parse` does not read it.
@@ -1135,7 +1136,7 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 - `PositionRestored` carries the node `id` and `Scroll`, `Focus`, or `Carousel`. A missing event after `VersionChanged` means that `id` was not in the new tree.
 - `LocalLiteralsCleared` carries `Url`, `CachePolicy`, `Page`, or `Dispose`. The place table drops at the same time.
 
-The sample calls `ConfigureDebug` in a debug build and writes one line per event to the debug output. The line names the kind and the fields that event set.
+The sample calls `ConfigureDebug` in a debug build and writes one line per event. The line names the kind and the fields that event set. The template writes the event in a debug build. The template cache policy is `CacheFirst`, and its token map starts empty.
 
 ## ForgeView
 

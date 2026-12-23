@@ -384,9 +384,9 @@ The landed code has:
 - A catalog primitive can set `semanticDescription` and `headingLevel`. The builder is `ReactorForge.DSL.Semantics`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse.
 - `Custom` sets a property outside the generated table. The name is camelCase and must not collide with a generated property of that primitive. A catalog factory receives that map. Packed properties still use the generated setters.
 - The client references `Reactor.Forge.Document` and does not reference `Reactor.Forge.DSL`.
-- `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document.
-- `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts the home page.
-- `ConfigureDebug` sets one optional callback for parse hits and misses, render reasons, failures, restored places, and cleared bags. It stays off until the app sets it. `Failed` stays a display string. The sample writes each event to the debug output in a debug build.
+- `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document. The client registers `ConfigureClient`, `ConfigureCache` with `CacheFirst`, `ConfigureDocumentValidator`, `ConfigureTokens` with an empty map, and `ConfigureDebug` in a debug build. It does not reference `Reactor.Forge.Motion`.
+- `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts every document.
+- `ConfigureDebug` sets one optional callback for parse hits and misses, render reasons, failures, restored places, and cleared bags. It stays off until the app sets it. `Failed` stays a display string. The sample writes one line per event in a debug build. The template writes the event in a debug build.
 
 The behavior is in `docs/reference.md` and the guides under `docs/`.
 

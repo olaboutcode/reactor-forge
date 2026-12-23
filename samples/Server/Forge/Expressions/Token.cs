@@ -24,16 +24,20 @@ internal static class Token
         """;
 
     internal const string App = """
-        builder.UseReactorForge(forge => forge.Tokens(new Dictionary<string, string>(StringComparer.Ordinal)
+        builder.UseReactorForge(forge => forge.ConfigureTokens(dict =>
         {
-            ["color.ink"] = "#1C1C1E",
-            ["color.card"] = "#F7F5F2",
-            ["type.body"] = "17",
-            ["radius.card"] = "12",
+            dict["color.ink"] = "#1C1C1E";
+            dict["color.card"] = "#F7F5F2";
+            dict["type.body"] = "17";
+            dict["radius.card"] = "12";
+            return dict;
         }));
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/expressions/token", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetExpressionsToken");
+    internal static void Map(IEndpointRouteBuilder routes)
+        => routes
+            .MapGet("/expressions/token", () => ExamplePage.Serve(Title, Note, Dsl, App, Body()))
+            .WithName("GetExpressionsToken");
 
     private static ComponentNode Body()
     {

@@ -2,12 +2,12 @@ namespace ReactorForge;
 
 /// <summary>
 /// Configuration for an app that renders Reactor.Forge documents.
-/// The catalog primitives are already registered. The callback adds the app's components.
+/// The catalog primitives are already registered. <c>RegisterComponent</c> adds a name or replaces one, including a built-in.
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
 /// <see cref="ConfigureCache"/> sets the document store and the policy for <c>Load</c>.
 /// <c>ConfigureDocumentValidator</c> accepts or rejects a document before it is drawn.
 /// <see cref="ConfigureDebug"/> sets the optional callback for parse, render, place, and bag decisions. It is off until the app sets it.
-/// <see cref="Tokens"/> replaces the map a <c>token</c> name reads when a node renders.
+/// <see cref="ConfigureTokens"/> passes an empty map. The callback returns the map a <c>token</c> name reads when a node renders.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
 public sealed class ForgeBuilder
@@ -87,7 +87,7 @@ public sealed class ForgeBuilder
     /// The factory receives the resolved value and the rendered children.
     /// It does not receive the properties map.
     /// </summary>
-    public ForgeBuilder Component(string name, ComponentFactory factory)
+    public ForgeBuilder RegisterComponent(string name, ComponentFactory factory)
     {
         Forge.Component(name, factory);
         return this;
@@ -99,19 +99,22 @@ public sealed class ForgeBuilder
     /// A catalog name still applies its packed properties. The map then holds the custom properties.
     /// A name that is not a catalog primitive receives its properties and its custom properties.
     /// </summary>
-    public ForgeBuilder Component(string name, ComponentPropertiesFactory factory)
+    public ForgeBuilder RegisterComponent(string name, ComponentPropertiesFactory factory)
     {
         Forge.Component(name, factory);
         return this;
     }
 
     /// <summary>
-    /// Replaces the token map. Render resolves a <c>token</c> name to the literal stored here.
+    /// Replaces the token map. The callback receives one empty map and returns the map Render reads.
+    /// Render resolves a <c>token</c> name to the literal stored here.
     /// A later call replaces the map, and the next render uses the new literals.
     /// </summary>
-    public ForgeBuilder Tokens(IReadOnlyDictionary<string, string> tokens)
+    public ForgeBuilder ConfigureTokens(Func<Dictionary<string, string>, Dictionary<string, string>> configure)
     {
-        Internals.Tokens.Replace(tokens);
+        ArgumentNullException.ThrowIfNull(configure);
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal);
+        Internals.Tokens.Replace(configure(tokens) ?? throw new ArgumentNullException(nameof(configure)));
         return this;
     }
 

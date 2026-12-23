@@ -9,7 +9,7 @@ namespace ClientApp.Components.CustomComponents;
 internal static class Indicator
 {
     public static void Register(ForgeBuilder forge) =>
-        forge.Component("indicator", (value, _) => new CustomIndicator().Models(Slides(value)));
+        forge.RegisterComponent("indicator", (value, _) => new CustomIndicator().Models(Slides(value)));
 
     private static List<TestModel> Slides(JsonNode? value)
     {

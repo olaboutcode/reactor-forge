@@ -24,7 +24,7 @@ var document = ForgeDsl.Document()
     .Page("show", ForgeDsl.Use("line"), "Home");
 ```
 
-A name the app invented is a custom component, not a template. The app registers it with `Component` on `UseReactorForge`. See [Custom properties](#custom-properties).
+A name the app invented is a custom component, not a template. The app registers it with `RegisterComponent` on `UseReactorForge`. See [Custom properties](#custom-properties).
 
 ## Lists, cases, and Default
 
@@ -81,7 +81,7 @@ ForgeDsl.Label(
 
 `When` chooses whether a node is rendered. A false result skips that node and its children.
 
-`format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map passed to `Tokens`. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
+`format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map the `ConfigureTokens` callback returns. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
 
 > **Expressiveness ceiling**
 >
