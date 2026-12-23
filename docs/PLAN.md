@@ -386,6 +386,7 @@ The landed code has:
 - The client references `Reactor.Forge.Document` and does not reference `Reactor.Forge.DSL`.
 - `dotnet new reactor-forge` creates `ForgeClient`, which calls `UseReactorForge`, and `ForgeServer`, which returns one `ForgeDsl` document.
 - `ConfigureDocumentValidator` can reject a document before `Load` or `Render` draws it. A missing hook leaves that behavior unchanged. The sample signs each document with ECDSA P-256 over the SHA-256 of that JSON, and the app rejects a body that does not verify. The template registers the hook and accepts the home page.
+- `ConfigureDebug` sets one optional callback for parse hits and misses, render reasons, failures, restored places, and cleared bags. It stays off until the app sets it. `Failed` stays a display string.
 
 The behavior is in `docs/reference.md` and the guides under `docs/`.
 

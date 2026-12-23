@@ -25,7 +25,7 @@ app.MapGet("/forge", () => ForgeDsl.Document().Page("home", ForgeDsl.Label(Forge
 ContentPage(new ForgeView().Url("http://localhost:5080/forge"));
 ```
 
-Run `ForgeServer`, then run `ForgeClient`. The label reads Hello. `Lit` writes those characters. `Path` reads a key from the data document, as in `Label(Path("title"))`.
+Run `ForgeServer`, then run `ForgeClient`. The label reads Hello. `Lit` writes those characters. `Path` reads a key from the data document, as in `Label(Path("title"))`. `ConfigureDebug` on `UseReactorForge` observes parse hits, render reasons, failures, restored places, and cleared bags, and it stays off until the app sets it.
 
 The rest of the walk, a second page, and navigation are in [Getting started](docs/getting-started.md).
 
@@ -34,7 +34,7 @@ The rest of the walk, a second page, and navigation are in [Getting started](doc
 - [Architecture](docs/architecture.md) is the packages, the three JSON values, and what the host owns.
 - [Getting started](docs/getting-started.md) is the template, data, and a second page.
 - [Document model](docs/document-model.md) is the node, templates, cases, expressions, literals, and custom properties.
-- [Runtime](docs/runtime.md) is `ForgeView`, the cache, the validator, tokens, and errors.
+- [Runtime](docs/runtime.md) is `ForgeView`, the cache, the validator, the debug hook, tokens, and errors.
 - [Motion](docs/motion.md) is the adapter that records a recipe and plays it.
 - [Examples](docs/examples/README.md) are home and detail, a case list, a form, and a custom component.
 - [Reference](docs/reference.md) is the detailed builder, property, action, and sample reference.

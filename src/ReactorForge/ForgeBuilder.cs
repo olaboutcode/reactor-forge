@@ -6,6 +6,7 @@ namespace ReactorForge;
 /// <see cref="ConfigureClient"/> overrides the client <c>UseReactorForge</c> creates for <see cref="IForgeService"/>.
 /// <see cref="ConfigureCache"/> sets the document store and the policy for <c>Load</c>.
 /// <c>ConfigureDocumentValidator</c> accepts or rejects a document before it is drawn.
+/// <see cref="ConfigureDebug"/> sets the optional callback for parse, render, place, and bag decisions. It is off until the app sets it.
 /// <see cref="Tokens"/> replaces the map a <c>token</c> name reads when a node renders.
 /// Motion is a later call on this builder from Reactor.Forge.Motion.
 /// </summary>
@@ -66,6 +67,18 @@ public sealed class ForgeBuilder
     {
         ArgumentNullException.ThrowIfNull(validate);
         _validate = validate;
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the callback that observes parse, render, place, and bag decisions.
+    /// The callback receives one <see cref="ForgeDebugEvent"/>. A later call replaces this callback.
+    /// The callback stays off until the app sets it, and a null handler builds no event.
+    /// </summary>
+    public ForgeBuilder ConfigureDebug(Action<ForgeDebugEvent> onDebug)
+    {
+        ArgumentNullException.ThrowIfNull(onDebug);
+        Internals.DebugHook.Handler = onDebug;
         return this;
     }
 

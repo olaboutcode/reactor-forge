@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ReactorForge.Internals;
 
 namespace ReactorForge;
 
@@ -108,15 +109,15 @@ public sealed class ForgeService : IForgeService
         }
         catch (JsonException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (FormatException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (InvalidOperationException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
     }
 
@@ -145,7 +146,7 @@ public sealed class ForgeService : IForgeService
         }
         catch (Exception error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
 
         try
@@ -166,7 +167,7 @@ public sealed class ForgeService : IForgeService
         }
         catch (Exception error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
     }
 
@@ -212,22 +213,28 @@ public sealed class ForgeService : IForgeService
         }
         catch (HttpRequestException error)
         {
-            return await Recover(stored, policy, error.Message, node, page, url, onNavigation, onIntent, cancellation)
+            return await Recover(stored, policy, error, node, page, url, onNavigation, onIntent, cancellation)
                 .ConfigureAwait(false);
         }
         catch (TaskCanceledException error)
         {
-            return await Recover(stored, policy, error.Message, node, page, url, onNavigation, onIntent, cancellation)
+            return await Recover(stored, policy, error, node, page, url, onNavigation, onIntent, cancellation)
                 .ConfigureAwait(false);
         }
 
         cancellation.ThrowIfCancellationRequested();
-        if (!Parses(body))
+        if (!TryParse(body, out var parseError))
         {
-            var failed = await Serve(body, node, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
-            var message = failed is Failed error ? error.Message : "The document could not be parsed.";
-            return await Recover(stored, policy, message, node, page, url, onNavigation, onIntent, cancellation)
-                .ConfigureAwait(false);
+            return await Recover(
+                stored,
+                policy,
+                parseError ?? new FormatException("The document could not be parsed."),
+                node,
+                page,
+                url,
+                onNavigation,
+                onIntent,
+                cancellation).ConfigureAwait(false);
         }
 
         var rendered = await Serve(body, node, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
@@ -271,12 +278,12 @@ public sealed class ForgeService : IForgeService
     {
         if (_store is null)
         {
-            return new Failed("A stored document is missing.");
+            return FailedPhase("A stored document is missing.");
         }
 
         var stored = await ReadValid(url, cancellation).ConfigureAwait(false);
         return stored is null
-            ? new Failed("A stored document is missing.")
+            ? FailedPhase("A stored document is missing.")
             : await Serve(stored.Json, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
     }
 
@@ -288,11 +295,13 @@ public sealed class ForgeService : IForgeService
             return null;
         }
 
-        if (Parses(stored.Json))
+        if (TryParse(stored.Json, out var error))
         {
             return stored;
         }
 
+        var message = error?.Message ?? "The document could not be parsed.";
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: message, error: error);
         await _store.RemoveAsync(_scope, url, cancellation).ConfigureAwait(false);
         return null;
     }
@@ -300,7 +309,7 @@ public sealed class ForgeService : IForgeService
     private async Task<ForgePhase> Recover(
         ForgeCacheRecord? stored,
         ForgeCachePolicy policy,
-        string message,
+        Exception error,
         JsonNode data,
         string? page,
         string url,
@@ -309,9 +318,13 @@ public sealed class ForgeService : IForgeService
         CancellationToken cancellation)
     {
         var stale = stored is not null && !Fresh(stored, policy.MaxAge);
-        return stored is null || (stale && policy.Kind != ForgeCachePolicy.CacheKind.CacheFirst)
-            ? new Failed(message)
-            : await Serve(stored.Json, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
+        if (stored is null || (stale && policy.Kind != ForgeCachePolicy.CacheKind.CacheFirst))
+        {
+            return FailedPhase(error.Message, error);
+        }
+
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: error.Message, error: error);
+        return await Serve(stored.Json, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
     }
 
     private bool Fresh(ForgeCacheRecord stored, TimeSpan? maxAge) =>
@@ -336,32 +349,41 @@ public sealed class ForgeService : IForgeService
         }
         catch (HttpRequestException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (TaskCanceledException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
 
         cancellation.ThrowIfCancellationRequested();
         return await Serve(structure, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
     }
 
-    private static bool Parses(string json)
+    private static bool TryParse(string json, out Exception? error)
     {
         try
         {
             Forge.Parse(json);
+            error = null;
             return true;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            error = exception;
             return false;
         }
-        catch (FormatException)
+        catch (FormatException exception)
         {
+            error = exception;
             return false;
         }
+    }
+
+    private static ForgePhase FailedPhase(string message, Exception? error = null)
+    {
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: message, error: error);
+        return new Failed(message);
     }
 
     private async ValueTask<ForgePhase?> Gate(string json, CancellationToken cancellation)
@@ -379,18 +401,17 @@ public sealed class ForgeService : IForgeService
         }
         catch (JsonException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (FormatException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
 
         try
         {
             var accepted = await validate(json, document, cancellation).ConfigureAwait(false);
-            ForgePhase? rejection = new Failed("The document was rejected.");
-            return accepted ? null : rejection;
+            return accepted ? null : (ForgePhase?)FailedPhase("The document was rejected.");
         }
         catch (OperationCanceledException)
         {
@@ -398,7 +419,7 @@ public sealed class ForgeService : IForgeService
         }
         catch (Exception error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
     }
 
@@ -431,15 +452,15 @@ public sealed class ForgeService : IForgeService
         }
         catch (JsonException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (FormatException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
         catch (InvalidOperationException error)
         {
-            return new Failed(error.Message);
+            return FailedPhase(error.Message, error);
         }
     }
 
@@ -458,7 +479,7 @@ public sealed class ForgeService : IForgeService
         var name = Forge.PageName(document, page);
         var node = Forge.Render(document, name, data, documentUrl: documentUrl, onNavigation: onNavigation, onIntent: onIntent);
         return node is null
-            ? new Failed("The page is empty.")
+            ? FailedPhase("The page is empty.")
             : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
     }
 }

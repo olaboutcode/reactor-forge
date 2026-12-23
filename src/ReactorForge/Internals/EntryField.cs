@@ -43,7 +43,13 @@ internal static class EntryField
             state.Write(id, JsonValue.Create(args.NewTextValue ?? ""));
             if (OtherReads(screen, templates, id, node, isFactory))
             {
-                ((IVisualNode)entry).GetContainerComponent()?.InvalidateComponent();
+                var container = ((IVisualNode)entry).GetContainerComponent();
+                if (container is ForgeView view)
+                {
+                    view.NoteLiteral();
+                }
+
+                container?.InvalidateComponent();
             }
         });
     }
@@ -67,7 +73,7 @@ internal static class EntryField
         {
             if (isField(node) && node.Id is { } id)
             {
-                if (!Document.Internals.LocalLiterals.IsIdentifier(id))
+                if (!LocalLiterals.IsIdentifier(id))
                 {
                     throw new FormatException($"'{id}' is not an identifier.");
                 }

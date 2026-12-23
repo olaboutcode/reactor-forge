@@ -79,7 +79,13 @@ internal static class StateActions
             }
         }
 
-        ((IVisualNode)visual).GetContainerComponent()?.InvalidateComponent();
+        var container = ((IVisualNode)visual).GetContainerComponent();
+        if (container is ForgeView view)
+        {
+            view.NoteLiteral();
+        }
+
+        container?.InvalidateComponent();
     }
 
     private static void Write(Store store, JsonNode scope, ScreenState state)

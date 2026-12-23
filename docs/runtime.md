@@ -61,7 +61,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-A reader can answer “what happens if …” from this list. Policies are in the [table](#caching) above. Failures are in [Errors](#errors). Expressions stay inside the [expressiveness ceiling](architecture.md#expressiveness-ceiling).
+A reader can answer “what happens if …” from this list. Policies are in the [table](#caching) above. Failures are in [Errors](#errors). Expressions stay inside the [expressiveness ceiling](architecture.md#expressiveness-ceiling). [ConfigureDebug](#configuredebug) reports which path ran. The callback is off until the app sets it.
 
 `BindMotion` runs when `Render` builds the tree, and it does not start playback. `ForgeMotion.OnBind` receives the player.
 
@@ -124,6 +124,30 @@ A reader can answer “what happens if …” from this list. Policies are in th
 **Preserved / reset.** A cancelled callback does not become `Failed`, and its node is dropped. A new `Url` clears the bag, the places, and the loaded structure. A new callback on the same page keeps the bag.
 
 **What the user sees.** The loading view, or the page already shown, until the callback that is still current returns.
+
+## ConfigureDebug
+
+`ConfigureDebug` on `UseReactorForge` sets one callback. It is off until the app sets it. A later call replaces the earlier one. A null callback builds no event. There is no counter. A host that wants a count tallies the events.
+
+```csharp
+builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
+{
+    // debug.Kind, debug.Reason, debug.Path, debug.Message, debug.Error, debug.Place, debug.Cleared
+}));
+```
+
+| Kind | When it fires | What it carries |
+| --- | --- | --- |
+| `ParseCacheHit` | `Parse` returns the lowered document already stored for that `version`. | `Path` is the version. |
+| `ParseCacheMiss` | `Parse` lowers a version it has not stored. | `Path` is the version. |
+| `RenderStarted` | A caller builds the tree, or leaves the tree that is already showing. | `Reason` is one or more of `FirstLoad`, `VersionChanged`, `VersionUnchanged`, `DataChanged`, `PageChanged`, `HandlersChanged`, `CallbackCompleted`, `CacheShown`, `LocalLiteral`, and `Invalidated`. |
+| `RenderFailed` | A load or a render fails, including a failure that leaves the stored page on screen. | `Message` is the text. `Error` is the exception when one was thrown. `Path` is set only when the throw site has a node path. |
+| `PositionRestored` | A stored scroll, focus, or carousel index is written onto an `id`. | `Path` is that `id`. `Place` is `Scroll`, `Focus`, or `Carousel`. |
+| `LocalLiteralsCleared` | The bag is dropped. The place table drops at the same time. | `Cleared` is `Url`, `CachePolicy`, `Page`, or `Dispose`. |
+
+`VersionUnchanged` does not build another tree. A missing `PositionRestored` after `VersionChanged` means that `id` was not in the new tree. `Failed` stays the string the view shows. The callback receives the exception.
+
+`CacheShown` is the fresh stored body drawn before the fetch. A `CacheFirst` fetch that keeps that page emits `RenderFailed` and leaves the phase `Rendered`.
 
 ## ConfigureDocumentValidator
 

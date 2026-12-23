@@ -1117,6 +1117,24 @@ The template registers the hook and accepts a document that has a `home` page. T
 - `GET /async/data` has no `version`, so that data document is left unsigned.
 - The key pair is a sample key for this host.
 
+## Debug hook
+
+`ConfigureDebug` on `UseReactorForge` sets one callback. It is off until the app sets it. A later call replaces the earlier one. A null callback builds no event. There is no counter.
+
+```csharp
+// app
+builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
+{
+    // debug.Kind, debug.Reason, debug.Path, debug.Message, debug.Error, debug.Place, debug.Cleared
+}));
+```
+
+- `ParseCacheHit` and `ParseCacheMiss` carry the `version` in `Path`.
+- `RenderStarted` carries a `Reason`. Several flags can be set on one render. `VersionUnchanged` does not build another tree. `Invalidated` is a render that had no other reason. `LocalLiteral` is a `Set` or an entry another node reads.
+- `RenderFailed` carries the message, the exception when one was thrown, and a node path only when the throw site has one. The phase can stay `Rendered` when a stored page stays up. `Failed` stays the string the view shows.
+- `PositionRestored` carries the node `id` and `Scroll`, `Focus`, or `Carousel`. A missing event after `VersionChanged` means that `id` was not in the new tree.
+- `LocalLiteralsCleared` carries `Url`, `CachePolicy`, `Page`, or `Dispose`. The place table drops at the same time.
+
 ## ForgeView
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.

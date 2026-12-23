@@ -41,6 +41,7 @@ internal static class PlaceKeep
             return view;
         }
 
+        DebugHook.Report(ForgeDebugKind.PositionRestored, path: id, place: ForgePlace.Scroll);
         view.SetProperty(PlaceMark.HorizontalOffsetProperty, scroll.Horizontal);
         view.SetProperty(PlaceMark.VerticalOffsetProperty, scroll.Vertical);
         // ItemsView has no pixel scroll. The item index is what the loaded control can take.
@@ -52,9 +53,13 @@ internal static class PlaceKeep
     private static MauiReactor.CarouselView Carousel(MauiReactor.CarouselView carousel, string id, PlaceTable table)
     {
         var view = carousel.WithKey(id).OnPositionChanged((PositionChangedEventArgs args) => table.Index(id, args.CurrentPosition));
-        return table.IndexOf(id) is not { } index
-            ? view
-            : view.Position(index).OnLoaded((object? sender, EventArgs _) => Later(sender, () => Move(sender, index)));
+        if (table.IndexOf(id) is not { } index)
+        {
+            return view;
+        }
+
+        DebugHook.Report(ForgeDebugKind.PositionRestored, path: id, place: ForgePlace.Carousel);
+        return view.Position(index).OnLoaded((object? sender, EventArgs _) => Later(sender, () => Move(sender, index)));
     }
 
     private static MauiReactor.Entry Entry(MauiReactor.Entry entry, string id, PlaceTable table)
@@ -68,6 +73,7 @@ internal static class PlaceKeep
             return view;
         }
 
+        DebugHook.Report(ForgeDebugKind.PositionRestored, path: id, place: ForgePlace.Focus);
         view.SetProperty(PlaceMark.FocusedProperty, true);
         return view.OnLoaded((object? sender, EventArgs _) => Later(sender, () => Focus(sender)));
     }

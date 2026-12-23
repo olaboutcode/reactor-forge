@@ -38,6 +38,7 @@ public static class Forge
     /// A name that is not a catalog primitive keeps its properties for the factory.
     /// A later payload with the same <c>version</c> returns the cached document, including those opcodes and packed records.
     /// Screen state is not stored.
+    /// <see cref="ForgeBuilder.ConfigureDebug"/> hears a hit or a miss. A null callback builds no event.
     /// </summary>
     public static ForgeDocument Parse(string payload)
     {
@@ -45,6 +46,7 @@ public static class Forge
         var version = VersionOf(payload);
         if (Documents.TryGetValue(version, out var cached))
         {
+            DebugHook.Report(ForgeDebugKind.ParseCacheHit, path: version);
             return cached;
         }
 
@@ -58,6 +60,7 @@ public static class Forge
         }
 
         Documents[version] = lowered;
+        DebugHook.Report(ForgeDebugKind.ParseCacheMiss, path: version);
         return lowered;
     }
 

@@ -105,6 +105,13 @@ public partial class ForgeView : Component<ForgeViewState>
 
     Action<ForgeIntent>? _propIntent;
 
+    ForgeRenderReason _pendingReason;
+
+    /// <summary>
+    /// The next render of this view is a local literal write.
+    /// </summary>
+    internal void NoteLiteral() => _pendingReason = ForgeRenderReason.LocalLiteral;
+
     /// <summary>
     /// Shows the loading, rendered, or failed view for the current phase.
     /// </summary>
@@ -143,33 +150,19 @@ public partial class ForgeView : Component<ForgeViewState>
         var callbackChanged = !ReferenceEquals(_propLoad, callback);
         var dataChanged = callback is null && !ReferenceEquals(_propData, _data);
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
-        var navigationChanged = !ReferenceEquals(_propNavigation, _onNavigation);
-        var intentChanged = !ReferenceEquals(_propIntent, _onIntent);
-        _propUrl = _url;
-        _propCache = _cache;
-        _propData = _data;
-        _propPage = _page;
-        _propNavigation = _onNavigation;
-        _propIntent = _onIntent;
-        _propLoad = callback;
+        var handlersChanged = !ReferenceEquals(_propNavigation, _onNavigation)
+            || !ReferenceEquals(_propIntent, _onIntent);
+        Remember(callback);
         if (urlChanged || cacheChanged)
         {
-            State.Url = _url;
-            State.Data = callback is null ? _data : null;
-            State.Page = _page;
-            State.Structure = null;
-            State.Bag = null;
-            State.BagPage = null;
-            State.Places = null;
-            State.PlacePage = null;
-            Apply(state => state.Phase = new Loading());
-            Start(refresh: false);
+            ResetForLoad(urlChanged, cacheChanged, callback);
             return;
         }
 
         if (pageChanged)
         {
             State.Page = _page;
+            NoteCleared(ForgeClearReason.Page);
         }
 
         if (callbackChanged)
@@ -188,9 +181,9 @@ public partial class ForgeView : Component<ForgeViewState>
             return;
         }
 
-        if (dataChanged || pageChanged || navigationChanged || intentChanged)
+        if (dataChanged || pageChanged || handlersChanged)
         {
-            var phase = Show(structure);
+            var phase = Show(structure, Reasons(dataChanged, pageChanged, handlersChanged));
             Commit(phase, state => state.Phase = phase);
         }
     }
@@ -213,6 +206,7 @@ public partial class ForgeView : Component<ForgeViewState>
         next._propNavigation = _propNavigation;
         next._propIntent = _propIntent;
         next._propLoad = _propLoad;
+        next._pendingReason = _pendingReason;
     }
 
     /// <summary>
@@ -220,6 +214,7 @@ public partial class ForgeView : Component<ForgeViewState>
     /// </summary>
     protected override void OnWillUnmount()
     {
+        NoteCleared(ForgeClearReason.Dispose);
         var source = State.Load;
         State.Load = null;
         source?.Cancel();
@@ -228,6 +223,14 @@ public partial class ForgeView : Component<ForgeViewState>
     private void Accept()
     {
         var callback = DataCallback();
+        Remember(callback);
+        State.Url = _url;
+        State.Data = callback is null ? _data : null;
+        State.Page = _page;
+    }
+
+    private void Remember(Func<CancellationToken, Task<JsonNode?>>? callback)
+    {
         _propUrl = _url;
         _propCache = _cache;
         _propData = _data;
@@ -235,9 +238,40 @@ public partial class ForgeView : Component<ForgeViewState>
         _propNavigation = _onNavigation;
         _propIntent = _onIntent;
         _propLoad = callback;
+    }
+
+    private void ResetForLoad(bool urlChanged, bool cacheChanged, Func<CancellationToken, Task<JsonNode?>>? callback)
+    {
+        if (urlChanged)
+        {
+            NoteCleared(ForgeClearReason.Url);
+        }
+
+        if (cacheChanged)
+        {
+            NoteCleared(ForgeClearReason.CachePolicy);
+        }
+
         State.Url = _url;
         State.Data = callback is null ? _data : null;
         State.Page = _page;
+        State.Structure = null;
+        State.Bag = null;
+        State.BagPage = null;
+        State.Places = null;
+        State.PlacePage = null;
+        Apply(state => state.Phase = new Loading());
+        Start(refresh: false);
+    }
+
+    private void NoteCleared(ForgeClearReason reason)
+    {
+        if (State.Bag is null && State.Places is null)
+        {
+            return;
+        }
+
+        DebugHook.Report(ForgeDebugKind.LocalLiteralsCleared, cleared: reason);
     }
 
     private void Follow(Func<CancellationToken, Task<JsonNode?>>? callback)
@@ -248,7 +282,7 @@ public partial class ForgeView : Component<ForgeViewState>
             if (State.Structure is { } loaded)
             {
                 Stop();
-                var phase = Show(loaded);
+                var phase = Show(loaded, ForgeRenderReason.DataChanged);
                 Commit(phase, state => state.Phase = phase);
                 return;
             }
@@ -263,8 +297,17 @@ public partial class ForgeView : Component<ForgeViewState>
         Start(refresh: State.Structure is not null);
     }
 
-    private ForgePhase Show(string structure)
+    private ForgePhase Show(string structure, ForgeRenderReason reason = ForgeRenderReason.None)
     {
+        if (reason == ForgeRenderReason.None)
+        {
+            reason = _pendingReason == ForgeRenderReason.None
+                ? ForgeRenderReason.Invalidated
+                : _pendingReason;
+        }
+
+        _pendingReason = ForgeRenderReason.None;
+        DebugHook.Report(ForgeDebugKind.RenderStarted, reason);
         try
         {
             var document = Forge.Parse(structure);
@@ -280,25 +323,58 @@ public partial class ForgeView : Component<ForgeViewState>
                 _onNavigation,
                 _onIntent);
             return node is null
-                ? new Failed("The page is empty.")
+                ? FailedRender("The page is empty.")
                 : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
         }
         catch (JsonException error)
         {
-            return new Failed(error.Message);
+            return FailedRender(error);
         }
         catch (FormatException error)
         {
-            return new Failed(error.Message);
+            return FailedRender(error);
         }
         catch (InvalidOperationException error)
         {
-            return new Failed(error.Message);
+            return FailedRender(error);
         }
         finally
         {
             PlaceKeep.Clear();
         }
+    }
+
+    private static ForgeRenderReason Reasons(bool dataChanged, bool pageChanged, bool handlersChanged)
+    {
+        var reason = ForgeRenderReason.None;
+        if (dataChanged)
+        {
+            reason |= ForgeRenderReason.DataChanged;
+        }
+
+        if (pageChanged)
+        {
+            reason |= ForgeRenderReason.PageChanged;
+        }
+
+        if (handlersChanged)
+        {
+            reason |= ForgeRenderReason.HandlersChanged;
+        }
+
+        return reason;
+    }
+
+    private static ForgePhase FailedRender(string message)
+    {
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: message);
+        return new Failed(message);
+    }
+
+    private static ForgePhase FailedRender(Exception error)
+    {
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: error.Message, error: error);
+        return new Failed(error.Message);
     }
 
     private PlaceTable PlacesFor(string page)
@@ -335,7 +411,9 @@ public partial class ForgeView : Component<ForgeViewState>
         {
             State.Load = null;
             previous?.Cancel();
-            Apply(state => state.Phase = new Failed("A document URL is required."));
+            const string message = "A document URL is required.";
+            DebugHook.Report(ForgeDebugKind.RenderFailed, message: message);
+            Apply(state => state.Phase = new Failed(message));
             return;
         }
 
@@ -387,10 +465,11 @@ public partial class ForgeView : Component<ForgeViewState>
 
             if (showed && phase is Rendered rendered && SameVersion(State.Structure, rendered.Structure))
             {
+                DebugHook.Report(ForgeDebugKind.RenderStarted, ForgeRenderReason.VersionUnchanged);
                 return;
             }
 
-            Publish(source, phase);
+            Publish(source, phase, showed ? ForgeRenderReason.VersionChanged : ForgeRenderReason.FirstLoad);
         }
         catch (Exception error)
         {
@@ -412,7 +491,7 @@ public partial class ForgeView : Component<ForgeViewState>
                 return;
             }
 
-            var phase = Show(structure);
+            var phase = Show(structure, ForgeRenderReason.CallbackCompleted);
             Commit(phase, state => state.Phase = phase);
         }
         catch (Exception error)
@@ -445,7 +524,7 @@ public partial class ForgeView : Component<ForgeViewState>
 
     private bool ShowCached(CancellationTokenSource source, string structure)
     {
-        var phase = Show(structure);
+        var phase = Show(structure, ForgeRenderReason.CacheShown);
         if (phase is not ReactorForge.Rendered)
         {
             return false;
@@ -482,7 +561,7 @@ public partial class ForgeView : Component<ForgeViewState>
         }
     }
 
-    private void Publish(CancellationTokenSource source, ForgePhase phase)
+    private void Publish(CancellationTokenSource source, ForgePhase phase, ForgeRenderReason reason)
     {
         if (!Current(source))
         {
@@ -492,7 +571,7 @@ public partial class ForgeView : Component<ForgeViewState>
         string? structure = phase is Rendered rendered ? rendered.Structure : null;
         if (structure is not null)
         {
-            phase = Show(structure);
+            phase = Show(structure, reason);
         }
 
         Commit(phase, state =>
@@ -513,6 +592,7 @@ public partial class ForgeView : Component<ForgeViewState>
             return;
         }
 
+        DebugHook.Report(ForgeDebugKind.RenderFailed, message: error.Message, error: error);
         Apply(state => state.Phase = new Failed(error.Message));
     }
 
