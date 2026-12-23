@@ -108,11 +108,13 @@ sequenceDiagram
   end
 ```
 
+That picture is the short form. The full order is in [Lifecycle scenarios](runtime.md#lifecycle-scenarios).
+
 The branches are a callback that is still running, a new data node on a structure already loaded, a fresh stored body and the fetch after it, and a cold fetch. A rejected body or a failed fetch with nothing stored is `Failed`. A failed fetch that keeps a stored page stays `Rendered`.
 
 `ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
 
-`ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id.
+`ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page bag stays with the page name.
 
 The cache policies, the validator, and the errors are in [runtime](runtime.md). Each load is walked in order in [Lifecycle scenarios](runtime.md#lifecycle-scenarios), from a cold start through a callback that is still running. `ConfigureDebug` is how a host tells those paths apart. A re-render is `RenderStarted` and its reason. A failure is `RenderFailed`, and `Failed` on the view is that message.
 

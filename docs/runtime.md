@@ -113,7 +113,7 @@ Each case below is the order the pieces run together. Policies are in the [table
 4. A node that still has the same `id` gets its scroll, focus, or carousel index back. The reason is `PositionRestored`. A changed `id` has no stored place.
 5. The [policy](#caching) writes the body when that policy stores one.
 
-**Preserved / reset.** The bag stays while the page name stays. A key the bag already holds is kept. An entry `id` the bag does not hold is seeded from its value. A new page name builds a new bag from that page's initial literals and reports `LocalLiteralsCleared` with `Page`.
+**Preserved / reset.** The bag follows the page name, not the `version`. A version change keeps it: a key the user already wrote stays, even when the new document's initial `state` differs. An entry `id` the bag does not hold is seeded from its value. A new page name builds a new bag from that page's initial literals and reports `LocalLiteralsCleared` with `Page`. A new url and disposing the view also drop the bag.
 
 **What the user sees.** The new layout, with those places restored.
 
