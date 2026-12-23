@@ -81,7 +81,7 @@ internal static class Anchor
                 .Square(MotionViews.Primary)
                 .Motion(player)
             )
-            .MinimumHeightRequest(300)
+            .MinimumHeightRequest(200)
         )
         .Spacing(16);
     }
