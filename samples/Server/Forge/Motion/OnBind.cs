@@ -35,12 +35,15 @@ internal static class OnBind
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/on-bind", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionOnBind");
+        routes.MapGet("/motion/on-bind", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionOnBind");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return MotionViews.Title("On bind").Motion(
-            ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion =>
-                motion.FadeIn().WithDuration(MotionViews.Duration).WithEasing("cubicOut"))));
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("On bind").Motion(
+                ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion =>
+                    motion.FadeIn().WithDuration(MotionViews.Duration).WithEasing("cubicOut")))));
     }
 }

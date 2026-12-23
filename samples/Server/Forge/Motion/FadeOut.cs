@@ -29,15 +29,13 @@ internal static class FadeOut
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/fade-out", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionFadeOut");
+        routes.MapGet("/motion/fade-out", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionFadeOut");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("Fade out").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.FadeOut().WithDelay(600).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("Fade out").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.FadeOut().WithDelay(600).WithDuration(MotionViews.Duration)))));
     }
 }

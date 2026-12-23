@@ -29,17 +29,15 @@ internal static class FadeIn
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/fade-in", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionFadeIn");
+        routes.MapGet("/motion/fade-in", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionFadeIn");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
+        return MotionViews.Show(
+            origin,
+            Id,
             MotionViews.Title("Fade in").Motion(
                 ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion =>
-                    motion.FadeIn().WithDuration(MotionViews.Duration).WithEasing("cubicOut")))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+                    motion.FadeIn().WithDuration(MotionViews.Duration).WithEasing("cubicOut")))));
     }
 }

@@ -29,15 +29,13 @@ internal static class Perspective
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/perspective", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionPerspective");
+        routes.MapGet("/motion/perspective", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionPerspective");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Card().Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Perspective(0.004).RotateY(0, 70).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Card().Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Perspective(0.004).RotateY(0, 70).WithDuration(MotionViews.Duration)))));
     }
 }

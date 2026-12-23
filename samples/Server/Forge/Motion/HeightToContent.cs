@@ -28,15 +28,13 @@ internal static class HeightToContent
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/height-to-content", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionHeightToContent");
+        routes.MapGet("/motion/height-to-content", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionHeightToContent");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Caption("This sentence wraps, and the height follows the wrapped lines.").WidthRequest(140).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.HeightToContent(20).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Caption("This sentence wraps, and the height follows the wrapped lines.").WidthRequest(140).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.HeightToContent(20).WithDuration(MotionViews.Duration)))));
     }
 }

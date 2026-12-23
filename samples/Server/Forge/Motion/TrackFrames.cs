@@ -35,15 +35,13 @@ internal static class TrackFrames
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/track-frames", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTrackFrames");
+        routes.MapGet("/motion/track-frames", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionTrackFrames");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("Track frames").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Opacity(frames => frames.At(0, 0).At(0.35, 1).At(1, 1)).Scale(frames => frames.At(0, 0.8).At(0.6, 1.08, "cubicOut").At(1, 1)).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("Track frames").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Opacity(frames => frames.At(0, 0).At(0.35, 1).At(1, 1)).Scale(frames => frames.At(0, 0.8).At(0.6, 1.08, "cubicOut").At(1, 1)).WithDuration(MotionViews.Duration)))));
     }
 }

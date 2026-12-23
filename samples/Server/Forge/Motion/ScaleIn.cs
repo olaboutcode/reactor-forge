@@ -28,15 +28,13 @@ internal static class ScaleIn
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/scale-in", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionScaleIn");
+        routes.MapGet("/motion/scale-in", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionScaleIn");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("Scale in").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.ScaleIn(0.6).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("Scale in").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.ScaleIn(0.6).WithDuration(MotionViews.Duration)))));
     }
 }

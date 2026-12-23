@@ -32,15 +32,13 @@ internal static class ColorStops
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/color-stops", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionColorStops");
+        routes.MapGet("/motion/color-stops", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionColorStops");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Paint(MotionViews.Primary).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.BackgroundColor(frames => frames.At(0, MotionViews.Primary).At(0.5, MotionViews.Magenta).At(1, "#2B0B98")).WithColorSpace(ColorSpace.Rgb).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Paint(MotionViews.Primary).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.BackgroundColor(frames => frames.At(0, MotionViews.Primary).At(0.5, MotionViews.Magenta).At(1, "#2B0B98")).WithColorSpace(ColorSpace.Rgb).WithDuration(MotionViews.Duration)))));
     }
 }

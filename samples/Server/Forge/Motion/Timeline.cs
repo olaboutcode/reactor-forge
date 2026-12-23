@@ -37,15 +37,13 @@ internal static class Timeline
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/timeline", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTimeline");
+        routes.MapGet("/motion/timeline", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionTimeline");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("Timeline").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(duration: 700, easing: "cubicOut", delay: 200).Add(ForgeMotionDsl.Define(motion => motion.FadeIn().SlideIn(SlideFrom.Left, 48)), id: "intro").Then(ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(240)), "pulse"))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("Timeline").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(duration: 700, easing: "cubicOut", delay: 200).Add(ForgeMotionDsl.Define(motion => motion.FadeIn().SlideIn(SlideFrom.Left, 48)), id: "intro").Then(ForgeMotionDsl.Define(motion => motion.Scale(1, 1.12).WithDuration(240)), "pulse"))));
     }
 }

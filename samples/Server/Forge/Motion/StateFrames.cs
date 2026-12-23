@@ -31,15 +31,13 @@ internal static class StateFrames
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/state-frames", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionStateFrames");
+        routes.MapGet("/motion/state-frames", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionStateFrames");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("State frames").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Keyframes((0, state => state.Scale(0.8).Opacity(0.2)), (0.45, state => state.Scale(1.15)), (1, state => state.Scale(1).Opacity(1))).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("State frames").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Keyframes((0, state => state.Scale(0.8).Opacity(0.2)), (0.45, state => state.Scale(1.15)), (1, state => state.Scale(1).Opacity(1))).WithDuration(MotionViews.Duration)))));
     }
 }

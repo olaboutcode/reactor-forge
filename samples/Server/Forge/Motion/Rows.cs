@@ -57,26 +57,24 @@ internal static class Rows
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rows", () => MotionPage.Serve(Title, Note, Dsl, App, Data, Body())).WithName("GetMotionRows");
+        routes.MapGet("/motion/rows", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Data, Body(MotionViews.Origin(request)))).WithName("GetMotionRows");
 
-    private static ComponentNode Body() =>
+    private static ComponentNode Body(string origin) =>
         ForgeDsl.VStack(
-            Row("One", One, motion => motion.FadeIn()),
-            Row("Two", Two, motion => motion.SlideIn(SlideFrom.Left, 96)),
-            Row("Three", Three, motion => motion.ScaleIn(0.4)),
+            Row(origin, "One", One, motion => motion.FadeIn()),
+            Row(origin, "Two", Two, motion => motion.SlideIn(SlideFrom.Left, 96)),
+            Row(origin, "Three", Three, motion => motion.ScaleIn(0.4)),
             ForgeDsl.Label(ForgeDsl.Path("title")).Default())
         .Items(ForgeDsl.Path("rows"))
         .Spacing(8);
 
-    private static ComponentNode Row(string title, string id, Func<DocumentMotion, DocumentMotion> recipe)
+    private static ComponentNode Row(string origin, string title, string id, Func<DocumentMotion, DocumentMotion> recipe)
     {
-        return ForgeDsl.VStack(
+        return MotionViews.Show(
+            origin,
+            id,
             MotionViews.Text(ForgeDsl.Path("title")).Motion(
-                ForgeMotionDsl.Player(id, ForgeMotionDsl.Define(motion => recipe(motion).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(id))
-        .Spacing(8)
+                ForgeMotionDsl.Player(id, ForgeMotionDsl.Define(motion => recipe(motion).WithDuration(MotionViews.Duration)))))
         .Case(ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Lit(title)));
     }
 }

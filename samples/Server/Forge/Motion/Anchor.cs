@@ -42,47 +42,11 @@ internal static class Anchor
 
     private static ComponentNode Body(string origin)
     {
-        var motion = ForgeMotionDsl.Define(motion => motion
+        var player = ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion
             .AnchorX(0)
             .AnchorY(1)
             .Scale(1, 1.6)
-            .WithDuration(MotionViews.Duration));
-        var player = ForgeMotionDsl.Player(Id, motion);
-
-        ComponentNode controlButton(string image)
-            => ForgeDsl.Border(
-                ForgeDsl
-                    .Image(ForgeDsl.Lit(origin + "/images/" + image))
-                    .Aspect(Aspect.AspectFit)
-                    .HeightRequest(20)
-                    .WidthRequest(20)
-                    .VCenter()
-            )
-            .BackgroundColor(MotionViews.Ink)
-            .StrokeCornerRadius(22)
-            .HeightRequest(40)
-            .WidthRequest(40)
-            .Stroke("#DEDEDE")
-            .StrokeThickness(1);
-
-        return ForgeDsl.VStack(
-            ForgeDsl
-                .Grid(
-                    controlButton("play_fill.svg").GridColumn(0).Forward(Id),
-                    controlButton("rewind_fill.svg").GridColumn(1).Reverse(Id)
-                )
-                .ColumnSpacing(16)
-                .Columns("auto,auto")
-                .Rows("*")
-                .HStart(),
-
-            ForgeDsl.Grid(
-                MotionViews
-                .Square(MotionViews.Primary)
-                .Motion(player)
-            )
-            .MinimumHeightRequest(200)
-        )
-        .Spacing(16);
+            .WithDuration(MotionViews.Duration)));
+        return MotionViews.Show(origin, Id, MotionViews.Square(MotionViews.Primary).Motion(player));
     }
 }

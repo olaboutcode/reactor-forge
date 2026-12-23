@@ -30,15 +30,13 @@ internal static class Together
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/together", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionTogether");
+        routes.MapGet("/motion/together", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionTogether");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("Together").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.FadeIn().And(ForgeMotionDsl.Define(slide => slide.SlideIn(SlideFrom.Bottom, 36))).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("Together").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.FadeIn().And(ForgeMotionDsl.Define(slide => slide.SlideIn(SlideFrom.Bottom, 36))).WithDuration(MotionViews.Duration)))));
     }
 }

@@ -31,15 +31,13 @@ internal static class RadiusStops
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/radius-stops", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRadiusStops");
+        routes.MapGet("/motion/radius-stops", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionRadiusStops");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Square(MotionViews.Magenta, 88).CornerRadius(0).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.CornerRadius(frames => frames.At(0, Radius.Uniform(0)).At(0.5, Radius.Uniform(8)).At(1, new Radius(28, 4, 28, 4))).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Square(MotionViews.Magenta, 88).CornerRadius(0).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.CornerRadius(frames => frames.At(0, Radius.Uniform(0)).At(0.5, Radius.Uniform(8)).At(1, new Radius(28, 4, 28, 4))).WithDuration(MotionViews.Duration)))));
     }
 }

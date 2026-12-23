@@ -1,4 +1,5 @@
 using ReactorForge.DSL;
+using ReactorForge.Motion.DSL;
 
 namespace Server.Forge.Motion;
 
@@ -47,4 +48,42 @@ internal static class MotionViews
 
     internal static ComponentNode Stage(ComponentNode child) =>
         ForgeDsl.Border(child).BackgroundColor(Paper).Padding(16).StrokeThickness(0).HeightRequest(220).HFill();
+
+    internal static string Origin(HttpRequest request) => $"{request.Scheme}://{request.Host}";
+
+    /// <summary>
+    /// Play and reverse sit above the animated view.
+    /// </summary>
+    internal static ComponentNode Show(string origin, string player, ComponentNode subject)
+    {
+        return ForgeDsl.VStack(
+            Controls(origin, player),
+            ForgeDsl.Grid(subject).MinimumHeightRequest(200))
+        .Spacing(16);
+    }
+
+    internal static ComponentNode Controls(string origin, string player) =>
+        ForgeDsl
+            .Grid(
+                Button(origin, "play_fill.svg").GridColumn(0).Forward(player),
+                Button(origin, "rewind_fill.svg").GridColumn(1).Reverse(player))
+            .ColumnSpacing(16)
+            .Columns("auto,auto")
+            .Rows("*")
+            .HStart();
+
+    private static ComponentNode Button(string origin, string image) =>
+        ForgeDsl.Border(
+            ForgeDsl
+                .Image(ForgeDsl.Lit(origin + "/images/" + image))
+                .Aspect(Aspect.AspectFit)
+                .HeightRequest(20)
+                .WidthRequest(20)
+                .VCenter())
+        .BackgroundColor(Ink)
+        .StrokeCornerRadius(22)
+        .HeightRequest(40)
+        .WidthRequest(40)
+        .Stroke("#DEDEDE")
+        .StrokeThickness(1);
 }

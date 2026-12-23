@@ -38,15 +38,13 @@ internal static class FirstBeat
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/first-beat", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionFirstBeat");
+        routes.MapGet("/motion/first-beat", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionFirstBeat");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Title("First beat").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(beat => beat.FadeIn().SlideIn(SlideFrom.Right, 48), "intro").Then(ForgeMotionDsl.Define(motion => motion.Rotate(0, 12).WithDuration(240)), "turn").WithDuration(700).WithEasing("cubicOut"))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Title("First beat").Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(beat => beat.FadeIn().SlideIn(SlideFrom.Right, 48), "intro").Then(ForgeMotionDsl.Define(motion => motion.Rotate(0, 12).WithDuration(240)), "turn").WithDuration(700).WithEasing("cubicOut"))));
     }
 }

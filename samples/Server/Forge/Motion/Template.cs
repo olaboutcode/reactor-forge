@@ -28,11 +28,7 @@ internal static class Template
                             .WithDuration(900)))))
             .Page(
                 "show",
-                ForgeDsl.VStack(
-                    ForgeDsl.Use("chip"),
-                    ForgeDsl
-                        .Button(ForgeDsl.Lit("Play"))
-                        .Forward("chip")),
+                ForgeDsl.Use("chip"),
                 "Template");
         """;
 
@@ -44,9 +40,9 @@ internal static class Template
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/template", () => Serve()).WithName("GetMotionTemplate");
+        routes.MapGet("/motion/template", (HttpRequest request) => Serve(MotionViews.Origin(request))).WithName("GetMotionTemplate");
 
-    private static IResult Serve()
+    private static IResult Serve(string origin)
     {
         var document = ForgeDsl
             .Document()
@@ -59,10 +55,7 @@ internal static class Template
                 ForgeDsl.VStack(
                     MotionViews.Note(Note),
                     ExampleViews.Code(Dsl, App),
-                    ForgeDsl.Use("chip"),
-                    ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-                    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-                    ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
+                    MotionViews.Show(origin, Id, ForgeDsl.Use("chip")))
                     .Spacing(16)
                     .Padding(16)
                     .VStart(),

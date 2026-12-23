@@ -35,23 +35,23 @@ internal static class Rate
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rate", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRate");
+        routes.MapGet("/motion/rate", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionRate");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
         return ForgeDsl.VStack(
             Mark("1200 ms"),
-            MotionViews.Square(MotionViews.Primary, 36).Motion(
-                ForgeMotionDsl.Player(Steady, ForgeMotionDsl.Define(motion => motion.TranslateX(0, 140).WithDuration(1200)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Steady),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Steady),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Steady),
+            MotionViews.Show(
+                origin,
+                Steady,
+                MotionViews.Square(MotionViews.Primary, 36).Motion(
+                    ForgeMotionDsl.Player(Steady, ForgeMotionDsl.Define(motion => motion.TranslateX(0, 140).WithDuration(1200))))),
             Mark("Rate 2"),
-            MotionViews.Square(MotionViews.Magenta, 36).Motion(
-                ForgeMotionDsl.Player(Fast, ForgeMotionDsl.Define(motion => motion.TranslateX(0, 140).WithDuration(1200).WithRate(2)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Fast),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Fast),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Fast))
+            MotionViews.Show(
+                origin,
+                Fast,
+                MotionViews.Square(MotionViews.Magenta, 36).Motion(
+                    ForgeMotionDsl.Player(Fast, ForgeMotionDsl.Define(motion => motion.TranslateX(0, 140).WithDuration(1200).WithRate(2))))))
         .Spacing(16);
     }
 

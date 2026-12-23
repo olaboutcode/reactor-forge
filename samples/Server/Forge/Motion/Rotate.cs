@@ -28,15 +28,13 @@ internal static class Rotate
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/rotate", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionRotate");
+        routes.MapGet("/motion/rotate", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionRotate");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Square(MotionViews.Magenta).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Rotate(0, 180).WithDuration(MotionViews.Duration)))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Square(MotionViews.Magenta).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Define(motion => motion.Rotate(0, 180).WithDuration(MotionViews.Duration)))));
     }
 }

@@ -31,15 +31,13 @@ internal static class SpringTimeline
         """;
 
     internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/spring-timeline", () => MotionPage.Serve(Title, Note, Dsl, App, Body())).WithName("GetMotionSpringTimeline");
+        routes.MapGet("/motion/spring-timeline", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionSpringTimeline");
 
-    private static ComponentNode Body()
+    private static ComponentNode Body(string origin)
     {
-        return ForgeDsl.VStack(
-            MotionViews.Square(MotionViews.Magenta).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(spring: SpringPreset.Snappy, springVelocity: 2).Add(ForgeMotionDsl.Define(motion => motion.TranslateX(0, 120))))),
-            ForgeDsl.Button(ForgeDsl.Lit("Play")).Forward(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reverse")).Reverse(Id),
-            ForgeDsl.Button(ForgeDsl.Lit("Reset")).Reset(Id))
-        .Spacing(16);
+        return MotionViews.Show(
+            origin,
+            Id,
+            MotionViews.Square(MotionViews.Magenta).Motion(ForgeMotionDsl.Player(Id, ForgeMotionDsl.Timeline(spring: SpringPreset.Snappy, springVelocity: 2).Add(ForgeMotionDsl.Define(motion => motion.TranslateX(0, 120))))));
     }
 }
