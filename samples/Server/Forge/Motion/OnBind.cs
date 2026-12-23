@@ -34,8 +34,12 @@ internal static class OnBind
             .Url("http://localhost:5257/motion/on-bind");
         """;
 
-    internal static void Map(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/motion/on-bind", (HttpRequest request) => MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))).WithName("GetMotionOnBind");
+    internal static void Map(IEndpointRouteBuilder routes)
+        => routes
+            .MapGet("/motion/on-bind", (HttpRequest request) =>
+                MotionPage.Serve(Title, Note, Dsl, App, Body(MotionViews.Origin(request)))
+            )
+            .WithName("GetMotionOnBind");
 
     private static ComponentNode Body(string origin)
     {
