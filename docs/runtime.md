@@ -117,6 +117,8 @@ Each case below is the order the pieces run together. Policies are in the [table
 
 **What the user sees.** The new layout, with those places restored.
 
+A new `version` and a new data document both build a tree, so both bind motion again and leave playback stopped. `OnBind` receives that new player. A fetch whose `version` matches the tree already shown does not bind again, so a player the host already started keeps running. The extra `Invalidated` build after a data change binds again and leaves playback stopped. See [Motion](motion.md).
+
 ### 4. Local literal update
 
 **Trigger.** A `Set` action runs, or an `entry` with an `id` changes.

@@ -68,14 +68,47 @@ sequenceDiagram
   participant Parse as Forge.Parse
   participant Render as Forge.Render
   Host->>View: Url, Data, Page
-  View->>Cache: structure for this scope and URL
-  Cache-->>View: stored body, or the fetch
-  View->>Parse: JSON
-  Note over Parse: same version returns the lowered document
-  Parse-->>View: document
-  View->>Render: page, data, screen state
-  Render-->>Host: VisualNode
+  alt Data callback still running
+    Note over View: phase stays Loading
+  else new Data, structure already loaded
+    View->>Parse: same JSON
+    Note over Parse: known version returns the lowered document
+    Parse-->>View: document
+    View->>Render: DataChanged
+    Render-->>Host: new tree, motion bound and stopped
+  else CacheFirst, fresh accepted body
+    Cache-->>View: stored body
+    View->>Parse: JSON
+    Parse-->>View: document
+    View->>Render: CacheShown
+    Render-->>Host: VisualNode
+    View->>Cache: fetch
+    alt fetch fails
+      Note over View: RenderFailed, phase stays Rendered
+    else same version
+      Note over View: VersionUnchanged, Render is skipped
+    else new version
+      View->>Parse: JSON
+      Parse-->>View: document
+      View->>Render: VersionChanged
+      Render-->>Host: new tree, motion bound and stopped
+    end
+  else cold fetch
+    View->>Cache: fetch
+    alt blank URL, rejected body, or a failure with nothing stored
+      View-->>Host: Failed
+    else first body
+      Cache-->>View: JSON
+      View->>Parse: JSON
+      Note over Parse: miss stores the lowered document
+      Parse-->>View: document
+      View->>Render: FirstLoad
+      Render-->>Host: VisualNode
+    end
+  end
 ```
+
+The branches are a callback that is still running, a new data node on a structure already loaded, a fresh stored body and the fetch after it, and a cold fetch. A rejected body or a failed fetch with nothing stored is `Failed`. A failed fetch that keeps a stored page stays `Rendered`.
 
 `ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
 
