@@ -2,7 +2,6 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using MauiReactor.Internals;
-using Microsoft.Maui.Hosting;
 
 namespace ReactorForge.Tests;
 
@@ -69,6 +68,42 @@ public sealed class DebugHookTests : IDisposable
         Assert.Contains(events, item => Started(item, ForgeRenderReason.DataChanged));
         Assert.Equal("Two", Text(view.Render()));
         Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_new_data_document_reuses_the_lowered_document_and_builds_another_tree()
+    {
+        var payload = Page("dbg-reuse", "title");
+        var lowered = Forge.Parse(payload);
+        var events = Listen();
+        var handler = new CountingHandler(payload);
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge").Data(Data("""{"title":"One"}""")).Page("home");
+        Mount(view);
+        await Done(view);
+        var loaded = Node(view);
+        events.Clear();
+
+        view.Data(Data("""{"title":"Two"}"""));
+        Changed(view);
+
+        var shown = Node(view);
+        Assert.Same(lowered, Forge.Parse(payload));
+        Assert.NotSame(loaded, shown);
+        Assert.Equal("One", Text(loaded));
+        Assert.Equal("Two", Text(shown));
+        Assert.Contains(events, item => item.Kind == ForgeDebugKind.ParseCacheHit && SamePath(item, "dbg-reuse"));
+        Assert.DoesNotContain(events, item => item.Kind == ForgeDebugKind.ParseCacheMiss);
+        Assert.Contains(events, item => Started(item, ForgeRenderReason.DataChanged));
+        Assert.DoesNotContain(events, item => Started(item, ForgeRenderReason.VersionUnchanged));
+        Assert.Equal(1, handler.Count);
+
+        events.Clear();
+        var drawn = view.Render();
+        Assert.NotSame(shown, drawn);
+        Assert.Equal("Two", Text(drawn));
+        Assert.Contains(events, item => Started(item, ForgeRenderReason.Invalidated));
+        Assert.Contains(events, item => item.Kind == ForgeDebugKind.ParseCacheHit && SamePath(item, "dbg-reuse"));
     }
 
     [Fact]
@@ -262,6 +297,13 @@ public sealed class DebugHookTests : IDisposable
         }
 
         Assert.True(view.State.Phase is Rendered, PhaseText(view));
+    }
+
+    private static VisualNode Node(ForgeView view)
+    {
+        return view.State.Phase is Rendered rendered
+            ? rendered.Node
+            : throw new InvalidOperationException(PhaseText(view));
     }
 
     private static Failed FailedOf(ForgeView view)
