@@ -65,7 +65,7 @@ A case list has these rules:
 
 An object value is an opcode. The list is fixed:
 
-`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`.
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`, `min`, `max`, `contains`, `startsWith`, `endsWith`.
 
 `Parse` lowers the object to opcodes and folds one with no path to a literal. `token` stays an opcode until `Render`. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
 
@@ -83,7 +83,9 @@ ForgeDsl.Label(
 
 `format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map the `ConfigureTokens` callback returns. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
 
-`filter`, `map`, `count`, and `sum` walk an array. The element is the scope for `filter` and `map`, and for `count` when a predicate is passed. `path` reads that element. A path that starts with `state` still reads the page bag. Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The array is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
+`filter`, `map`, `count`, `sum`, `min`, and `max` walk an array. The element is the scope for `filter` and `map`, and for `count` when a predicate is passed. `path` reads that element. A path that starts with `state` still reads the page bag. `and`, `or`, and `not` are predicates like any other opcode. `sum` totals numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`. Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The array is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
+
+`contains`, `startsWith`, and `endsWith` compare text. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`. A call with no path folds to a bool.
 
 ```csharp
 ForgeDsl.Label(ForgeDsl.Count(
@@ -93,7 +95,7 @@ ForgeDsl.Label(ForgeDsl.Count(
 
 > **Expressiveness ceiling**
 >
-> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, and `sum` walk an array and stop at 1000 elements.
+> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements.
 >
 > There is no loop and no user-defined function.
 >

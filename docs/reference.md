@@ -210,7 +210,7 @@ A registered name is left as that primitive. `RegisterComponent` on the `UseReac
 
 In the document, a string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is one of these opcodes:
 
-`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`.
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`, `min`, `max`, `contains`, `startsWith`, `endsWith`.
 
 `If` chooses one of two values. `When` and `Case` are separate calls. See [If, When, and Case](#if-when-and-case).
 
@@ -219,7 +219,8 @@ In the document, a string `value` is a key path. `author.city` is the segment `a
 - There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
 - `Path` reads the data document. `Lit` writes text, a number, or a bool. A property string, such as a color, is a presentation literal. Pass an expression when that property reads data.
 - A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads, including a key read only inside `filter`, `map`, or `count`.
-- `filter` keeps the elements whose predicate is true. `map` returns one value per element. The element is the scope, and `path` reads it. `count` returns how many elements there are, or how many match a predicate. `sum` totals an array of numbers. A non-number fails `Render`.
+- `filter` keeps the elements whose predicate is true. `map` returns one value per element. The element is the scope, and `path` reads it. `count` returns how many elements there are, or how many match a predicate. A predicate can use `and`, `or`, and `not`. `sum` totals an array of numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`.
+- `contains` is true when the text contains the part. `startsWith` is true when the text starts with the prefix. `endsWith` is true when the text ends with the suffix. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`.
 - Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The result is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
 
 ```csharp
@@ -1234,7 +1235,7 @@ The routes:
 - Catalog: `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, `indicator-view`.
 - Navigation: `push`, `sheet`.
 - Commands: `navigate`, `set`, `submit`, `popup`, `intent`, `back`.
-- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, and `sum`.
+- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, `sum`, `min`, and `max`, plus `filter-and`, `filter-or`, and `filter-not`, then `contains`, `starts-with`, `ends-with`, and `match`.
 - When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`.
 - Templates: `rows`, `primitive`.
 - State: `boolean`, `number`, `path`.
@@ -1243,7 +1244,7 @@ The routes:
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
 
-`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those two screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`.
+`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true, then counts them and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`.
 

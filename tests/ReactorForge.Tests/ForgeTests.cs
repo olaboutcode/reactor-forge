@@ -432,6 +432,204 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_reads_min_and_max()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-bounds",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "min": [ { "path": "amounts" } ] } },
+                    { "name": "label", "value": { "max": [ { "path": "amounts" } ] } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "amounts": [ -2, 4, 0 ] }"""))));
+        Assert.Equal("-2", Value(shown[0]));
+        Assert.Equal("4", Value(shown[1]));
+    }
+
+    [Fact]
+    public void Render_rejects_an_empty_min_and_a_value_that_is_not_a_number()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-min",
+              "pages": { "home": { "name": "label", "value": { "min": [ { "path": "amounts" } ] } } }
+            }
+            """);
+
+        var empty = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("""{ "amounts": [] }""")));
+        var text = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("""{ "amounts": [ 1, "a" ] }""")));
+        var over = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Amounts(1001)));
+        Assert.Contains("min needs an element.", empty.Message, StringComparison.Ordinal);
+        Assert.Contains("min needs numbers.", text.Message, StringComparison.Ordinal);
+        Assert.Contains("min accepts at most 1000 elements.", over.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_filters_with_and_or_and_not()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-logic",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "filter": [ { "path": "rows" }, { "and": [ { "eq": [ { "path": "kind" }, "article" ] }, { "path": "posted" } ] } ] } },
+                    { "name": "label", "value": { "count": [ { "path": "rows" }, { "or": [ { "eq": [ { "path": "kind" }, "audio" ] }, { "gt": [ { "path": "score" }, 30 ] } ] } ] } },
+                    { "name": "label", "value": { "min": [ { "map": [ { "filter": [ { "path": "rows" }, { "not": { "path": "posted" } } ] }, { "path": "score" } ] } ] } }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""
+            {
+              "rows": [
+                { "kind": "article", "title": "One", "score": 40, "posted": true },
+                { "kind": "audio", "title": "Two", "score": 10, "posted": false },
+                { "kind": "article", "title": "Three", "score": 25, "posted": true }
+              ]
+            }
+            """);
+        var labels = document.Pages["home"].Children;
+        var kept = Assert.IsType<JsonArray>(Evaluation.Run(labels[0].ValueFormula!, data, null));
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data)));
+
+        Assert.Equal("One", kept[0]?["title"]?.GetValue<string>());
+        Assert.Equal("Three", kept[1]?["title"]?.GetValue<string>());
+        Assert.Equal("2", Value(shown[1]));
+        Assert.Equal("10", Value(shown[2]));
+    }
+
+    [Fact]
+    public void Render_matches_text()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "text-match",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "contains": [ { "path": "title" }, "n" ] } },
+                    { "name": "label", "value": { "startsWith": [ { "path": "title" }, "On" ] } },
+                    { "name": "label", "value": { "endsWith": [ { "path": "title" }, "ne" ] } },
+                    { "name": "label", "value": { "contains": [ { "path": "title" }, "one" ] } },
+                    { "name": "label", "value": { "contains": [ { "path": "title" }, "" ] } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "title": "One" }"""))));
+        Assert.Equal("true", Value(shown[0]));
+        Assert.Equal("true", Value(shown[1]));
+        Assert.Equal("true", Value(shown[2]));
+        Assert.Equal("false", Value(shown[3]));
+        Assert.Equal("true", Value(shown[4]));
+    }
+
+    [Fact]
+    public void Render_rejects_text_that_is_not_a_string()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "text-number",
+              "pages": { "home": { "name": "label", "value": { "contains": [ { "path": "count" }, "4" ] } } }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("""{ "count": 4 }""")));
+        Assert.Contains("contains needs text.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_folds_a_constant_text_match()
+    {
+        var contains = Forge.Parse("""
+            {
+              "version": "text-fold",
+              "pages": { "home": { "name": "label", "value": { "contains": [ "Hello", "ell" ] } } }
+            }
+            """);
+        var starts = Forge.Parse("""
+            {
+              "version": "text-fold-start",
+              "pages": { "home": { "name": "label", "value": { "startsWith": [ "Hello", "He" ] } } }
+            }
+            """);
+        var ends = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "text-fold-end",
+              "pages": { "home": { "name": "label", "value": { "endsWith": [ "Hello", 1 ] } } }
+            }
+            """));
+
+        Assert.True(FoldedTrue(contains));
+        Assert.True(FoldedTrue(starts));
+        Assert.Contains("endsWith needs text.", ends.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_filters_text_with_and_or_and_not()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "text-logic",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "filter": [ { "path": "rows" }, { "and": [ { "startsWith": [ { "path": "title" }, "T" ] }, { "contains": [ { "path": "title" }, "h" ] } ] } ] } },
+                    { "name": "label", "value": { "filter": [ { "path": "rows" }, { "or": [ { "endsWith": [ { "path": "title" }, "o" ] }, { "startsWith": [ { "path": "title" }, "O" ] } ] } ] } },
+                    { "name": "label", "value": { "count": [ { "path": "rows" }, { "not": { "contains": [ { "path": "title" }, "e" ] } } ] } }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""
+            {
+              "rows": [
+                { "title": "One" },
+                { "title": "Two" },
+                { "title": "Three" }
+              ]
+            }
+            """);
+        var labels = document.Pages["home"].Children;
+        var and = Assert.IsType<JsonArray>(Evaluation.Run(labels[0].ValueFormula!, data, null));
+        var or = Assert.IsType<JsonArray>(Evaluation.Run(labels[1].ValueFormula!, data, null));
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data)));
+
+        Assert.Equal("Three", and[0]?["title"]?.GetValue<string>());
+        Assert.Equal("One", or[0]?["title"]?.GetValue<string>());
+        Assert.Equal("Two", or[1]?["title"]?.GetValue<string>());
+        Assert.Equal("1", Value(shown[2]));
+    }
+
+    [Fact]
     public void Parse_stores_path_segments_in_the_opcodes()
     {
         var document = Forge.Parse("""
@@ -3046,6 +3244,15 @@ public sealed class ForgeTests
         }
 
         return new JsonObject { ["amounts"] = amounts };
+    }
+
+    private static bool FoldedTrue(ForgeDocument document)
+    {
+        var formula = document.Pages["home"].ValueFormula;
+        Assert.NotNull(formula);
+        var step = Assert.Single(formula.Steps);
+        Assert.Equal(Opcode.Lit, step.Code);
+        return formula.Literals[step.Arg] is Flag { Value: true };
     }
 
     private static string Value(VisualNode label) =>

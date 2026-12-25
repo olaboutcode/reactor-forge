@@ -41,7 +41,7 @@ The rest of the walk, a second page, and navigation are in [Getting started](doc
 
 > **Expressiveness ceiling**
 >
-> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, and `sum` walk an array and stop at 1000 elements.
+> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements.
 >
 > There is no loop and no user-defined function.
 >

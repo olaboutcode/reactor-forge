@@ -105,6 +105,21 @@ public static partial class ForgeDsl
 
     public static Expr Gt(Expr left, Expr right) => new Gt(left, right);
 
+    /// <summary>
+    /// True when <paramref name="text"/> contains <paramref name="part"/>. The check is ordinal.
+    /// </summary>
+    public static Expr Contains(Expr text, Expr part) => new Contains(text, part);
+
+    /// <summary>
+    /// True when <paramref name="text"/> starts with <paramref name="prefix"/>. The check is ordinal.
+    /// </summary>
+    public static Expr StartsWith(Expr text, Expr prefix) => new StartsWith(text, prefix);
+
+    /// <summary>
+    /// True when <paramref name="text"/> ends with <paramref name="suffix"/>. The check is ordinal.
+    /// </summary>
+    public static Expr EndsWith(Expr text, Expr suffix) => new EndsWith(text, suffix);
+
     public static Expr And(params Expr[] terms)
     {
         ArgumentNullException.ThrowIfNull(terms);
@@ -174,6 +189,16 @@ public static partial class ForgeDsl
     /// Totals the numbers in <paramref name="items"/>.
     /// </summary>
     public static Expr Sum(Expr items) => new Sum(items);
+
+    /// <summary>
+    /// The smallest number in <paramref name="items"/>.
+    /// </summary>
+    public static Expr Min(Expr items) => new Min(items);
+
+    /// <summary>
+    /// The largest number in <paramref name="items"/>.
+    /// </summary>
+    public static Expr Max(Expr items) => new Max(items);
 
     /// <summary>
     /// Names a token. The app resolves <paramref name="name"/> when the node renders.

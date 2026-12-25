@@ -78,6 +78,15 @@ internal static partial class LoweredFile
             case Div div:
                 WritePair(writer, 15, div.Left, div.Right);
                 break;
+            case Contains contains:
+                WritePair(writer, 27, contains.Text, contains.Part);
+                break;
+            case StartsWith startsWith:
+                WritePair(writer, 28, startsWith.Text, startsWith.Prefix);
+                break;
+            case EndsWith endsWith:
+                WritePair(writer, 29, endsWith.Text, endsWith.Suffix);
+                break;
             default:
                 WriteTextCall(writer, expr);
                 break;
@@ -127,8 +136,13 @@ internal static partial class LoweredFile
 
                 break;
             case Sum sum:
-                writer.Write((byte)24);
-                WriteExpr(writer, sum.Items);
+                WriteItem(writer, 24, sum.Items);
+                break;
+            case Min min:
+                WriteItem(writer, 25, min.Items);
+                break;
+            case Max max:
+                WriteItem(writer, 26, max.Items);
                 break;
             default:
                 throw new InvalidDataException("An expression cannot be stored.");
@@ -163,6 +177,11 @@ internal static partial class LoweredFile
             22 => new Document.Map(ReadExpr(reader), ReadExpr(reader)),
             23 => ReadCount(reader),
             24 => new Sum(ReadExpr(reader)),
+            25 => new Min(ReadExpr(reader)),
+            26 => new Max(ReadExpr(reader)),
+            27 => new Contains(ReadExpr(reader), ReadExpr(reader)),
+            28 => new StartsWith(ReadExpr(reader), ReadExpr(reader)),
+            29 => new EndsWith(ReadExpr(reader), ReadExpr(reader)),
             _ => throw new InvalidDataException("An expression cannot be read."),
         };
     }
@@ -180,6 +199,12 @@ internal static partial class LoweredFile
         var value = ReadExpr(reader);
         var style = (FormatStyle)reader.ReadInt32();
         return new Format(value, style, ReadList(reader));
+    }
+
+    private static void WriteItem(BinaryWriter writer, byte tag, Expr value)
+    {
+        writer.Write(tag);
+        WriteExpr(writer, value);
     }
 
     private static void WritePair(BinaryWriter writer, byte tag, Expr left, Expr right)

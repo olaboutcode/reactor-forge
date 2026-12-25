@@ -49,6 +49,16 @@ internal sealed record class Opcode(string Name)
 
     public static Opcode Sum { get; } = new("sum");
 
+    public static Opcode Min { get; } = new("min");
+
+    public static Opcode Max { get; } = new("max");
+
+    public static Opcode Contains { get; } = new("contains");
+
+    public static Opcode StartsWith { get; } = new("startsWith");
+
+    public static Opcode EndsWith { get; } = new("endsWith");
+
     internal static IReadOnlyList<Opcode> Known { get; } =
     [
         Path,
@@ -73,5 +83,10 @@ internal sealed record class Opcode(string Name)
         Map,
         Count,
         Sum,
+        Min,
+        Max,
+        Contains,
+        StartsWith,
+        EndsWith,
     ];
 }

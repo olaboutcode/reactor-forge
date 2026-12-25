@@ -113,6 +113,11 @@ internal sealed record class Formula(
             Map map => CompileWalk(map.Items, map.Projection, Opcode.Map, flag: false),
             Count count => CompileWalk(count.Items, count.Predicate, Opcode.Count, flag: true),
             Sum sum => CompileWalk(sum.Items, null, Opcode.Sum, flag: false),
+            Min min => CompileWalk(min.Items, null, Opcode.Min, flag: false),
+            Max max => CompileWalk(max.Items, null, Opcode.Max, flag: false),
+            Contains contains => MatchText(contains.Text, contains.Part, Opcode.Contains, static (text, part) => text.Contains(part, StringComparison.Ordinal)),
+            StartsWith startsWith => MatchText(startsWith.Text, startsWith.Prefix, Opcode.StartsWith, static (text, part) => text.StartsWith(part, StringComparison.Ordinal)),
+            EndsWith endsWith => MatchText(endsWith.Text, endsWith.Suffix, Opcode.EndsWith, static (text, part) => text.EndsWith(part, StringComparison.Ordinal)),
             null => throw new FormatException("An expression has no value."),
         };
     }
@@ -179,6 +184,14 @@ internal sealed record class Formula(
         code.Add(rightCompiled);
         code.Op(opcode, 0);
         return Compiled.FromProgram(code);
+    }
+
+    private static Compiled MatchText(Expr left, Expr right, Opcode opcode, Func<string, string, bool> test)
+    {
+        return Binary(left, right, opcode, (leftValue, rightValue) =>
+            leftValue is not Text text || rightValue is not Text part
+                ? throw new FormatException($"{opcode.Name} needs text.")
+                : new Literal(new Flag(test(text.Value, part.Value))));
     }
 
     private static Compiled Numeric(Expr left, Expr right, Opcode opcode, Func<double, double, double> calculate)

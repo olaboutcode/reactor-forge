@@ -148,6 +148,64 @@ public sealed class ForgeFileCacheStoreTests
     }
 
     [Fact]
+    public void A_lowered_file_round_trips_a_min()
+    {
+        const string url = "http://localhost/min";
+        const string payload = """
+            {
+              "version": "file-min",
+              "pages": {
+                "home": { "name": "label", "value": { "min": [ { "path": "amounts" } ] } }
+              }
+            }
+            """;
+        Forge.ClearComponents();
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+        Forge.ClearDocuments();
+
+        var restored = store.TryReadLowered("", url, payload);
+        Assert.NotNull(restored);
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(
+            restored,
+            "home",
+            JsonNode.Parse("""{"amounts":[4,1]}""")!));
+        Assert.Equal("1", Text(label));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
+    public void A_lowered_file_round_trips_a_contains()
+    {
+        const string url = "http://localhost/contains";
+        const string payload = """
+            {
+              "version": "file-contains",
+              "pages": {
+                "home": { "name": "label", "value": { "contains": [ { "path": "title" }, "n" ] } }
+              }
+            }
+            """;
+        Forge.ClearComponents();
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+        Forge.ClearDocuments();
+
+        var restored = store.TryReadLowered("", url, payload);
+        Assert.NotNull(restored);
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(
+            restored,
+            "home",
+            JsonNode.Parse("""{"title":"One"}""")!));
+        Assert.Equal("true", Text(label));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
     public void A_bad_catalog_stamp_deletes_the_lowered_file()
     {
         const string url = "http://localhost/one";

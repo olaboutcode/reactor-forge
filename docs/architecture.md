@@ -131,7 +131,7 @@ Screen state is the small bag for the current page. Accounts, the navigation sta
 
 ### Expressiveness ceiling
 
-> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, and `sum` walk an array and stop at 1000 elements.
+> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements.
 >
 > There is no loop and no user-defined function.
 >

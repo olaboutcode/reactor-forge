@@ -114,7 +114,7 @@ internal static class Evaluation
             return Combine(Take(stack, ref top, step.Arg), and: code == Opcode.And);
         }
 
-        if (code == Opcode.Filter || code == Opcode.Map || code == Opcode.Count || code == Opcode.Sum)
+        if (code == Opcode.Filter || code == Opcode.Map || code == Opcode.Count || code == Opcode.Sum || code == Opcode.Min || code == Opcode.Max)
         {
             return Aggregate(formula, step, Pop(stack, ref top), state);
         }
@@ -130,6 +130,9 @@ internal static class Evaluation
             : code == Opcode.Ne ? Compare(left, right, negate: true)
             : code == Opcode.Lt ? Order(left, right, less: true)
             : code == Opcode.Gt ? Order(left, right, less: false)
+            : code == Opcode.Contains ? TextMatch(left, right, code, static (text, part) => text.Contains(part, StringComparison.Ordinal))
+            : code == Opcode.StartsWith ? TextMatch(left, right, code, static (text, part) => text.StartsWith(part, StringComparison.Ordinal))
+            : code == Opcode.EndsWith ? TextMatch(left, right, code, static (text, part) => text.EndsWith(part, StringComparison.Ordinal))
             : code == Opcode.Add ? Calculate(left, right, code, static (one, other) => one + other)
             : code == Opcode.Sub ? Calculate(left, right, code, static (one, other) => one - other)
             : code == Opcode.Mul ? Calculate(left, right, code, static (one, other) => one * other)
@@ -222,11 +225,42 @@ internal static class Evaluation
     private static JsonNode? Aggregate(Formula formula, Instruction step, JsonNode? items, ScreenState? state)
     {
         var array = Items(step.Code.Name, items);
-        return step.Code == Opcode.Sum
-            ? Total(array)
+        return step.Code == Opcode.Filter || step.Code == Opcode.Map
+            ? Project(formula, step, array, state)
             : step.Code == Opcode.Count
                 ? JsonValue.Create(step.Arg < 0 ? array.Count : Matches(formula, step.Arg, array, state))
-                : Project(formula, step, array, state);
+                : Reduce(step.Code, array);
+    }
+
+    private static JsonValue Reduce(Opcode code, JsonArray array)
+    {
+        return code == Opcode.Sum
+            ? Total(array)
+            : code == Opcode.Min
+                ? Extreme(array, "min", less: true)
+                : code == Opcode.Max
+                    ? Extreme(array, "max", less: false)
+                    : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
+    }
+
+    private static JsonValue Extreme(JsonArray array, string name, bool less)
+    {
+        if (array.Count == 0 || !TryNumber(array[0], out var best))
+        {
+            throw new FormatException(array.Count == 0 ? $"{name} needs an element." : $"{name} needs numbers.");
+        }
+
+        for (var index = 1; index < array.Count; index++)
+        {
+            if (!TryNumber(array[index], out var number))
+            {
+                throw new FormatException($"{name} needs numbers.");
+            }
+
+            best = (less ? number < best : number > best) ? number : best;
+        }
+
+        return JsonValue.Create(best) ?? throw new FormatException($"{name} needs numbers.");
     }
 
     private static JsonArray Items(string name, JsonNode? items)
@@ -335,6 +369,13 @@ internal static class Evaluation
                 : TryNumber(left, out var leftNumber) && TryNumber(right, out var rightNumber)
                     ? leftNumber == rightNumber
                     : TryFlag(left, out var leftFlag) && TryFlag(right, out var rightFlag) && leftFlag == rightFlag;
+    }
+
+    private static JsonValue TextMatch(JsonNode? text, JsonNode? part, Opcode code, Func<string, string, bool> test)
+    {
+        return !TryText(text, out var value) || !TryText(part, out var sought)
+            ? throw new FormatException($"{code.Name} needs text.")
+            : JsonValue.Create(test(value, sought));
     }
 
     private static JsonValue Order(JsonNode? left, JsonNode? right, bool less)

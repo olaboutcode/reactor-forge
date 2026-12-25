@@ -16,7 +16,9 @@ public sealed class ArrayOpcodeTests
             ForgeDsl.Label(ForgeDsl.Count(
                 ForgeDsl.Path("rows"),
                 ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")))),
-            ForgeDsl.Label(ForgeDsl.Sum(ForgeDsl.Path("amounts"))));
+            ForgeDsl.Label(ForgeDsl.Sum(ForgeDsl.Path("amounts"))),
+            ForgeDsl.Label(ForgeDsl.Min(ForgeDsl.Path("amounts"))),
+            ForgeDsl.Label(ForgeDsl.Max(ForgeDsl.Path("amounts"))));
 
         var json = JsonSerializer.Serialize(stack, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
@@ -32,6 +34,8 @@ public sealed class ArrayOpcodeTests
             json,
             StringComparison.Ordinal);
         Assert.Contains("""{"sum":[{"path":"amounts"}]}""", json, StringComparison.Ordinal);
+        Assert.Contains("""{"min":[{"path":"amounts"}]}""", json, StringComparison.Ordinal);
+        Assert.Contains("""{"max":[{"path":"amounts"}]}""", json, StringComparison.Ordinal);
         Assert.NotNull(restored);
         Assert.True(restored.Children[0].Value is Filter { Items: Path { Key: "rows" }, Predicate: Eq });
         Assert.True(restored.Children[1].Value is Map { Items: Path { Key: "rows" }, Projection: Path { Key: "title" } });
@@ -41,6 +45,8 @@ public sealed class ArrayOpcodeTests
             && matched.Right is Literal article
             && article is Text { Value: "article" });
         Assert.True(restored.Children[4].Value is Sum { Items: Path { Key: "amounts" } });
+        Assert.True(restored.Children[5].Value is Min { Items: Path { Key: "amounts" } });
+        Assert.True(restored.Children[6].Value is Max { Items: Path { Key: "amounts" } });
     }
 
     [Fact]
@@ -52,6 +58,8 @@ public sealed class ArrayOpcodeTests
         Reject("""{"count":[1,true,false]}""", "count takes an array and an optional predicate.");
         Reject("""{"sum":[{"path":"amounts"},1]}""", "sum takes an array.");
         Reject("""{"sum":1}""", "This opcode takes a JSON array.");
+        Reject("""{"min":[{"path":"amounts"},1]}""", "min takes an array.");
+        Reject("""{"max":1}""", "This opcode takes a JSON array.");
     }
 
     private static void Reject(string value, string message)

@@ -29,7 +29,12 @@ public readonly union Expr(
     Filter,
     Map,
     Count,
-    Sum);
+    Sum,
+    Min,
+    Max,
+    Contains,
+    StartsWith,
+    EndsWith);
 
 /// <summary>
 /// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
@@ -175,3 +180,28 @@ public sealed record class Count(Expr Items, Expr? Predicate);
 /// The total of an array of numbers. The walk stops at 1000 elements.
 /// </summary>
 public sealed record class Sum(Expr Items);
+
+/// <summary>
+/// The smallest number in an array. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Min(Expr Items);
+
+/// <summary>
+/// The largest number in an array. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Max(Expr Items);
+
+/// <summary>
+/// True when <see cref="Text"/> contains <see cref="Part"/>. The check is ordinal.
+/// </summary>
+public sealed record class Contains(Expr Text, Expr Part);
+
+/// <summary>
+/// True when <see cref="Text"/> starts with <see cref="Prefix"/>. The check is ordinal.
+/// </summary>
+public sealed record class StartsWith(Expr Text, Expr Prefix);
+
+/// <summary>
+/// True when <see cref="Text"/> ends with <see cref="Suffix"/>. The check is ordinal.
+/// </summary>
+public sealed record class EndsWith(Expr Text, Expr Suffix);

@@ -138,6 +138,21 @@ internal static class ExprJson
             case Sum sum:
                 WriteList(writer, Opcode.Sum, [sum.Items]);
                 break;
+            case Min min:
+                WriteList(writer, Opcode.Min, [min.Items]);
+                break;
+            case Max max:
+                WriteList(writer, Opcode.Max, [max.Items]);
+                break;
+            case Contains contains:
+                WriteBinary(writer, Opcode.Contains, contains.Text, contains.Part);
+                break;
+            case StartsWith startsWith:
+                WriteBinary(writer, Opcode.StartsWith, startsWith.Text, startsWith.Prefix);
+                break;
+            case EndsWith endsWith:
+                WriteBinary(writer, Opcode.EndsWith, endsWith.Text, endsWith.Suffix);
+                break;
             default:
                 throw new JsonException("An expression has no value.");
         }
@@ -184,7 +199,12 @@ internal static class ExprJson
             _ when opcode == Opcode.Filter => ReadBinary(element, static (items, predicate) => new Filter(items, predicate)),
             _ when opcode == Opcode.Map => ReadBinary(element, static (items, projection) => new Map(items, projection)),
             _ when opcode == Opcode.Count => ReadCount(element),
-            _ when opcode == Opcode.Sum => ReadSum(element),
+            _ when opcode == Opcode.Sum => ReadSingle(element, "sum", static items => new Sum(items)),
+            _ when opcode == Opcode.Min => ReadSingle(element, "min", static items => new Min(items)),
+            _ when opcode == Opcode.Max => ReadSingle(element, "max", static items => new Max(items)),
+            _ when opcode == Opcode.Contains => ReadBinary(element, static (text, part) => new Contains(text, part)),
+            _ when opcode == Opcode.StartsWith => ReadBinary(element, static (text, prefix) => new StartsWith(text, prefix)),
+            _ when opcode == Opcode.EndsWith => ReadBinary(element, static (text, suffix) => new EndsWith(text, suffix)),
             _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
         };
     }
@@ -200,12 +220,12 @@ internal static class ExprJson
         };
     }
 
-    private static Sum ReadSum(JsonElement element)
+    private static Expr ReadSingle(JsonElement element, string name, Func<Expr, Expr> create)
     {
         var terms = ReadList(element, 1);
         return terms.Count is 1
-            ? new Sum(terms[0])
-            : throw new JsonException("sum takes an array.");
+            ? create(terms[0])
+            : throw new JsonException($"{name} takes an array.");
     }
 
     internal static bool IsOpcode(string name)

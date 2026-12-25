@@ -27,6 +27,10 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Row("Div", () => PageNavigation.Push<DivExample>(), ink),
                 GroupList.Section("Text"),
                 GroupList.Row("Concat", () => PageNavigation.Push<ConcatExample>(), ink),
+                GroupList.Row("Contains", () => PageNavigation.Push<ContainsExample>(), ink),
+                GroupList.Row("Starts with", () => PageNavigation.Push<StartsWithExample>(), ink),
+                GroupList.Row("Ends with", () => PageNavigation.Push<EndsWithExample>(), ink),
+                GroupList.Row("Match", () => PageNavigation.Push<MatchExample>(), ink),
                 GroupList.Row("If", () => PageNavigation.Push<IfExample>(), ink),
                 GroupList.Row("Coalesce", () => PageNavigation.Push<CoalesceExample>(), ink),
                 GroupList.Section("Format"),
@@ -37,6 +41,11 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Row("Filter", () => PageNavigation.Push<FilterExample>(), ink),
                 GroupList.Row("Map", () => PageNavigation.Push<MapExample>(), ink),
                 GroupList.Row("Count", () => PageNavigation.Push<CountExample>(), ink),
-                GroupList.Row("Sum", () => PageNavigation.Push<SumExample>(), ink)));
+                GroupList.Row("Sum", () => PageNavigation.Push<SumExample>(), ink),
+                GroupList.Row("Min", () => PageNavigation.Push<MinExample>(), ink),
+                GroupList.Row("Max", () => PageNavigation.Push<MaxExample>(), ink),
+                GroupList.Row("Filter and", () => PageNavigation.Push<FilterAndExample>(), ink),
+                GroupList.Row("Filter or", () => PageNavigation.Push<FilterOrExample>(), ink),
+                GroupList.Row("Filter not", () => PageNavigation.Push<FilterNotExample>(), ink)));
     }
 }
