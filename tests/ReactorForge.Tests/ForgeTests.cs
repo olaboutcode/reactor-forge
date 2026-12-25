@@ -2028,6 +2028,77 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_keeps_the_same_visuals_when_the_data_is_unchanged()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "reuse-same-data",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": "title" },
+                    { "name": "label", "value": { "lit": "Still" } }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "title": "One" }""");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var laid = Nodes(first);
+
+        var second = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var again = Nodes(second);
+
+        Assert.Same(first, second);
+        Assert.Same(laid[0], again[0]);
+        Assert.Same(laid[1], again[1]);
+        Assert.Equal("One", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Still", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_keeps_the_same_rows_when_the_list_data_is_unchanged()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: false);
+        var data = Rows("ada", "Ada", "grace", "Grace");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        var kept = Repeated(first);
+        var source = ((MauiReactor.IItemsView)first).ItemsSource;
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        var again = Repeated(second);
+
+        Assert.Same(first, second);
+        Assert.Same(source, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.Same(kept[0], again[0]);
+        Assert.Same(kept[1], again[1]);
+        Assert.Equal("Ada", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Grace", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_builds_a_new_tree_when_the_version_changes()
+    {
+        Forge.ClearComponents();
+        var opened = Versioned("reuse-version-a");
+        var replaced = Versioned("reuse-version-b");
+        var data = Data("""{ "title": "One" }""");
+        var state = ScreenState.From(opened, "home");
+        var first = Assert.IsType<MauiReactor.Label>(Forge.Render(opened, "home", data, state));
+
+        var second = Assert.IsType<MauiReactor.Label>(Forge.Render(replaced, "home", data, state));
+
+        Assert.NotSame(first, second);
+        Assert.Equal("One", Assigned(second, Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
     public void Render_does_not_let_a_template_replace_collection_view()
     {
         Forge.ClearComponents();
@@ -2918,6 +2989,18 @@ public sealed class ForgeTests
 
     private static GoBack BackOf(ForgeNavigation tap) =>
         tap is GoBack returned ? returned : throw new InvalidOperationException("Expected a return.");
+
+    private static ForgeDocument Versioned(string version)
+    {
+        return Forge.Parse($$"""
+            {
+              "version": "{{version}}",
+              "pages": {
+                "home": { "name": "label", "value": "title" }
+              }
+            }
+            """);
+    }
 
     private static ForgeDocument ListDocument(string name, bool key)
     {

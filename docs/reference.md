@@ -703,7 +703,7 @@ new ForgeView()
 - Lists: `collectionView`, `carouselView`.
 - Content: `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, `progressBar`, `boxView`, `activityIndicator`, `indicatorView`.
 
-`Parse` does the conversion once and keeps it while something holds that `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set. A node whose values and children match the previous frame is the same `VisualNode`. A list keeps a row whose content did not change, and it does not clear the item list.
+`Parse` does the conversion once and keeps it while something holds that `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set. A data-only update reuses each unchanged node, so the same data on the next render keeps that `VisualNode`. A list keeps a row whose content did not change, and it does not clear the item list. A new version builds a new tree.
 
 Host a `ForgeView` at the document URL. Pass the data and the page name.
 

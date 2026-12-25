@@ -61,7 +61,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
+`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
 
 ### 1. First load (cold, no cache)
 
@@ -84,7 +84,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ### 3. Version change with stable ids
 
-- A fetch returns a new `version`. `Parse` is a `ParseCacheMiss`. The validator runs. `Show` is `VersionChanged`.
+- A fetch returns a new `version`. `Parse` is a `ParseCacheMiss`. The validator runs. `Show` is `VersionChanged`. The new version builds a new tree.
 - The same `id` gets its scroll, focus, or carousel index back (`PositionRestored`). A changed `id` does not.
 - The [policy](#caching) stores the body when that policy stores one. The user sees the new layout with those places restored.
 - The bag follows the page name, not the `version`. Keys the user already wrote stay, even when the new initial `state` differs. An entry `id` the bag does not hold is seeded. A new page name, a new url, and disposing the view drop the bag.

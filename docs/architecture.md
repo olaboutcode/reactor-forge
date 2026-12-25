@@ -73,7 +73,7 @@ sequenceDiagram
   else new Data, structure already loaded
     Note over View: the held document, no Parse
     View->>Render: DataChanged, once
-    Render-->>Host: changed nodes are new, the rest stay
+    Render-->>Host: unchanged nodes are reused
   else CacheFirst, fresh accepted body
     Cache-->>View: stored body
     Note over View: file store reads the lowered file when it matches, otherwise Parse
@@ -107,7 +107,7 @@ sequenceDiagram
   end
 ```
 
-That picture is the short form. The full order is in [Lifecycle scenarios](runtime.md#lifecycle-scenarios).
+That picture is the short form. A data-only update reuses each unchanged node. A new version builds a new tree. The full order is in [Lifecycle scenarios](runtime.md#lifecycle-scenarios).
 
 `ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
 
