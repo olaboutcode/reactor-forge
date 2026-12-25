@@ -329,6 +329,109 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_filters_maps_counts_and_sums()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-ops",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "query": "article" },
+                  "children": [
+                    { "name": "label", "value": { "filter": [ { "path": "rows" }, { "eq": [ { "path": "kind" }, { "path": "state.query" } ] } ] } },
+                    { "name": "label", "value": { "map": [ { "path": "rows" }, { "path": "title" } ] } },
+                    { "name": "label", "value": { "count": [ { "path": "rows" }, { "eq": [ { "path": "kind" }, { "path": "state.query" } ] } ] } },
+                    { "name": "label", "value": { "count": [ { "path": "rows" } ] } },
+                    { "name": "label", "value": { "sum": [ { "path": "amounts" } ] } }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""
+            {
+              "rows": [
+                { "kind": "article", "title": "One", "query": "other" },
+                { "kind": "audio", "title": "Two", "query": "article" }
+              ],
+              "amounts": [ 1, 2, 3 ]
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var labels = document.Pages["home"].Children;
+        Assert.Equal("query", Assert.Single(labels[0].ValueFormula!.StateReads));
+
+        var kept = Assert.IsType<JsonArray>(Evaluation.Run(labels[0].ValueFormula!, data, state));
+        var titles = Assert.IsType<JsonArray>(Evaluation.Run(labels[1].ValueFormula!, data, state));
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state)));
+
+        Assert.Equal("One", kept[0]?["title"]?.GetValue<string>());
+        Assert.Single(kept);
+        Assert.Equal("One", titles[0]?.GetValue<string>());
+        Assert.Equal("Two", titles[1]?.GetValue<string>());
+        Assert.Equal("1", Value(shown[2]));
+        Assert.Equal("2", Value(shown[3]));
+        Assert.Equal("6", Value(shown[4]));
+    }
+
+    [Fact]
+    public void Render_rejects_a_walk_past_1000_elements()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-cap",
+              "pages": {
+                "home": { "name": "label", "value": { "count": [ { "path": "amounts" } ] } }
+              }
+            }
+            """);
+
+        Assert.Equal("1000", Value(Assert.IsType<MauiReactor.Label>(Forge.Render(document, "home", Amounts(1000)))));
+        var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Amounts(1001)));
+        Assert.Contains("count accepts at most 1000 elements.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_rejects_a_sum_that_is_not_numbers()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "array-sum",
+              "pages": {
+                "home": { "name": "label", "value": { "sum": [ { "path": "amounts" } ] } }
+              }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Data("""{ "amounts": [ 1, "a" ] }""")));
+        Assert.Contains("sum needs numbers.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_rejects_a_constant_that_is_not_an_array()
+    {
+        var count = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "array-constant",
+              "pages": { "home": { "name": "label", "value": { "count": [ 1 ] } } }
+            }
+            """));
+        var filter = Assert.Throws<FormatException>(() => Forge.Parse("""
+            {
+              "version": "array-flag",
+              "pages": { "home": { "name": "label", "value": { "filter": [ { "path": "rows" }, "no" ] } } }
+            }
+            """));
+
+        Assert.Contains("count needs an array.", count.Message, StringComparison.Ordinal);
+        Assert.Contains("filter needs a boolean.", filter.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Parse_stores_path_segments_in_the_opcodes()
     {
         var document = Forge.Parse("""
@@ -2932,6 +3035,17 @@ public sealed class ForgeTests
             CultureInfo.CurrentCulture = previous;
             CultureInfo.CurrentUICulture = ui;
         }
+    }
+
+    private static JsonObject Amounts(int count)
+    {
+        var amounts = new JsonArray();
+        for (var index = 0; index < count; index++)
+        {
+            amounts.Add(1);
+        }
+
+        return new JsonObject { ["amounts"] = amounts };
     }
 
     private static string Value(VisualNode label) =>

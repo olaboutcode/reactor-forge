@@ -131,10 +131,10 @@ Screen state is the small bag for the current page. Accounts, the navigation sta
 
 ### Expressiveness ceiling
 
-> Reactor.Forge expressions are intentionally limited (`if`, comparisons, arithmetic, `format`, `token`, and the rest of the opcode list).
+> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, and `sum` walk an array and stop at 1000 elements.
 >
-> There are no loops or custom functions.
+> There is no loop and no user-defined function.
 >
-> When you need aggregation, grouping, or multi-step logic, compute it on the server and put the result in the data document, or handle it in a custom component.
+> Grouping and multi-step logic stay on the server, or in a custom component. A walk past 1000 elements fails render.
 
 The opcode list is in [document model](document-model.md). The full reference is [reference](reference.md).

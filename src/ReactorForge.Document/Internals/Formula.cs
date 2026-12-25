@@ -10,12 +10,25 @@ namespace ReactorForge.Document.Internals;
 internal sealed record class Formula(
     ImmutableArray<Instruction> Steps,
     ImmutableArray<Literal> Literals,
-    ImmutableArray<ImmutableArray<string>> Paths)
+    ImmutableArray<ImmutableArray<string>> Paths,
+    ImmutableArray<Formula> Bodies)
 {
     /// <summary>
-    /// State keys this formula reads. A path <c>state.expanded</c> records <c>expanded</c>.
+    /// A formula whose nested walks are empty.
     /// </summary>
-    public ImmutableArray<string> StateReads { get; } = Keys(Paths);
+    public Formula(
+        ImmutableArray<Instruction> steps,
+        ImmutableArray<Literal> literals,
+        ImmutableArray<ImmutableArray<string>> paths)
+        : this(steps, literals, paths, [])
+    {
+    }
+
+    /// <summary>
+    /// State keys this formula reads. A path <c>state.expanded</c> records <c>expanded</c>.
+    /// A key read only inside a nested walk is included.
+    /// </summary>
+    public ImmutableArray<string> StateReads { get; } = Keys(Paths, Bodies);
 
     /// <summary>
     /// Lowers an expression. A formula with no path becomes one literal.
@@ -30,22 +43,37 @@ internal sealed record class Formula(
                 : throw new InvalidOperationException("A lowered expression has no opcodes.");
     }
 
-    private static ImmutableArray<string> Keys(ImmutableArray<ImmutableArray<string>> paths)
+    private static ImmutableArray<string> Keys(
+        ImmutableArray<ImmutableArray<string>> paths,
+        ImmutableArray<Formula> bodies)
     {
-        if (paths.IsDefaultOrEmpty)
+        var keys = new List<string>();
+        if (!paths.IsDefaultOrEmpty)
         {
-            return [];
+            for (var index = 0; index < paths.Length; index++)
+            {
+                var path = paths[index];
+                if (path.Length >= 2
+                    && string.Equals(path[0], "state", StringComparison.Ordinal)
+                    && !keys.Contains(path[1]))
+                {
+                    keys.Add(path[1]);
+                }
+            }
         }
 
-        var keys = new List<string>();
-        for (var index = 0; index < paths.Length; index++)
+        if (!bodies.IsDefaultOrEmpty)
         {
-            var path = paths[index];
-            if (path.Length >= 2
-                && string.Equals(path[0], "state", StringComparison.Ordinal)
-                && !keys.Contains(path[1]))
+            for (var index = 0; index < bodies.Length; index++)
             {
-                keys.Add(path[1]);
+                var reads = bodies[index].StateReads;
+                for (var read = 0; read < reads.Length; read++)
+                {
+                    if (!keys.Contains(reads[read]))
+                    {
+                        keys.Add(reads[read]);
+                    }
+                }
             }
         }
 
@@ -81,8 +109,53 @@ internal sealed record class Formula(
             Coalesce coalesce => Coalesce(coalesce.Left, coalesce.Right),
             Format format => CompileFormat(format),
             Token token => CompileToken(token),
+            Filter filter => CompileWalk(filter.Items, filter.Predicate, Opcode.Filter, flag: true),
+            Map map => CompileWalk(map.Items, map.Projection, Opcode.Map, flag: false),
+            Count count => CompileWalk(count.Items, count.Predicate, Opcode.Count, flag: true),
+            Sum sum => CompileWalk(sum.Items, null, Opcode.Sum, flag: false),
             null => throw new FormatException("An expression has no value."),
         };
+    }
+
+    private static Compiled CompileWalk(Expr items, Expr? body, Opcode opcode, bool flag)
+    {
+        var compiled = Compile(items);
+        if (compiled.Constant is not null)
+        {
+            throw new FormatException($"{opcode.Name} needs an array.");
+        }
+
+        var code = new Builder();
+        code.Add(compiled);
+        return Attach(code, opcode, body, flag);
+    }
+
+    private static Compiled Attach(Builder code, Opcode opcode, Expr? body, bool flag)
+    {
+        if (body is not { } predicate)
+        {
+            code.Op(opcode, opcode == Opcode.Count ? -1 : 0);
+            return Compiled.FromProgram(code);
+        }
+
+        var lowered = Lower(predicate);
+        if (flag)
+        {
+            RequireFlag(lowered, opcode.Name);
+        }
+
+        code.Op(opcode, code.Body(lowered));
+        return Compiled.FromProgram(code);
+    }
+
+    private static void RequireFlag(Formula body, string name)
+    {
+        if (body.Steps.Length == 1
+            && body.Steps[0].Code == Opcode.Lit
+            && body.Literals[body.Steps[0].Arg] is not Flag)
+        {
+            throw new FormatException($"{name} needs a boolean.");
+        }
     }
 
     private static Builder PathCode(Path path)
@@ -332,6 +405,7 @@ internal sealed record class Formula(
         private readonly List<Instruction> steps = [];
         private readonly List<Literal> literals = [];
         private readonly List<ImmutableArray<string>> paths = [];
+        private readonly List<Formula> bodies = [];
 
         public void Path(ImmutableArray<string> segments)
         {
@@ -349,6 +423,12 @@ internal sealed record class Formula(
         {
             literals.Add(new Literal(new Text(name)));
             steps.Add(new Instruction(Opcode.Token, literals.Count - 1));
+        }
+
+        public int Body(Formula formula)
+        {
+            bodies.Add(formula);
+            return bodies.Count - 1;
         }
 
         public void Op(Opcode code, int arg) => steps.Add(new Instruction(code, arg));
@@ -369,23 +449,33 @@ internal sealed record class Formula(
             Append(code);
         }
 
-        public Formula ToFormula() => new([.. steps], [.. literals], [.. paths]);
+        public Formula ToFormula() => new([.. steps], [.. literals], [.. paths], [.. bodies]);
 
         private void Append(Builder child)
         {
             var literalBase = literals.Count;
             var pathBase = paths.Count;
+            var bodyBase = bodies.Count;
             literals.AddRange(child.literals);
             paths.AddRange(child.paths);
+            bodies.AddRange(child.bodies);
             foreach (var step in child.steps)
             {
-                var arg = step.Code == Opcode.Lit || step.Code == Opcode.Token
-                    ? step.Arg + literalBase
-                    : step.Code == Opcode.Path
-                        ? step.Arg + pathBase
-                        : step.Arg;
-                steps.Add(new Instruction(step.Code, arg));
+                steps.Add(new Instruction(step.Code, Shift(step, literalBase, pathBase, bodyBase)));
             }
+        }
+
+        private static int Shift(Instruction step, int literalBase, int pathBase, int bodyBase)
+        {
+            var body = step.Arg >= 0
+                && (step.Code == Opcode.Filter || step.Code == Opcode.Map || step.Code == Opcode.Count);
+            return step.Code == Opcode.Lit || step.Code == Opcode.Token
+                ? step.Arg + literalBase
+                : step.Code == Opcode.Path
+                    ? step.Arg + pathBase
+                    : body
+                        ? step.Arg + bodyBase
+                        : step.Arg;
         }
     }
 }

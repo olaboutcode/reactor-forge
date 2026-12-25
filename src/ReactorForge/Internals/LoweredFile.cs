@@ -103,6 +103,12 @@ internal static partial class LoweredFile
                 writer.Write(segment);
             }
         }
+
+        writer.Write(formula.Bodies.Length);
+        foreach (var body in formula.Bodies)
+        {
+            WriteFormula(writer, body);
+        }
     }
 
     internal static Formula ReadFormula(BinaryReader reader)
@@ -137,7 +143,17 @@ internal static partial class LoweredFile
             paths[index] = ImmutableArray.Create(segments);
         }
 
-        return new Formula(ImmutableArray.Create(steps), ImmutableArray.Create(literals), ImmutableArray.Create(paths));
+        var bodies = new Formula[reader.ReadInt32()];
+        for (var index = 0; index < bodies.Length; index++)
+        {
+            bodies[index] = ReadFormula(reader);
+        }
+
+        return new Formula(
+            ImmutableArray.Create(steps),
+            ImmutableArray.Create(literals),
+            ImmutableArray.Create(paths),
+            ImmutableArray.Create(bodies));
     }
 
     private static bool WriteDocument(BinaryWriter writer, ForgeDocument document)
@@ -145,7 +161,7 @@ internal static partial class LoweredFile
         writer.Write((byte)'R');
         writer.Write((byte)'F');
         writer.Write((byte)'L');
-        writer.Write((byte)'1');
+        writer.Write((byte)'2');
         writer.Write(PropertyTables.CatalogId);
         writer.Write(document.Version);
         return WriteMap(writer, document.Components) && WriteMap(writer, document.Pages);
@@ -153,7 +169,7 @@ internal static partial class LoweredFile
 
     private static ForgeDocument ReadDocument(BinaryReader reader)
     {
-        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '1')
+        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '2')
         {
             throw new InvalidDataException("A lowered document has a bad header.");
         }

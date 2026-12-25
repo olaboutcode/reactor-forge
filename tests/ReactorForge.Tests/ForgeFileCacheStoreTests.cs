@@ -119,6 +119,35 @@ public sealed class ForgeFileCacheStoreTests
     }
 
     [Fact]
+    public void A_lowered_file_round_trips_a_count()
+    {
+        const string url = "http://localhost/count";
+        const string payload = """
+            {
+              "version": "file-count",
+              "pages": {
+                "home": { "name": "label", "value": { "count": [ { "path": "amounts" } ] } }
+              }
+            }
+            """;
+        Forge.ClearComponents();
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+        Forge.ClearDocuments();
+
+        var restored = store.TryReadLowered("", url, payload);
+        Assert.NotNull(restored);
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(
+            restored,
+            "home",
+            JsonNode.Parse("""{"amounts":[1,1]}""")!));
+        Assert.Equal("2", Text(label));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
     public void A_bad_catalog_stamp_deletes_the_lowered_file()
     {
         const string url = "http://localhost/one";

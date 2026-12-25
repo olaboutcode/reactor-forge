@@ -40,6 +40,7 @@ public static class MauiProgram
 
             Badge.Register(forge);
             Indicator.Register(forge);
+            Lines.Register(forge);
             TokenMap.Use(forge);
         });
 

@@ -41,6 +41,14 @@ internal sealed record class Opcode(string Name)
 
     public static Opcode Token { get; } = new("token");
 
+    public static Opcode Filter { get; } = new("filter");
+
+    public static Opcode Map { get; } = new("map");
+
+    public static Opcode Count { get; } = new("count");
+
+    public static Opcode Sum { get; } = new("sum");
+
     internal static IReadOnlyList<Opcode> Known { get; } =
     [
         Path,
@@ -61,5 +69,9 @@ internal sealed record class Opcode(string Name)
         Coalesce,
         Format,
         Token,
+        Filter,
+        Map,
+        Count,
+        Sum,
     ];
 }

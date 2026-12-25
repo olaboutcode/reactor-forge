@@ -110,6 +110,26 @@ internal static partial class LoweredFile
                 writer.Write((byte)20);
                 writer.Write(token.Name);
                 break;
+            case Filter filter:
+                WritePair(writer, 21, filter.Items, filter.Predicate);
+                break;
+            case Document.Map map:
+                WritePair(writer, 22, map.Items, map.Projection);
+                break;
+            case Count count:
+                writer.Write((byte)23);
+                WriteExpr(writer, count.Items);
+                writer.Write(count.Predicate is not null);
+                if (count.Predicate is { } predicate)
+                {
+                    WriteExpr(writer, predicate);
+                }
+
+                break;
+            case Sum sum:
+                writer.Write((byte)24);
+                WriteExpr(writer, sum.Items);
+                break;
             default:
                 throw new InvalidDataException("An expression cannot be stored.");
         }
@@ -139,8 +159,20 @@ internal static partial class LoweredFile
             18 => new Coalesce(ReadExpr(reader), ReadExpr(reader)),
             19 => ReadFormat(reader),
             20 => new Token(reader.ReadString()),
+            21 => new Filter(ReadExpr(reader), ReadExpr(reader)),
+            22 => new Document.Map(ReadExpr(reader), ReadExpr(reader)),
+            23 => ReadCount(reader),
+            24 => new Sum(ReadExpr(reader)),
             _ => throw new InvalidDataException("An expression cannot be read."),
         };
+    }
+
+    private static Count ReadCount(BinaryReader reader)
+    {
+        var items = ReadExpr(reader);
+        return reader.ReadBoolean()
+            ? new Count(items, ReadExpr(reader))
+            : new Count(items, null);
     }
 
     private static Format ReadFormat(BinaryReader reader)

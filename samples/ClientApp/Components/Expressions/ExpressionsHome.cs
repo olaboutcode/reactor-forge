@@ -32,6 +32,11 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Section("Format"),
                 GroupList.Row("Format", () => PageNavigation.Push<FormatExample>(), ink),
                 GroupList.Section("Token"),
-                GroupList.Row("Token", () => PageNavigation.Push<TokenExample>(), ink)));
+                GroupList.Row("Token", () => PageNavigation.Push<TokenExample>(), ink),
+                GroupList.Section("Walk"),
+                GroupList.Row("Filter", () => PageNavigation.Push<FilterExample>(), ink),
+                GroupList.Row("Map", () => PageNavigation.Push<MapExample>(), ink),
+                GroupList.Row("Count", () => PageNavigation.Push<CountExample>(), ink),
+                GroupList.Row("Sum", () => PageNavigation.Push<SumExample>(), ink)));
     }
 }

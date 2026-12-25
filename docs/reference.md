@@ -210,7 +210,7 @@ A registered name is left as that primitive. `RegisterComponent` on the `UseReac
 
 In the document, a string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is one of these opcodes:
 
-`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`.
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`.
 
 `If` chooses one of two values. `When` and `Case` are separate calls. See [If, When, and Case](#if-when-and-case).
 
@@ -218,7 +218,9 @@ In the document, a string `value` is a key path. `author.city` is the segment `a
 - `token` stays an opcode until `Render`. `Render` switches on those opcodes.
 - There is no loop and no user-defined function, because reflection and `Expression.Compile()` break an iOS AOT publish.
 - `Path` reads the data document. `Lit` writes text, a number, or a bool. A property string, such as a color, is a presentation literal. Pass an expression when that property reads data.
-- A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
+- A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads, including a key read only inside `filter`, `map`, or `count`.
+- `filter` keeps the elements whose predicate is true. `map` returns one value per element. The element is the scope, and `path` reads it. `count` returns how many elements there are, or how many match a predicate. `sum` totals an array of numbers. A non-number fails `Render`.
+- Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The result is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
 
 ```csharp
 // server
@@ -1232,7 +1234,7 @@ The routes:
 - Catalog: `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, `indicator-view`.
 - Navigation: `push`, `sheet`.
 - Commands: `navigate`, `set`, `submit`, `popup`, `intent`, `back`.
-- Expressions: the opcodes from `eq` through `token`.
+- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, and `sum`.
 - When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`.
 - Templates: `rows`, `primitive`.
 - State: `boolean`, `number`, `path`.
@@ -1240,6 +1242,8 @@ The routes:
 - Urls: `path`, `relative`, `sheet`.
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
+
+`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those two screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`.
 

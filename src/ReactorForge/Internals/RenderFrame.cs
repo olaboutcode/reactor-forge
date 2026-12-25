@@ -547,6 +547,14 @@ internal sealed class RenderFrame
             }
         }
 
+        for (var index = 0; index < formula.Bodies.Length; index++)
+        {
+            if (UsesToken(formula.Bodies[index]))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 

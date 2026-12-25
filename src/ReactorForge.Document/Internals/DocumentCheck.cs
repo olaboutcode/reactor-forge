@@ -322,7 +322,8 @@ internal static class DocumentCheck
     {
         if (left.Steps.Length != right.Steps.Length
             || left.Literals.Length != right.Literals.Length
-            || left.Paths.Length != right.Paths.Length)
+            || left.Paths.Length != right.Paths.Length
+            || left.Bodies.Length != right.Bodies.Length)
         {
             return false;
         }
@@ -360,6 +361,14 @@ internal static class DocumentCheck
                 {
                     return false;
                 }
+            }
+        }
+
+        for (var index = 0; index < left.Bodies.Length; index++)
+        {
+            if (!Same(left.Bodies[index], right.Bodies[index]))
+            {
+                return false;
             }
         }
 

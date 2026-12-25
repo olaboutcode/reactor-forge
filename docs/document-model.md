@@ -65,7 +65,7 @@ A case list has these rules:
 
 An object value is an opcode. The list is fixed:
 
-`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`.
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`.
 
 `Parse` lowers the object to opcodes and folds one with no path to a literal. `token` stays an opcode until `Render`. `Render` switches on those opcodes. A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads.
 
@@ -83,13 +83,21 @@ ForgeDsl.Label(
 
 `format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map the `ConfigureTokens` callback returns. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
 
+`filter`, `map`, `count`, and `sum` walk an array. The element is the scope for `filter` and `map`, and for `count` when a predicate is passed. `path` reads that element. A path that starts with `state` still reads the page bag. Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The array is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
+
+```csharp
+ForgeDsl.Label(ForgeDsl.Count(
+    ForgeDsl.Path("rows"),
+    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Path("state.query"))));
+```
+
 > **Expressiveness ceiling**
 >
-> Reactor.Forge expressions are intentionally limited (`if`, comparisons, arithmetic, `format`, `token`, and the rest of the opcode list).
+> Reactor.Forge expressions are a fixed opcode list. `filter`, `map`, `count`, and `sum` walk an array and stop at 1000 elements.
 >
-> There are no loops or custom functions.
+> There is no loop and no user-defined function.
 >
-> When you need aggregation, grouping, or multi-step logic, compute it on the server and put the result in the data document, or handle it in a custom component.
+> Grouping and multi-step logic stay on the server, or in a custom component. A walk past 1000 elements fails render.
 
 Reflection and `Expression.Compile()` break an iOS AOT publish, so a new opcode needs a new app build and a formula inside this list does not.
 

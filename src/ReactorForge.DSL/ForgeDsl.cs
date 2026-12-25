@@ -151,6 +151,31 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
+    /// Keeps the elements of <paramref name="items"/> whose <paramref name="predicate"/> is true. The element is the scope.
+    /// </summary>
+    public static Expr Filter(Expr items, Expr predicate) => new Filter(items, predicate);
+
+    /// <summary>
+    /// Returns <paramref name="projection"/> for each element of <paramref name="items"/>. The element is the scope.
+    /// </summary>
+    public static Expr Map(Expr items, Expr projection) => new Map(items, projection);
+
+    /// <summary>
+    /// Counts the elements of <paramref name="items"/>.
+    /// </summary>
+    public static Expr Count(Expr items) => new Count(items, null);
+
+    /// <summary>
+    /// Counts the elements of <paramref name="items"/> whose <paramref name="predicate"/> is true. The element is the scope.
+    /// </summary>
+    public static Expr Count(Expr items, Expr? predicate) => new Count(items, predicate);
+
+    /// <summary>
+    /// Totals the numbers in <paramref name="items"/>.
+    /// </summary>
+    public static Expr Sum(Expr items) => new Sum(items);
+
+    /// <summary>
     /// Names a token. The app resolves <paramref name="name"/> when the node renders.
     /// </summary>
     public static Expr Token(string name)

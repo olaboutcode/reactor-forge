@@ -100,13 +100,45 @@ internal static class ExprJson
             case Coalesce coalesce:
                 WriteBinary(writer, Opcode.Coalesce, coalesce.Left, coalesce.Right);
                 break;
+            default:
+                WriteRest(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteRest(Utf8JsonWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
             case Format format:
                 WriteFormat(writer, format);
                 break;
             case Token token:
                 WriteToken(writer, token);
                 break;
-            case null:
+            default:
+                WriteArray(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteArray(Utf8JsonWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case Filter filter:
+                WriteBinary(writer, Opcode.Filter, filter.Items, filter.Predicate);
+                break;
+            case Map map:
+                WriteBinary(writer, Opcode.Map, map.Items, map.Projection);
+                break;
+            case Count count:
+                WriteList(writer, Opcode.Count, count.Predicate is { } predicate ? [count.Items, predicate] : [count.Items]);
+                break;
+            case Sum sum:
+                WriteList(writer, Opcode.Sum, [sum.Items]);
+                break;
+            default:
                 throw new JsonException("An expression has no value.");
         }
     }
@@ -149,8 +181,31 @@ internal static class ExprJson
             _ when opcode == Opcode.Coalesce => ReadBinary(element, static (left, right) => new Coalesce(left, right)),
             _ when opcode == Opcode.Format => ReadFormat(element),
             _ when opcode == Opcode.Token => new Token(RequiredString(element)),
+            _ when opcode == Opcode.Filter => ReadBinary(element, static (items, predicate) => new Filter(items, predicate)),
+            _ when opcode == Opcode.Map => ReadBinary(element, static (items, projection) => new Map(items, projection)),
+            _ when opcode == Opcode.Count => ReadCount(element),
+            _ when opcode == Opcode.Sum => ReadSum(element),
             _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
         };
+    }
+
+    private static Count ReadCount(JsonElement element)
+    {
+        var terms = ReadList(element, 1);
+        return terms.Count switch
+        {
+            1 => new Count(terms[0], null),
+            2 => new Count(terms[0], terms[1]),
+            _ => throw new JsonException("count takes an array and an optional predicate."),
+        };
+    }
+
+    private static Sum ReadSum(JsonElement element)
+    {
+        var terms = ReadList(element, 1);
+        return terms.Count is 1
+            ? new Sum(terms[0])
+            : throw new JsonException("sum takes an array.");
     }
 
     internal static bool IsOpcode(string name)

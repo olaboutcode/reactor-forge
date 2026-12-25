@@ -114,6 +114,11 @@ internal static class Evaluation
             return Combine(Take(stack, ref top, step.Arg), and: code == Opcode.And);
         }
 
+        if (code == Opcode.Filter || code == Opcode.Map || code == Opcode.Count || code == Opcode.Sum)
+        {
+            return Aggregate(formula, step, Pop(stack, ref top), state);
+        }
+
         var right = Pop(stack, ref top);
         var left = Pop(stack, ref top);
         return Binary(code, left, right);
@@ -210,6 +215,95 @@ internal static class Evaluation
         }
 
         return terms;
+    }
+
+    private const int Limit = 1000;
+
+    private static JsonNode? Aggregate(Formula formula, Instruction step, JsonNode? items, ScreenState? state)
+    {
+        var array = Items(step.Code.Name, items);
+        return step.Code == Opcode.Sum
+            ? Total(array)
+            : step.Code == Opcode.Count
+                ? JsonValue.Create(step.Arg < 0 ? array.Count : Matches(formula, step.Arg, array, state))
+                : Project(formula, step, array, state);
+    }
+
+    private static JsonArray Items(string name, JsonNode? items)
+    {
+        return items is not JsonArray array
+            ? throw new FormatException($"{name} needs an array.")
+            : array.Count > Limit
+                ? throw new FormatException($"{name} accepts at most {Limit} elements.")
+                : array;
+    }
+
+    private static JsonArray Project(Formula formula, Instruction step, JsonArray array, ScreenState? state)
+    {
+        var body = Body(formula, step.Arg);
+        var keep = step.Code == Opcode.Filter;
+        var result = new JsonArray();
+        for (var index = 0; index < array.Count; index++)
+        {
+            var element = array[index];
+            if (keep && !IsTrue(Run(body, element, state), step.Code.Name))
+            {
+                continue;
+            }
+
+            Copy(result, keep ? element : Run(body, element, state));
+        }
+
+        return result;
+    }
+
+    private static int Matches(Formula formula, int body, JsonArray array, ScreenState? state)
+    {
+        var predicate = Body(formula, body);
+        var matches = 0;
+        for (var index = 0; index < array.Count; index++)
+        {
+            if (IsTrue(Run(predicate, array[index], state), "count"))
+            {
+                matches++;
+            }
+        }
+
+        return matches;
+    }
+
+    private static JsonValue Total(JsonArray array)
+    {
+        var total = 0d;
+        for (var index = 0; index < array.Count; index++)
+        {
+            if (!TryNumber(array[index], out var number))
+            {
+                throw new FormatException("sum needs numbers.");
+            }
+
+            total += number;
+        }
+
+        return JsonValue.Create(total) ?? throw new FormatException("sum needs numbers.");
+    }
+
+    private static Formula Body(Formula formula, int index)
+    {
+        return index >= 0 && index < formula.Bodies.Length
+            ? formula.Bodies[index]
+            : throw new InvalidOperationException("A formula opcode is missing an operand.");
+    }
+
+    private static void Copy(JsonArray target, JsonNode? value)
+    {
+        if (value is null)
+        {
+            target.Add(null);
+            return;
+        }
+
+        target.Add(value.DeepClone());
     }
 
     private static JsonValue Not(JsonNode? operand)

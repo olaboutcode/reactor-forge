@@ -25,7 +25,11 @@ public readonly union Expr(
     Choose,
     Coalesce,
     Format,
-    Token);
+    Token,
+    Filter,
+    Map,
+    Count,
+    Sum);
 
 /// <summary>
 /// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
@@ -151,3 +155,23 @@ public sealed record class Format(Expr Value, FormatStyle Style, IReadOnlyList<E
 /// A token name. The app resolves it when the node renders.
 /// </summary>
 public sealed record class Token(string Name);
+
+/// <summary>
+/// The elements whose predicate is true. The element is the scope. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Filter(Expr Items, Expr Predicate);
+
+/// <summary>
+/// One value per element. The element is the scope. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Map(Expr Items, Expr Projection);
+
+/// <summary>
+/// How many elements there are, or how many match <paramref name="Predicate"/>. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Count(Expr Items, Expr? Predicate);
+
+/// <summary>
+/// The total of an array of numbers. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Sum(Expr Items);
