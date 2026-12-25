@@ -1,5 +1,6 @@
 using System.Net;
 using System.Reflection;
+using System.Text;
 using System.Text.Json.Nodes;
 using MauiReactor.Internals;
 
@@ -41,11 +42,12 @@ public sealed class DebugHookTests : IDisposable
     {
         var events = Listen();
         var payload = Page("dbg-hit", "title");
-        Forge.Parse(payload);
+        var first = Forge.Parse(payload);
         events.Clear();
 
-        Forge.Parse(payload);
+        var second = Forge.Parse(payload);
 
+        Assert.Same(first, second);
         var hit = Assert.Single(events);
         Assert.Equal(ForgeDebugKind.ParseCacheHit, hit.Kind);
         Assert.Equal("dbg-hit", hit.Path);
@@ -88,22 +90,26 @@ public sealed class DebugHookTests : IDisposable
         Changed(view);
 
         var shown = Node(view);
-        Assert.Same(lowered, Forge.Parse(payload));
+        Assert.Same(lowered, view.State.Document);
         Assert.NotSame(loaded, shown);
         Assert.Equal("One", Text(loaded));
         Assert.Equal("Two", Text(shown));
-        Assert.Contains(events, item => item.Kind == ForgeDebugKind.ParseCacheHit && SamePath(item, "dbg-reuse"));
+        Assert.DoesNotContain(events, item => item.Kind == ForgeDebugKind.ParseCacheHit);
         Assert.DoesNotContain(events, item => item.Kind == ForgeDebugKind.ParseCacheMiss);
         Assert.Contains(events, item => Started(item, ForgeRenderReason.DataChanged));
         Assert.DoesNotContain(events, item => Started(item, ForgeRenderReason.VersionUnchanged));
         Assert.Equal(1, handler.Count);
 
         events.Clear();
+        Assert.Same(lowered, Forge.Parse(payload));
+        var hit = Assert.Single(events);
+        Assert.Equal(ForgeDebugKind.ParseCacheHit, hit.Kind);
+        Assert.Equal("dbg-reuse", hit.Path);
+
+        events.Clear();
         var drawn = view.Render();
-        Assert.NotSame(shown, drawn);
-        Assert.Equal("Two", Text(drawn));
-        Assert.Contains(events, item => Started(item, ForgeRenderReason.Invalidated));
-        Assert.Contains(events, item => item.Kind == ForgeDebugKind.ParseCacheHit && SamePath(item, "dbg-reuse"));
+        Assert.Same(shown, drawn);
+        Assert.Empty(events);
     }
 
     [Fact]
@@ -255,6 +261,81 @@ public sealed class DebugHookTests : IDisposable
         Assert.Equal(1, second);
     }
 
+    [Fact]
+    public async Task Reopening_a_url_reads_the_lowered_file_and_does_not_parse()
+    {
+        const string url = "http://localhost/forge";
+        var payload = Page("dbg-file", "title");
+        using var directory = new TempFolder();
+        var store = new ForgeFileCacheStore(directory.Path);
+        await ShowFile(url, payload, store, "One");
+        Assert.True(File.Exists(store.LoweredPath(string.Empty, url)));
+        Forge.ClearDocuments();
+        var events = Listen();
+
+        await ShowFile(url, payload, store, "One");
+
+        Assert.DoesNotContain(events, item => item.Kind == ForgeDebugKind.ParseCacheMiss);
+    }
+
+    [Fact]
+    public async Task A_new_version_lowers_once_after_deleting_the_lowered_file()
+    {
+        const string url = "http://localhost/forge";
+        const string older = """
+            { "version": "file-old", "pages": { "home": { "name": "label", "value": { "lit": "Old" } } } }
+            """;
+        const string newer = """
+            { "version": "file-new", "pages": { "home": { "name": "label", "value": { "lit": "New" } } } }
+            """;
+        using var directory = new TempFolder();
+        var store = new ForgeFileCacheStore(directory.Path);
+        await ShowFile(url, older, store, "Old");
+        Forge.ClearDocuments();
+        var events = Listen();
+
+        await ShowFile(url, newer, store, "New");
+
+        Assert.Equal(1, events.Count(item => item.Kind == ForgeDebugKind.ParseCacheMiss && SamePath(item, "file-new")));
+        Assert.True(File.Exists(store.LoweredPath(string.Empty, url)));
+    }
+
+    [Fact]
+    public async Task A_bad_catalog_stamp_lowers_once()
+    {
+        const string url = "http://localhost/forge";
+        var payload = Page("dbg-stamp", "title");
+        using var directory = new TempFolder();
+        var store = new ForgeFileCacheStore(directory.Path);
+        await ShowFile(url, payload, store, "One");
+        var path = store.LoweredPath(string.Empty, url);
+        var bytes = File.ReadAllBytes(path);
+        var at = Encoding.UTF8.GetString(bytes).IndexOf(PropertyTables.CatalogId, StringComparison.Ordinal);
+        Assert.True(at > 0);
+        bytes[at] ^= 0x1;
+        File.WriteAllBytes(path, bytes);
+        Forge.ClearDocuments();
+        var events = Listen();
+
+        await ShowFile(url, payload, store, "One");
+
+        Assert.Equal(1, events.Count(item => item.Kind == ForgeDebugKind.ParseCacheMiss && SamePath(item, "dbg-stamp")));
+        Assert.True(File.Exists(path));
+    }
+
+    private static async Task ShowFile(string url, string payload, ForgeFileCacheStore store, string text)
+    {
+        using var services = FileServices(new CountingHandler(payload), store);
+        var view = new ForgeView()
+            .Url(url)
+            .Data(Data("""{"title":"One"}"""))
+            .Page("home")
+            .Cache(ForgeCachePolicy.CacheFirst());
+        Mount(view);
+        await Done(view).ConfigureAwait(false);
+        Assert.Equal(text, Text(view.Render()));
+    }
+
     private static List<ForgeDebugEvent> Listen()
     {
         var events = new List<ForgeDebugEvent>();
@@ -279,6 +360,10 @@ public sealed class DebugHookTests : IDisposable
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
     private static ServiceContext Cached(HttpMessageHandler handler, DictionaryCacheStore store) =>
+        new(collection => collection.AddSingleton<IForgeService>(_ =>
+            new ForgeService(new HttpClient(handler), store, ForgeCachePolicy.None, string.Empty, TimeProvider.System)));
+
+    private static ServiceContext FileServices(HttpMessageHandler handler, ForgeFileCacheStore store) =>
         new(collection => collection.AddSingleton<IForgeService>(_ =>
             new ForgeService(new HttpClient(handler), store, ForgeCachePolicy.None, string.Empty, TimeProvider.System)));
 
@@ -325,7 +410,11 @@ public sealed class DebugHookTests : IDisposable
 
     private static void Mount(ForgeView view) => Invoke(view, "OnMounted");
 
-    private static void Changed(ForgeView view) => Invoke(view, "OnPropsChanged");
+    private static void Changed(ForgeView view)
+    {
+        Invoke(view, "OnPropsChanged");
+        view.Render();
+    }
 
     private static void Invoke(ForgeView view, string name)
     {
@@ -472,6 +561,25 @@ public sealed class DebugHookTests : IDisposable
         {
             await _release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        }
+    }
+
+    private sealed class TempFolder : IDisposable
+    {
+        public TempFolder()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "reactor-forge-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 
 namespace ReactorForge.Generators;
@@ -24,6 +25,8 @@ internal static class Emitter
         builder.AppendLine();
         builder.AppendLine("internal static class PropertyTables");
         builder.AppendLine("{");
+        builder.Append("    internal const string CatalogId = \"").Append(CatalogStamp(model)).AppendLine("\";");
+        builder.AppendLine();
         builder.AppendLine("    internal readonly record struct PropertyDescriptor(ushort Id, global::ReactorForge.Internals.ValueKind Kind, ushort Token);");
         builder.AppendLine();
         TryGet(builder);
@@ -41,6 +44,26 @@ internal static class Emitter
         Named(builder, "ParseKeyboard", model.KeyboardType, "keyboard", model.Keyboards);
         builder.AppendLine("}");
         return builder.ToString();
+    }
+
+    private static string CatalogStamp(Catalog.Model model)
+    {
+        var builder = new StringBuilder();
+        foreach (var table in model.Tables)
+        {
+            foreach (var id in table.Ids)
+            {
+                builder.Append(id.Name).Append('\0').Append(id.Id).Append('\n');
+            }
+
+            foreach (var property in table.Properties)
+            {
+                builder.Append(property.Name).Append('\0').Append(property.Id).Append('\0');
+                builder.Append(property.Kind).Append('\0').Append(property.Token).Append('\n');
+            }
+        }
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 
     private static void TryGet(StringBuilder builder)

@@ -12,7 +12,7 @@ namespace ReactorForge.Internals;
 /// Packed property records for one component. <see cref="For"/> reads what <see cref="Forge.Parse"/> stored.
 /// A color stays in <see cref="Colors"/>, so it is not boxed. A property the document omits has no slot.
 /// </summary>
-internal sealed class Style
+internal sealed partial class Style
 {
     /// <summary>
     /// A node that sets no properties.
@@ -20,6 +20,8 @@ internal sealed class Style
     public static Style Empty { get; } = new(
         0,
         "",
+        [],
+        [],
         [],
         [],
         [],
@@ -83,6 +85,8 @@ internal sealed class Style
         SourceRecord[] sources,
         object[] items,
         Formula[] formulas,
+        string[] imageSources,
+        string[] keyboardNames,
         Reading reading)
     {
         PrimitiveId = primitiveId;
@@ -116,6 +120,8 @@ internal sealed class Style
         Sources = sources;
         Items = items;
         Formulas = formulas;
+        ImageSources = imageSources;
+        KeyboardNames = keyboardNames;
         Spoken = reading;
     }
 
@@ -185,6 +191,10 @@ internal sealed class Style
     private object[] Items { get; }
 
     internal Formula[] Formulas { get; }
+
+    private string[] ImageSources { get; }
+
+    private string[] KeyboardNames { get; }
 
     private Reading Spoken { get; }
 
@@ -506,8 +516,8 @@ internal sealed class Style
             ValueKind.Time => Add(builder.Times, ParseTime(text)),
             ValueKind.Layout => Add(builder.Layouts, PropertyTables.ParseLayout(text)),
             ValueKind.GridLength => Add(builder.Lengths, ParseLength(text)),
-            ValueKind.Keyboard => Add(builder.Keyboards, PropertyTables.ParseKeyboard(text)),
-            ValueKind.Image => Add(builder.Images, ParseImage(text)),
+            ValueKind.Keyboard => AddKeyboard(builder, text),
+            ValueKind.Image => AddImage(builder, text),
             ValueKind.Brush => Add(builder.Brushes, ParseBrush(text)),
             ValueKind.Edges => Add(builder.Edges, new SafeAreaEdges(Region(text))),
             ValueKind.Dashes => Add(builder.Dashes, ParseDashes(text)),
@@ -577,6 +587,18 @@ internal sealed class Style
             _ => throw Need(primitive, property, described.Kind),
         };
         slots.Add(new Slot(described.Id, described.Kind, described.Token, index, false));
+    }
+
+    private static int AddImage(Builder builder, string text)
+    {
+        builder.ImageSources.Add(text);
+        return Add(builder.Images, ParseImage(text));
+    }
+
+    private static int AddKeyboard(Builder builder, string text)
+    {
+        builder.KeyboardNames.Add(text);
+        return Add(builder.Keyboards, PropertyTables.ParseKeyboard(text));
     }
 
     private static int Add<T>(List<T> values, T value)
@@ -1355,6 +1377,10 @@ internal sealed class Style
 
         public List<Formula> Formulas { get; } = [];
 
+        public List<string> ImageSources { get; } = [];
+
+        public List<string> KeyboardNames { get; } = [];
+
         public string? Description { get; set; }
 
         public int DescriptionFormula { get; set; } = -1;
@@ -1393,6 +1419,8 @@ internal sealed class Style
             [.. Sources],
             [.. Items],
             [.. Formulas],
+            [.. ImageSources],
+            [.. KeyboardNames],
             new Reading(Description, DescriptionFormula, Heading));
     }
 

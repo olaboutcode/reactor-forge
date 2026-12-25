@@ -7,8 +7,8 @@ namespace ReactorForge;
 
 /// <summary>
 /// Loads a UI document and renders one page.
-/// The view stores the phase, so the page does not keep a document, a data node, and an error.
-/// It keeps the screen state for the current page, and a later render uses that bag.
+/// The view stores the phase, the lowered document it is showing, and the screen state for the current page.
+/// A later render uses that bag. One update builds the tree once.
 /// Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
 /// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
@@ -107,20 +107,39 @@ public partial class ForgeView : Component<ForgeViewState>
 
     ForgeRenderReason _pendingReason;
 
+    int _epoch;
+
+    int _drawn = -1;
+
+    readonly HashSet<string> _literalKeys = [with(StringComparer.Ordinal)];
+
+    bool Due => _drawn != _epoch;
+
     /// <summary>
-    /// The next render of this view is a local literal write.
+    /// The next render of this view is a local literal write of <paramref name="key"/>.
     /// </summary>
-    internal void NoteLiteral() => _pendingReason = ForgeRenderReason.LocalLiteral;
+    internal void NoteLiteral(string key)
+    {
+        _pendingReason = ForgeRenderReason.LocalLiteral;
+        _literalKeys.Add(key);
+        Touch();
+    }
 
     /// <summary>
     /// Shows the loading, rendered, or failed view for the current phase.
+    /// One update builds the tree once. A later render with no new input returns that tree.
     /// </summary>
     public override VisualNode Render()
     {
-        var phase = State.Phase is Rendered && State.Structure is { } structure
-            ? Show(structure)
-            : State.Phase;
-        return phase switch
+        if (Due && State.Phase is Rendered && State.Structure is { } structure)
+        {
+            var phase = Show(structure);
+            State.Phase = phase;
+            _onTitle?.Invoke(phase is Rendered shown ? shown.Title : null);
+        }
+
+        var phaseShown = State.Phase;
+        return phaseShown switch
         {
             ReactorForge.Loading => _loading?.Invoke() ?? Notice("Loading the document."),
             Rendered rendered => _rendered?.Invoke(rendered.Node) ?? rendered.Node,
@@ -176,15 +195,16 @@ public partial class ForgeView : Component<ForgeViewState>
             State.Data = _data;
         }
 
-        if (Busy() || State.Structure is not { } structure)
+        if (Busy() || State.Structure is null)
         {
             return;
         }
 
         if (dataChanged || pageChanged || handlersChanged)
         {
-            var phase = Show(structure, Reasons(dataChanged, pageChanged, handlersChanged));
-            Commit(phase, state => state.Phase = phase);
+            _literalKeys.Clear();
+            _pendingReason = Reasons(dataChanged, pageChanged, handlersChanged);
+            Touch();
         }
     }
 
@@ -207,6 +227,13 @@ public partial class ForgeView : Component<ForgeViewState>
         next._propIntent = _propIntent;
         next._propLoad = _propLoad;
         next._pendingReason = _pendingReason;
+        next._epoch = _epoch;
+        next._drawn = _drawn;
+        next._literalKeys.Clear();
+        foreach (var key in _literalKeys)
+        {
+            next._literalKeys.Add(key);
+        }
     }
 
     /// <summary>
@@ -256,6 +283,7 @@ public partial class ForgeView : Component<ForgeViewState>
         State.Data = callback is null ? _data : null;
         State.Page = _page;
         State.Structure = null;
+        State.Document = null;
         State.Bag = null;
         State.BagPage = null;
         State.Places = null;
@@ -297,7 +325,7 @@ public partial class ForgeView : Component<ForgeViewState>
         Start(refresh: State.Structure is not null);
     }
 
-    private ForgePhase Show(string structure, ForgeRenderReason reason = ForgeRenderReason.None)
+    private ForgePhase Show(string structure, ForgeRenderReason reason = ForgeRenderReason.None, ForgeDocument? known = null)
     {
         if (reason == ForgeRenderReason.None)
         {
@@ -306,11 +334,15 @@ public partial class ForgeView : Component<ForgeViewState>
                 : _pendingReason;
         }
 
+        var keys = _literalKeys.Count == 0
+            ? null
+            : new HashSet<string>(_literalKeys, StringComparer.Ordinal);
         _pendingReason = ForgeRenderReason.None;
+        _literalKeys.Clear();
         DebugHook.Report(ForgeDebugKind.RenderStarted, reason);
         try
         {
-            var document = Forge.Parse(structure);
+            var document = Resolve(structure, known);
             var name = Forge.PageName(document, State.Page);
             var bag = BagFor(document, name);
             PlaceKeep.Use(PlacesFor(name));
@@ -321,10 +353,12 @@ public partial class ForgeView : Component<ForgeViewState>
                 bag,
                 State.Url,
                 _onNavigation,
-                _onIntent);
+                _onIntent,
+                reason,
+                keys);
             return node is null
                 ? FailedRender("The page is empty.")
-                : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
+                : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title, Document = document };
         }
         catch (JsonException error)
         {
@@ -341,8 +375,44 @@ public partial class ForgeView : Component<ForgeViewState>
         finally
         {
             PlaceKeep.Clear();
+            MarkDrawn();
         }
     }
+
+    private ForgeDocument Resolve(string structure, ForgeDocument? known)
+    {
+        if (known is not null)
+        {
+            State.Document = known;
+            return known;
+        }
+
+        if (State.Document is { } held && Held(structure, held))
+        {
+            return held;
+        }
+
+        if (Forge.Find(structure) is { } cached)
+        {
+            State.Document = cached;
+            return cached;
+        }
+
+        var document = Forge.Parse(structure);
+        State.Document = document;
+        return document;
+    }
+
+    private bool Held(string structure, ForgeDocument held)
+    {
+        return ReferenceEquals(State.Structure, structure)
+            || string.Equals(State.Structure, structure, StringComparison.Ordinal)
+            || string.Equals(held.Version, Forge.VersionOf(structure), StringComparison.Ordinal);
+    }
+
+    private void Touch() => _epoch++;
+
+    private void MarkDrawn() => _drawn = _epoch;
 
     private static ForgeRenderReason Reasons(bool dataChanged, bool pageChanged, bool handlersChanged)
     {
@@ -538,7 +608,7 @@ public partial class ForgeView : Component<ForgeViewState>
         return Current(source);
     }
 
-    private static bool SameVersion(string? current, string? next)
+    private bool SameVersion(string? current, string? next)
     {
         if (current is null || next is null)
         {
@@ -547,9 +617,10 @@ public partial class ForgeView : Component<ForgeViewState>
 
         try
         {
-            var first = Forge.Parse(current);
-            var second = Forge.Parse(next);
-            return string.Equals(first.Version, second.Version, StringComparison.Ordinal);
+            var first = State.Document is { } held && string.Equals(State.Structure, current, StringComparison.Ordinal)
+                ? held.Version
+                : Forge.VersionOf(current);
+            return string.Equals(first, Forge.VersionOf(next), StringComparison.Ordinal);
         }
         catch (JsonException)
         {
@@ -569,9 +640,10 @@ public partial class ForgeView : Component<ForgeViewState>
         }
 
         string? structure = phase is Rendered rendered ? rendered.Structure : null;
+        var known = phase is Rendered loaded ? loaded.Document : null;
         if (structure is not null)
         {
-            phase = Show(structure, reason);
+            phase = Show(structure, reason, known);
         }
 
         Commit(phase, state =>

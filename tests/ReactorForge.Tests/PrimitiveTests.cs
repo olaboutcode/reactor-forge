@@ -731,7 +731,7 @@ public sealed class PrimitiveTests
             """)));
         var items = ((MauiReactor.IItemsView)carousel).ItemsSource;
         Assert.NotNull(items);
-        var rows = items.Cast<MauiReactor.VisualNode>().ToArray();
+        var rows = items.Cast<object>().Select(item => item is RowCache.Slot slot ? slot.Visual : (VisualNode)item).ToArray();
         Assert.Equal(2, rows.Length);
         Assert.Equal("One", Assigned(rows[0], Microsoft.Maui.Controls.Label.TextProperty));
         Assert.Equal("Two", Assigned(rows[1], Microsoft.Maui.Controls.Label.TextProperty));

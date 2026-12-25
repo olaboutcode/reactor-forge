@@ -164,7 +164,7 @@ The check fails for:
 
 A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
-`Parse` returns the cached document when `version` is unchanged.
+`Parse` returns the held document when `version` is unchanged and something still holds it. It does not read the JSON again. A document nobody holds can be collected, and the next `Parse` lowers it.
 
 - The cache holds the opcodes and the packed properties.
 - Screen state stays out of the cache.
@@ -663,9 +663,9 @@ A page can hold initial literals under `state`. `State` on the page root is what
 - A `set` action writes one key. An `entry` with an `id` uses that id as a key.
 - An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal.
 - Keystrokes write the key and render again only when another node reads that key.
-- The parsed document stays cached. The bag lives with the render, so a counter or a field can change while the structure stays put.
+- The lowered document stays cached while something holds it. The bag lives with the render, so a counter or a field can change while the structure stays put.
 - `Set` writes the bag on tap, and the mounted view renders again.
-- `Forge.Apply` writes that same command and returns the new tree when the caller renders by hand.
+- `Forge.Apply` writes that same command and returns the rendered tree when the caller renders by hand. An unchanged node is the same `VisualNode`.
 - An editor id is the node id. Replacing `entry` on that builder skips the seed and the keystrokes.
 - Changing the page builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist the bag. Domain values stay in the data document.
 
@@ -703,7 +703,7 @@ new ForgeView()
 - Lists: `collectionView`, `carouselView`.
 - Content: `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, `progressBar`, `boxView`, `activityIndicator`, `indicatorView`.
 
-`Parse` does the conversion once and caches it on `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set.
+`Parse` does the conversion once and keeps it while something holds that `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set. A node whose values and children match the previous frame is the same `VisualNode`. A list keeps a row whose content did not change, and it does not clear the item list.
 
 Host a `ForgeView` at the document URL. Pass the data and the page name.
 
@@ -1035,7 +1035,7 @@ ForgePhase loaded = await service.Load(
 
 ## Document cache
 
-`ConfigureCache` on `UseReactorForge` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Forge.Parse` still keeps a lowered document for one `version`.
+`ConfigureCache` on `UseReactorForge` keeps the structure JSON for a scope and a URL. `ForgeFileCacheStore` also keeps one lowered file beside that JSON. A custom store keeps only the JSON it writes. The data document and the screen state stay out of that store. `Forge.Parse` returns the lowered document while something still holds that `version`.
 
 ```csharp
 // app
@@ -1066,6 +1066,10 @@ builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
 - A policy other than `None` with no store uses `ForgeFileCacheStore` under the MAUI cache directory, in a `reactor-forge` folder.
 - The folder name is the ordinal SHA-256 of the scope. The file name is the ordinal SHA-256 of the URL.
 - The file is the timestamp the service passed, then the structure JSON.
+- The lowered sibling is `{hash}.lowered`. It is the document after `Parse`, stamped with this build's property catalog.
+- The lowered file is written after a render the validator accepted. A rejected body does not replace a good file.
+- A new `version`, a catalog stamp from another build, or a value that cannot be restored deletes that sibling and lowers the JSON once.
+- `Remove` deletes the JSON and the sibling. `Clear` deletes the directory.
 - A body that fails `Parse` is removed.
 
 `new ForgeService(client)` keeps no store.
@@ -1130,7 +1134,7 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 }));
 ```
 
-- `ParseCacheHit` and `ParseCacheMiss` carry the `version` in `Path`.
+- `ParseCacheHit` and `ParseCacheMiss` carry the `version` in `Path`. A hit is a `Parse` of a version something still holds. Opening a URL from `ForgeFileCacheStore` reads the lowered file and does not parse.
 - `RenderStarted` carries a `Reason`. Several flags can combine. `VersionUnchanged` builds no tree.
 - `RenderFailed` carries the message and the exception when one was thrown. `Failed` is that message. A stored page that stays up stays `Rendered`.
 - `PositionRestored` carries the node `id` and `Scroll`, `Focus`, or `Carousel`.
@@ -1142,9 +1146,9 @@ How to read a re-render or a failure is in [Runtime](runtime.md#reading-a-failur
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.
 
-- It keeps the screen state for the current page, and a later render uses that bag. Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
+- It keeps the lowered document it is showing, and the screen state for the current page. A later render uses that bag. Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
+- One update builds the tree once. A later render with no new input returns that tree.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
-- The page does not keep a document, a data node, and an error.
 - The view reports a navigation through `OnNavigation` and a popup or a named intent through `OnIntent`.
 - It keeps no history, so the host owns the back stack.
 

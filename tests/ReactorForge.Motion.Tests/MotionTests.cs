@@ -604,7 +604,19 @@ public sealed class MotionTests
     {
         var items = ((MauiReactor.IItemsView)list).ItemsSource;
         Assert.NotNull(items);
-        return [.. items.Cast<VisualNode>()];
+        return [.. items.Cast<object>().Select(RowVisual)];
+    }
+
+    private static VisualNode RowVisual(object item)
+    {
+        if (item is VisualNode node)
+        {
+            return node;
+        }
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var visual = item.GetType().GetProperty("Visual", flags)?.GetValue(item) as VisualNode;
+        return visual ?? throw new InvalidOperationException("A row has no visual.");
     }
 
     private static VisualNode[] Nodes(VisualNode node)

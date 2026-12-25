@@ -1,0 +1,185 @@
+namespace ReactorForge.Internals;
+
+internal static partial class LoweredFile
+{
+    private static void WriteExpr(BinaryWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case Document.Path path:
+                writer.Write((byte)1);
+                writer.Write(path.Key);
+                break;
+            case Literal literal:
+                WriteLiteralExpr(writer, literal);
+                break;
+            default:
+                WriteCall(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteLiteralExpr(BinaryWriter writer, Literal literal)
+    {
+        switch (literal)
+        {
+            case Text text:
+                writer.Write((byte)2);
+                writer.Write(text.Value);
+                break;
+            case Number number:
+                writer.Write((byte)3);
+                writer.Write(number.Value);
+                break;
+            case Flag flag:
+                writer.Write((byte)4);
+                writer.Write(flag.Value);
+                break;
+            default:
+                throw new InvalidDataException("An expression cannot be stored.");
+        }
+    }
+
+    private static void WriteCall(BinaryWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case Eq eq:
+                WritePair(writer, 5, eq.Left, eq.Right);
+                break;
+            case Ne ne:
+                WritePair(writer, 6, ne.Left, ne.Right);
+                break;
+            case Lt lt:
+                WritePair(writer, 7, lt.Left, lt.Right);
+                break;
+            case Gt gt:
+                WritePair(writer, 8, gt.Left, gt.Right);
+                break;
+            case All all:
+                WriteList(writer, 9, all.Terms);
+                break;
+            case Any any:
+                WriteList(writer, 10, any.Terms);
+                break;
+            case Negate negate:
+                writer.Write((byte)11);
+                WriteExpr(writer, negate.Operand);
+                break;
+            case Add add:
+                WritePair(writer, 12, add.Left, add.Right);
+                break;
+            case Subtract subtract:
+                WritePair(writer, 13, subtract.Left, subtract.Right);
+                break;
+            case Mul mul:
+                WritePair(writer, 14, mul.Left, mul.Right);
+                break;
+            case Div div:
+                WritePair(writer, 15, div.Left, div.Right);
+                break;
+            default:
+                WriteTextCall(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteTextCall(BinaryWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case Concat concat:
+                WriteList(writer, 16, concat.Parts);
+                break;
+            case Choose choose:
+                writer.Write((byte)17);
+                WriteExpr(writer, choose.Condition);
+                WriteExpr(writer, choose.WhenTrue);
+                WriteExpr(writer, choose.WhenFalse);
+                break;
+            case Coalesce coalesce:
+                WritePair(writer, 18, coalesce.Left, coalesce.Right);
+                break;
+            case Format format:
+                writer.Write((byte)19);
+                WriteExpr(writer, format.Value);
+                writer.Write((int)format.Style);
+                WriteList(writer, format.Args);
+                break;
+            case Token token:
+                writer.Write((byte)20);
+                writer.Write(token.Name);
+                break;
+            default:
+                throw new InvalidDataException("An expression cannot be stored.");
+        }
+    }
+
+    private static Expr ReadExpr(BinaryReader reader)
+    {
+        return reader.ReadByte() switch
+        {
+            1 => new Document.Path(reader.ReadString()),
+            2 => new Literal(new Text(reader.ReadString())),
+            3 => new Literal(new Number(reader.ReadDouble())),
+            4 => new Literal(new Flag(reader.ReadBoolean())),
+            5 => new Eq(ReadExpr(reader), ReadExpr(reader)),
+            6 => new Ne(ReadExpr(reader), ReadExpr(reader)),
+            7 => new Lt(ReadExpr(reader), ReadExpr(reader)),
+            8 => new Gt(ReadExpr(reader), ReadExpr(reader)),
+            9 => new All(ReadList(reader)),
+            10 => new Any(ReadList(reader)),
+            11 => new Negate(ReadExpr(reader)),
+            12 => new Add(ReadExpr(reader), ReadExpr(reader)),
+            13 => new Subtract(ReadExpr(reader), ReadExpr(reader)),
+            14 => new Mul(ReadExpr(reader), ReadExpr(reader)),
+            15 => new Div(ReadExpr(reader), ReadExpr(reader)),
+            16 => new Concat(ReadList(reader)),
+            17 => new Choose(ReadExpr(reader), ReadExpr(reader), ReadExpr(reader)),
+            18 => new Coalesce(ReadExpr(reader), ReadExpr(reader)),
+            19 => ReadFormat(reader),
+            20 => new Token(reader.ReadString()),
+            _ => throw new InvalidDataException("An expression cannot be read."),
+        };
+    }
+
+    private static Format ReadFormat(BinaryReader reader)
+    {
+        var value = ReadExpr(reader);
+        var style = (FormatStyle)reader.ReadInt32();
+        return new Format(value, style, ReadList(reader));
+    }
+
+    private static void WritePair(BinaryWriter writer, byte tag, Expr left, Expr right)
+    {
+        writer.Write(tag);
+        WriteExpr(writer, left);
+        WriteExpr(writer, right);
+    }
+
+    private static void WriteList(BinaryWriter writer, byte tag, IReadOnlyList<Expr> terms)
+    {
+        writer.Write(tag);
+        WriteList(writer, terms);
+    }
+
+    private static void WriteList(BinaryWriter writer, IReadOnlyList<Expr> terms)
+    {
+        writer.Write(terms.Count);
+        for (var index = 0; index < terms.Count; index++)
+        {
+            WriteExpr(writer, terms[index]);
+        }
+    }
+
+    private static Expr[] ReadList(BinaryReader reader)
+    {
+        var terms = new Expr[reader.ReadInt32()];
+        for (var index = 0; index < terms.Length; index++)
+        {
+            terms[index] = ReadExpr(reader);
+        }
+
+        return terms;
+    }
+}

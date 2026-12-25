@@ -16,6 +16,8 @@ public sealed class ForgeViewState
 
     internal string? Structure { get; set; }
 
+    internal ForgeDocument? Document { get; set; }
+
     internal ScreenState? Bag { get; set; }
 
     internal string? BagPage { get; set; }

@@ -375,7 +375,8 @@ The landed code has:
 - The sample homepage lists the catalog, then `badge` and `indicator`, then navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion, then the async data example, then the KeepPosition example.
 - Navigation, templates, state, urls, and forms each stack their examples on one page. The catalog, commands, expressions, when, properties, layout, and motion each open a list, and a row opens one example. The files for a group live in one directory. Badge and indicator live under CustomComponents.
 - The host theme sets the page, the navigation page, and the Lexend type.
-- `Load` can keep the structure JSON in a store chosen with `ConfigureCache`. The modes are `None`, `NetworkFirst`, `CacheFirst`, and `CacheOnly`. The sample keeps those documents in SQLite.
+- `Load` can keep the structure JSON in a store chosen with `ConfigureCache`. The modes are `None`, `NetworkFirst`, `CacheFirst`, and `CacheOnly`. The sample keeps those documents in SQLite. `ForgeFileCacheStore` also keeps one lowered file beside that JSON.
+- One update builds the tree once. An unchanged node is the same `VisualNode` and is not bound again. `Parse` keeps the lowered document while something holds that version. A list keeps a row whose content did not change.
 - The writer sets `version` to the ordinal SHA-256 of the document JSON, with that field left out of the hash. `ForgeDsl.Check` walks a document and throws before the host writes the response. The message names the node, and `Parse` uses the same messages.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 - `format` is an opcode for a date, a time, a number, a currency, a percent, and a count. `token` names a literal the app resolves when the node renders.

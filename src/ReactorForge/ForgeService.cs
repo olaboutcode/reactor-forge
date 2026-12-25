@@ -223,7 +223,7 @@ public sealed class ForgeService : IForgeService
         }
 
         cancellation.ThrowIfCancellationRequested();
-        if (!TryParse(body, out var parseError))
+        if (!TryOpen(body, url, out var parseError))
         {
             return await Recover(
                 stored,
@@ -264,7 +264,7 @@ public sealed class ForgeService : IForgeService
             return null;
         }
 
-        var rejected = await Gate(stored.Json, cancellation).ConfigureAwait(false);
+        var rejected = await Gate(stored.Json, Open(stored.Json, url), cancellation).ConfigureAwait(false);
         return rejected is null ? stored.Json : null;
     }
 
@@ -295,7 +295,7 @@ public sealed class ForgeService : IForgeService
             return null;
         }
 
-        if (TryParse(stored.Json, out var error))
+        if (TryOpen(stored.Json, url, out var error))
         {
             return stored;
         }
@@ -360,11 +360,11 @@ public sealed class ForgeService : IForgeService
         return await Serve(structure, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
     }
 
-    private static bool TryParse(string json, out Exception? error)
+    private bool TryOpen(string json, string? url, out Exception? error)
     {
         try
         {
-            Forge.Parse(json);
+            Open(json, url);
             error = null;
             return true;
         }
@@ -380,32 +380,45 @@ public sealed class ForgeService : IForgeService
         }
     }
 
+    private ForgeDocument Open(string json, string? url)
+    {
+        if (Forge.Find(json) is { } cached)
+        {
+            return cached;
+        }
+
+        if (url is not null && ReadLowered(url, json) is { } restored)
+        {
+            Forge.Remember(restored);
+            return restored;
+        }
+
+        return Forge.Parse(json);
+    }
+
+    private ForgeDocument? ReadLowered(string url, string json) =>
+        _store is ForgeFileCacheStore files ? files.TryReadLowered(_scope, url, json) : null;
+
+    private void WriteLowered(string? url, ForgeDocument document)
+    {
+        if (url is not null && _store is ForgeFileCacheStore files)
+        {
+            files.TryWriteLowered(_scope, url, document);
+        }
+    }
+
     private static ForgePhase FailedPhase(string message, Exception? error = null)
     {
         DebugHook.Report(ForgeDebugKind.RenderFailed, message: message, error: error);
         return new Failed(message);
     }
 
-    private async ValueTask<ForgePhase?> Gate(string json, CancellationToken cancellation)
+    private async ValueTask<ForgePhase?> Gate(string json, ForgeDocument document, CancellationToken cancellation)
     {
         var validate = _validate;
         if (validate is null)
         {
             return null;
-        }
-
-        ForgeDocument document;
-        try
-        {
-            document = Forge.Parse(json);
-        }
-        catch (JsonException error)
-        {
-            return FailedPhase(error.Message, error);
-        }
-        catch (FormatException error)
-        {
-            return FailedPhase(error.Message, error);
         }
 
         try
@@ -432,8 +445,20 @@ public sealed class ForgeService : IForgeService
         Action<ForgeIntent>? onIntent,
         CancellationToken cancellation)
     {
-        var rejected = await Gate(structure, cancellation).ConfigureAwait(false);
-        return rejected ?? View(structure, data, page, documentUrl, onNavigation, onIntent);
+        var document = Open(structure, documentUrl);
+        var rejected = await Gate(structure, document, cancellation).ConfigureAwait(false);
+        if (rejected is { } failed)
+        {
+            return failed;
+        }
+
+        var phase = View(structure, data, page, documentUrl, onNavigation, onIntent, document);
+        if (phase is Rendered)
+        {
+            WriteLowered(documentUrl, document);
+        }
+
+        return phase;
     }
 
     private async Task<ForgePhase> Serve(
@@ -473,13 +498,13 @@ public sealed class ForgeService : IForgeService
         string? page,
         string? documentUrl,
         Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent)
+        Action<ForgeIntent>? onIntent,
+        ForgeDocument document)
     {
-        var document = Forge.Parse(structure);
         var name = Forge.PageName(document, page);
         var node = Forge.Render(document, name, data, documentUrl: documentUrl, onNavigation: onNavigation, onIntent: onIntent);
         return node is null
             ? FailedPhase("The page is empty.")
-            : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title };
+            : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title, Document = document };
     }
 }

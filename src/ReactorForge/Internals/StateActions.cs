@@ -11,8 +11,7 @@ internal static class StateActions
     internal static void Listen(
         VisualNode visual,
         IReadOnlyList<Document.Action> actions,
-        JsonNode scope,
-        ScreenState state)
+        ScopeHold hold)
     {
         if (visual is not MauiReactor.IView view || !HasSet(actions))
         {
@@ -25,7 +24,7 @@ internal static class StateActions
             button.OnClicked(() =>
             {
                 previous?.Execute(null, EventArgs.Empty);
-                Run(actions, scope, state, button);
+                Run(actions, hold, button);
             });
             return;
         }
@@ -36,12 +35,12 @@ internal static class StateActions
             imageButton.OnClicked(() =>
             {
                 previous?.Execute(null, EventArgs.Empty);
-                Run(actions, scope, state, imageButton);
+                Run(actions, hold, imageButton);
             });
             return;
         }
 
-        view.OnTapped(() => Run(actions, scope, state, visual));
+        view.OnTapped(() => Run(actions, hold, visual));
     }
 
     private static bool HasSet(IReadOnlyList<Document.Action> actions)
@@ -66,35 +65,32 @@ internal static class StateActions
 
     private static void Run(
         IReadOnlyList<Document.Action> actions,
-        JsonNode scope,
-        ScreenState state,
+        ScopeHold hold,
         VisualNode visual)
     {
+        var scope = hold.Node ?? throw new InvalidOperationException("A tap has no row.");
+        var state = hold.State ?? throw new InvalidOperationException("A tap has no screen state.");
+        var container = ((IVisualNode)visual).GetContainerComponent();
         for (var index = 0; index < actions.Count; index++)
         {
             var action = actions[index];
             if (IsSet(action) && action.Command is Store store)
             {
-                Write(store, scope, state);
+                Write(store, scope, state, container as ForgeView);
             }
-        }
-
-        var container = ((IVisualNode)visual).GetContainerComponent();
-        if (container is ForgeView view)
-        {
-            view.NoteLiteral();
         }
 
         container?.InvalidateComponent();
     }
 
-    private static void Write(Store store, JsonNode scope, ScreenState state)
+    private static void Write(Store store, JsonNode scope, ScreenState state, ForgeView? view)
     {
         for (var index = 0; index < store.Assignments.Count; index++)
         {
             var assignment = store.Assignments[index];
             var formula = assignment.Formula ?? Formula.Lower(assignment.Value);
             state.Write(assignment.Key, Evaluation.Run(formula, scope, state));
+            view?.NoteLiteral(assignment.Key);
         }
     }
 }

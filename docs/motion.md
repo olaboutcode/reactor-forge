@@ -37,7 +37,7 @@ var json = ForgeMotionDsl.Write(ForgeDsl.Document().Page("show", card));
 
 ## Control the player
 
-`BindMotion` does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. `Forward` on a finished player does nothing until `Reset`.
+`BindMotion` does not start playback. `ForgeMotion.OnBind` receives the `MotionPlayer` when the view loads. The first argument is the motion `id`, or null when the recipe has none. Call `Forward`, `Reverse`, `Pause`, `Reset`, or `Resume` on that player. `Forward` on a finished player does nothing until `Reset`. A node the next render reuses is not bound again, so a player already started keeps running. A node built again binds and stays stopped.
 
 ```csharp
 using Reactor.Motion;

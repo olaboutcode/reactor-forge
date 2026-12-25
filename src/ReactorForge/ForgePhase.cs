@@ -31,6 +31,11 @@ public sealed record class Rendered(VisualNode Node)
     /// The title of the page. The host applies it to its own page.
     /// </summary>
     public string? Title { get; init; }
+
+    /// <summary>
+    /// The lowered document this node was rendered from.
+    /// </summary>
+    internal ForgeDocument? Document { get; init; }
 }
 
 /// <summary>

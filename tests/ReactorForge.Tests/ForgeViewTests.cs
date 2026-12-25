@@ -523,8 +523,10 @@ public sealed class ForgeViewTests
         Mount(view);
         await Done(view);
         var first = view.Render();
+        var button = Nodes(first)[1];
+        Own(button, view);
 
-        Click(Nodes(first)[1]);
+        Click(button);
 
         Assert.Equal("On", Value(Nodes(view.Render())[0]));
         Assert.Equal(1, handler.Count);
@@ -558,8 +560,10 @@ public sealed class ForgeViewTests
         Mount(view);
         await Done(view);
         var first = view.Render();
+        var button = Nodes(first)[1];
+        Own(button, view);
 
-        ClickImage(Nodes(first)[1]);
+        ClickImage(button);
 
         Assert.Equal("Clicked", Value(Nodes(view.Render())[0]));
         Assert.Equal(1, handler.Count);
@@ -664,7 +668,11 @@ public sealed class ForgeViewTests
 
     private static void Mount(ForgeView view) => Invoke(view, "OnMounted");
 
-    private static void Changed(ForgeView view) => Invoke(view, "OnPropsChanged");
+    private static void Changed(ForgeView view)
+    {
+        Invoke(view, "OnPropsChanged");
+        view.Render();
+    }
 
     private static void Unmount(ForgeView view) => Invoke(view, "OnWillUnmount");
 
@@ -726,6 +734,13 @@ public sealed class ForgeViewTests
             args: [0, index],
             culture: null);
         command.Execute(null, Assert.IsType<Microsoft.Maui.Controls.PositionChangedEventArgs>(args));
+    }
+
+    private static void Own(VisualNode node, ForgeView view)
+    {
+        var field = typeof(VisualNode).GetField("_containerComponent", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(node, view);
     }
 
     private static void Click(VisualNode node)

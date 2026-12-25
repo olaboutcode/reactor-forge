@@ -696,10 +696,14 @@ public sealed class ForgeTests
         Assert.Equal("expanded", Assert.Single(store.Assignments[0].Formula!.StateReads));
 
         var state = ScreenState.From(document, "home");
-        Forge.Render(document, "home", Data("""{ "title": "One", "expanded": true }"""), state);
-        Forge.Apply(document, "home", Data("""{ "title": "One", "expanded": true }"""), state, screen.Actions[0].Command);
+        var data = Data("""{ "title": "One", "expanded": true }""");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var again = Assert.IsType<MauiReactor.VStack>(Forge.Apply(document, "home", data, state, screen.Actions[0].Command));
+        var laid = Nodes(first);
+        var next = Nodes(again);
 
-        Assert.Equal(["false", "One", "true", "One"], values);
+        Assert.Equal(["false", "One", "true"], values);
+        Assert.Same(laid[1], next[1]);
         Assert.True(screen.State?["expanded"] is Flag { Value: false });
     }
 
@@ -1820,12 +1824,12 @@ public sealed class ForgeTests
             """)));
 
         Assert.Equal(4, Assigned(list, Microsoft.Maui.Controls.ItemsView.RemainingItemsThresholdProperty));
-        var rows = Repeated(list);
+        var slots = Slots(list);
         var template = ((MauiReactor.IItemsView)list).ItemTemplate;
         Assert.NotNull(template);
-        Assert.Same(rows[0], template(rows[0]));
-        Assert.Equal("One", Assigned(rows[0], Microsoft.Maui.Controls.Label.TextProperty));
-        Assert.Equal("Two", Assigned(rows[1], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Same(slots[0].Visual, template(slots[0]));
+        Assert.Equal("One", Assigned(slots[0].Visual, Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Two", Assigned(slots[1].Visual, Microsoft.Maui.Controls.Label.TextProperty));
     }
 
     [Fact]
@@ -1899,10 +1903,128 @@ public sealed class ForgeTests
         var document = ListDocument("collectionView", key: false);
         var state = ScreenState.From(document, "home");
         var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("ada", "Ada"), state));
+        var kept = Repeated(first);
+        var source = ((MauiReactor.IItemsView)first).ItemsSource;
         var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", Rows("ada", "Ada later"), state));
+        var again = Repeated(second);
 
-        Assert.NotSame(Repeated(first)[0], Repeated(second)[0]);
-        Assert.Equal("Ada later", Assigned(Repeated(second)[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Same(source, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.NotSame(kept[0], again[0]);
+        Assert.Equal("Ada later", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_keeps_the_unchanged_row_when_another_row_changes()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: false);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            Rows("ada", "Ada", "grace", "Grace"),
+            state));
+        var kept = Repeated(first);
+        var source = ((MauiReactor.IItemsView)first).ItemsSource;
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            Rows("ada", "Ada later", "grace", "Grace"),
+            state));
+        var again = Repeated(second);
+
+        Assert.Same(source, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.NotSame(kept[0], again[0]);
+        Assert.Same(kept[1], again[1]);
+        Assert.Equal("Ada later", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Grace", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_reuses_an_unchanged_label_when_another_value_changes()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "reuse-labels",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": "title" },
+                    { "name": "label", "value": { "lit": "Still" } }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state));
+        var laid = Nodes(first);
+
+        var second = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""{ "title": "Two" }"""), state));
+        var again = Nodes(second);
+
+        Assert.NotSame(first, second);
+        Assert.NotSame(laid[0], again[0]);
+        Assert.Same(laid[1], again[1]);
+        Assert.Equal("Two", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Still", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void A_set_the_list_does_not_read_keeps_that_list()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "reuse-list",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "note": "Off" },
+                  "children": [
+                    { "name": "label", "value": "state.note" },
+                    {
+                      "name": "collectionView",
+                      "items": "rows",
+                      "children": [ { "name": "label", "value": "title" } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "rows": [ { "title": "Ada" }, { "title": "Grace" } ] }""");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var laid = Nodes(first);
+        var list = Assert.IsType<MauiReactor.CollectionView>(laid[1]);
+        var rows = Repeated(list);
+        state.Write("note", JsonValue.Create("On"));
+        HashSet<string> keys = [with(StringComparer.Ordinal)];
+        keys.Add("note");
+
+        var second = Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            null,
+            null,
+            ForgeRenderReason.LocalLiteral,
+            keys));
+        var again = Nodes(second);
+        var kept = Assert.IsType<MauiReactor.CollectionView>(again[1]);
+
+        Assert.NotSame(first, second);
+        Assert.NotSame(laid[0], again[0]);
+        Assert.Same(list, kept);
+        Assert.Same(rows[0], Repeated(kept)[0]);
+        Assert.Same(rows[1], Repeated(kept)[1]);
+        Assert.Equal("On", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
     }
 
     [Fact]
@@ -2837,7 +2959,7 @@ public sealed class ForgeTests
     {
         var items = ((MauiReactor.IItemsView)list).ItemsSource;
         Assert.NotNull(items);
-        return [.. items.Cast<VisualNode>()];
+        return [.. items.Cast<object>().Select(item => item is RowCache.Slot slot ? slot.Visual : (VisualNode)item)];
     }
 
     private static VisualNode[] Nodes(VisualNode node)

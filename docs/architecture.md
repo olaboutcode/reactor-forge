@@ -71,13 +71,12 @@ sequenceDiagram
   alt Data callback still running
     Note over View: phase stays Loading
   else new Data, structure already loaded
-    View->>Parse: same JSON
-    Note over Parse: known version returns the lowered document
-    Parse-->>View: document
-    View->>Render: DataChanged
-    Render-->>Host: new tree, motion bound and stopped
+    Note over View: the held document, no Parse
+    View->>Render: DataChanged, once
+    Render-->>Host: changed nodes are new, the rest stay
   else CacheFirst, fresh accepted body
     Cache-->>View: stored body
+    Note over View: file store reads the lowered file when it matches, otherwise Parse
     View->>Parse: JSON
     Parse-->>View: document
     View->>Render: CacheShown
@@ -100,7 +99,7 @@ sequenceDiagram
     else first body
       Cache-->>View: JSON
       View->>Parse: JSON
-      Note over Parse: miss stores the lowered document
+      Note over Parse: miss keeps the lowered document while it is held
       Parse-->>View: document
       View->>Render: FirstLoad
       Render-->>Host: VisualNode
@@ -112,7 +111,7 @@ That picture is the short form. The full order is in [Lifecycle scenarios](runti
 
 `ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
 
-`ConfigureCache` stores the structure JSON. `Forge.Parse` stores the lowered document for one `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page bag stays with the page name.
+`ConfigureCache` stores the structure JSON. `ForgeFileCacheStore` also keeps one lowered file per URL. A custom store keeps only the JSON it writes. `Forge.Parse` returns the lowered document while something still holds that `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page bag stays with the page name.
 
 The cache policies, the validator, and the errors are in [runtime](runtime.md). `ConfigureDebug` reads a re-render from `RenderStarted` and a failure from `RenderFailed`.
 

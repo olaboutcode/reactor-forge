@@ -19,15 +19,70 @@ internal static class RowCache
     /// </summary>
     internal sealed class Slot
     {
+        private readonly HashSet<string> _reads = [with(StringComparer.Ordinal)];
+
         private VisualNode? _visual;
 
         internal Slot(string key) => Key = key;
 
         internal string Key { get; }
 
+        internal string Content { get; set; } = "";
+
+        internal int Tokens { get; set; }
+
+        internal bool UsesTokens { get; set; }
+
+        internal bool Changed { get; private set; }
+
         internal VisualNode Visual => _visual ?? throw new InvalidOperationException("A row has no visual.");
 
-        internal void Show(VisualNode visual) => _visual = visual;
+        internal void Show(VisualNode visual)
+        {
+            Changed = !ReferenceEquals(_visual, visual);
+            _visual = visual;
+        }
+
+        internal void KeepVisual() => Changed = false;
+
+        internal void ReadFrom(IReadOnlySet<string> reads)
+        {
+            _reads.Clear();
+            foreach (var key in reads)
+            {
+                _reads.Add(key);
+            }
+        }
+
+        internal bool Matches(string content, int tokens, RenderFrame? frame)
+        {
+            if (_visual is null || !string.Equals(Content, content, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (UsesTokens && Tokens != tokens)
+            {
+                return false;
+            }
+
+            if (frame is not { LiteralOnly: true })
+            {
+                return true;
+            }
+
+            foreach (var key in frame.LiteralKeys)
+            {
+                if (_reads.Contains(key))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        internal void Settle() => Changed = false;
     }
 
     internal static bool Applies(ComponentNode node) =>
@@ -68,14 +123,24 @@ internal static class RowCache
 #pragma warning disable IDE0028 // ObservableCollection has no collection expression.
             lists.Add(scope, new ObservableCollection<Slot>(built));
 #pragma warning restore IDE0028
+            Settle(built);
             return;
         }
 
-        rows.Clear();
-        for (var index = 0; index < built.Count; index++)
+        if (SameKeys(rows, built))
         {
-            rows.Add(built[index]);
+            Replace(rows, built);
+            return;
         }
+
+        Patch(rows, built);
+    }
+
+    internal static Slot? At(ScreenState state, string scope, int index)
+    {
+        return Page(state).Lists.TryGetValue(scope, out var rows) && (uint)index < (uint)rows.Count
+            ? rows[index]
+            : null;
     }
 
     internal static VisualNode Apply(ComponentNode node, VisualNode visual, ScreenState state)
@@ -86,11 +151,91 @@ internal static class RowCache
 
     private static ObservableCollection<Slot>? Listed(ComponentNode node, ScreenState state)
     {
-        return node.KeyFormula is null || node.Items is not Document.Path items || !Applies(node)
+        return !Applies(node) || node.Items is not Document.Path items
             ? null
             : Page(state).Lists.TryGetValue(Scope(node, items), out var rows)
                 ? rows
                 : null;
+    }
+
+    private static bool SameKeys(ObservableCollection<Slot> rows, List<Slot> built)
+    {
+        if (rows.Count != built.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < built.Count; index++)
+        {
+            if (!string.Equals(rows[index].Key, built[index].Key, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void Replace(ObservableCollection<Slot> rows, List<Slot> built)
+    {
+        for (var index = 0; index < built.Count; index++)
+        {
+            if (!ReferenceEquals(rows[index], built[index]) || built[index].Changed)
+            {
+                rows[index] = built[index];
+            }
+
+            built[index].Settle();
+        }
+    }
+
+    private static void Settle(List<Slot> built)
+    {
+        for (var index = 0; index < built.Count; index++)
+        {
+            built[index].Settle();
+        }
+    }
+
+    private static void Patch(ObservableCollection<Slot> rows, List<Slot> built)
+    {
+        for (var index = 0; index < built.Count; index++)
+        {
+            var slot = built[index];
+            var current = IndexOf(rows, slot);
+            if (current < 0)
+            {
+                rows.Insert(index, slot);
+            }
+            else if (current != index)
+            {
+                rows.Move(current, index);
+            }
+            else if (slot.Changed)
+            {
+                rows[index] = slot;
+            }
+
+            slot.Settle();
+        }
+
+        while (rows.Count > built.Count)
+        {
+            rows.RemoveAt(rows.Count - 1);
+        }
+    }
+
+    private static int IndexOf(ObservableCollection<Slot> rows, Slot slot)
+    {
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (ReferenceEquals(rows[index], slot))
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     private static VisualNode Source(VisualNode visual, ObservableCollection<Slot> rows)

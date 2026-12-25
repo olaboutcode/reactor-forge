@@ -1,5 +1,8 @@
+using System.Collections;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace ReactorForge.Tests;
 
@@ -85,11 +88,119 @@ public sealed class ForgeFileCacheStoreTests
     }
 
     [Fact]
+    public async Task A_lowered_file_round_trips_and_remove_deletes_it()
+    {
+        const string url = "http://localhost/one";
+        const string payload = """
+            { "version": "file-round", "pages": { "home": { "name": "label", "value": "title" } } }
+            """;
+        Forge.ClearComponents();
+        var document = Forge.Parse(payload);
+        await using var directory = new TempDirectory();
+        var store = new ForgeFileCacheStore(directory.Path);
+        await store.WriteAsync("ada", url, payload, DateTimeOffset.UnixEpoch);
+        Assert.True(store.TryWriteLowered("ada", url, document));
+        Forge.ClearDocuments();
+
+        var restored = store.TryReadLowered("ada", url, payload);
+        Assert.NotNull(restored);
+        Assert.Equal("file-round", restored.Version);
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(
+            restored,
+            "home",
+            JsonNode.Parse("""{"title":"Ada"}""")!));
+        Assert.Equal("Ada", Text(label));
+
+        await store.RemoveAsync("ada", url);
+
+        Assert.Null(await store.ReadAsync("ada", url));
+        Assert.False(File.Exists(store.LoweredPath("ada", url)));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
+    public void A_bad_catalog_stamp_deletes_the_lowered_file()
+    {
+        const string url = "http://localhost/one";
+        const string payload = """
+            { "version": "file-stamp", "pages": { "home": { "name": "label", "value": "title" } } }
+            """;
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+        var path = store.LoweredPath("", url);
+        var bytes = File.ReadAllBytes(path);
+        var at = Encoding.UTF8.GetString(bytes).IndexOf(PropertyTables.CatalogId, StringComparison.Ordinal);
+        Assert.True(at > 0);
+        bytes[at] ^= 0x1;
+        File.WriteAllBytes(path, bytes);
+
+        Assert.Null(store.TryReadLowered("", url, payload));
+        Assert.False(File.Exists(path));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
+    public void A_lowered_file_for_another_version_is_deleted()
+    {
+        const string url = "http://localhost/one";
+        const string payload = """
+            { "version": "file-a", "pages": { "home": { "name": "label", "value": "title" } } }
+            """;
+        const string newer = """
+            { "version": "file-b", "pages": { "home": { "name": "label", "value": "title" } } }
+            """;
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+
+        Assert.Null(store.TryReadLowered("", url, newer));
+        Assert.False(File.Exists(store.LoweredPath("", url)));
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
     public void A_blank_directory_is_rejected()
     {
         var error = Assert.Throws<ArgumentException>(() => new ForgeFileCacheStore(" "));
 
         Assert.Equal("directory", error.ParamName);
+    }
+
+    private static string Text(VisualNode label)
+    {
+        var bag = Bag(label);
+        return bag.Contains(Microsoft.Maui.Controls.Label.TextProperty)
+            ? Assert.IsType<string>(bag[Microsoft.Maui.Controls.Label.TextProperty])
+            : "";
+    }
+
+    private static IDictionary Bag(VisualNode node)
+    {
+        var field = typeof(VisualNode).GetField("_propertiesToSet", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(node) as IDictionary
+            ?? throw new InvalidOperationException("MauiReactor did not keep the property bag.");
+    }
+
+    private sealed class TempDirectorySync : IDisposable
+    {
+        public TempDirectorySync()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "reactor-forge-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
     }
 
     private sealed class TempDirectory : IAsyncDisposable

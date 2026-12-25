@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,9 +8,22 @@ namespace ReactorForge.Internals;
 
 /// <summary>
 /// Runs a postfix formula against a row. A path that starts with <c>state</c> reads the screen bag.
+/// One render remembers a non-state path on the scope object it already read.
 /// </summary>
 internal static class Evaluation
 {
+    [ThreadStatic]
+    private static ConditionalWeakTable<JsonNode, Dictionary<string, JsonNode?>>? _paths;
+
+    internal static ConditionalWeakTable<JsonNode, Dictionary<string, JsonNode?>>? Begin()
+    {
+        var previous = _paths;
+        _paths = [];
+        return previous;
+    }
+
+    internal static void End(ConditionalWeakTable<JsonNode, Dictionary<string, JsonNode?>>? previous) =>
+        _paths = previous;
     public static JsonNode? Run(Formula formula, JsonNode? scope, ScreenState? state = null)
     {
         ArgumentNullException.ThrowIfNull(formula);
@@ -120,13 +134,35 @@ internal static class Evaluation
 
     internal static JsonNode? Read(JsonNode? node, IReadOnlyList<string> segments, ScreenState? state = null)
     {
-        var start = 0;
         if (segments.Count > 0 && string.Equals(segments[0], "state", StringComparison.Ordinal))
         {
-            node = segments.Count == 1 ? null : state?.Read(segments[1]);
-            start = 2;
+            return Walk(segments.Count == 1 ? null : state?.Read(segments[1]), segments, 2);
         }
 
+        if (node is null || _paths is null)
+        {
+            return Walk(node, segments, 0);
+        }
+
+        if (!_paths.TryGetValue(node, out var map))
+        {
+            map = [with(StringComparer.Ordinal)];
+            _paths.Add(node, map);
+        }
+
+        var key = string.Join('\u001f', segments);
+        if (map.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var read = Walk(node, segments, 0);
+        map[key] = read;
+        return read;
+    }
+
+    private static JsonNode? Walk(JsonNode? node, IReadOnlyList<string> segments, int start)
+    {
         for (var index = start; index < segments.Count; index++)
         {
             if (node is not JsonObject item)

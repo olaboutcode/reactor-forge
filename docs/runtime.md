@@ -33,9 +33,9 @@ The call shapes are in the [reference](reference.md#forgeservice) and [ForgeView
 
 Two stores, and they hold different things.
 
-`Forge.Parse` keeps the lowered document for one `version`. The cache holds the opcodes and the packed properties. The same version returns that document. Screen state is not part of it.
+`Forge.Parse` keeps the lowered document while something still holds that `version`. The cache holds the opcodes and the packed properties. The same version returns that document and does not read the JSON again. A document nobody holds can be collected. Screen state is not part of it.
 
-`ConfigureCache` keeps the structure JSON for a scope and a URL. The data document and the screen state stay out of that store. `Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one.
+`ConfigureCache` keeps the structure JSON for a scope and a URL. `ForgeFileCacheStore` also keeps one lowered file beside that JSON. A custom store keeps only the JSON it writes. The data document and the screen state stay out of that store. `Policy`, `Scope`, and `Store` return the same `ForgeCache`. A later `ConfigureCache` call replaces the earlier one.
 
 | Policy | What it does |
 |---|---|
@@ -61,7 +61,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-`Parse` keeps one lowered document per `version`. `Render` builds a new tree, binds motion, and leaves playback stopped. `OnBind` receives the player. While the phase is `Rendered`, the view's own render calls `Show` again with `Invalidated`. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
+`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
 
 ### 1. First load (cold, no cache)
 
@@ -75,9 +75,10 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 ### 2. Same version, new data document
 
 - `Data` is a new node and the loaded structure has the same `version`. There is no fetch.
-- `Show` is `DataChanged`. `Parse` is a `ParseCacheHit` and does not lower again.
-- `Render` builds a new tree. The previous tree is left as it was. Places on the same `id` are `PositionRestored`. The bag stays.
-- The view then builds once more with `Invalidated`. `Parse` is a hit again.
+- The view already holds the lowered document, so this path does not call `Parse`.
+- `Show` is `DataChanged`, once. A node whose values and children are unchanged is the same `VisualNode`. A node that changed is built again. Places on the same `id` are `PositionRestored`. The bag stays.
+- A reused node is not bound again, so a player already started keeps running. A rebuilt node binds and stays stopped.
+- A later render with no new input returns that tree and does not start another render.
 - The user sees the same layout with the new values.
 - `VersionUnchanged` is the later fetch that matches a body already drawn from cache. That path returns before `Show`.
 
@@ -87,13 +88,14 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 - The same `id` gets its scroll, focus, or carousel index back (`PositionRestored`). A changed `id` does not.
 - The [policy](#caching) stores the body when that policy stores one. The user sees the new layout with those places restored.
 - The bag follows the page name, not the `version`. Keys the user already wrote stay, even when the new initial `state` differs. An entry `id` the bag does not hold is seeded. A new page name, a new url, and disposing the view drop the bag.
-- A new version and a new data document both bind motion again and leave it stopped. `OnBind` receives the new player. `VersionUnchanged` does not bind again, so a player already started keeps running. The `Invalidated` build after a data change binds again and stays stopped. See [Motion](motion.md).
+- A new version binds motion again and leaves it stopped. `OnBind` receives the new player. A data change binds only the nodes that were built again. A reused node keeps the player that is already running. `VersionUnchanged` does not bind again. See [Motion](motion.md).
 
 ### 4. Local literal update
 
 - `Set`, or an `entry` with an `id`, writes the bag. There is no fetch and no `Parse`.
 - `Set` renders with `LocalLiteral`. An entry renders only when another node reads that key.
 - An edit no other node reads leaves the tree and the player. The typed text stays on the control.
+- A list whose rows do not read that key stays the same visual. The nodes that read it are built again.
 - Nodes that read `state.<key>` show the new literal. A value outside the bag rules fails. See [Errors](#errors).
 
 ### 5. Async data callback and `CacheFirst`
@@ -125,8 +127,8 @@ builder.UseReactorForge(forge => forge.ConfigureDebug(debug =>
 
 | Kind | When it fires | What it carries |
 | --- | --- | --- |
-| `ParseCacheHit` | `Parse` returns the lowered document already stored for that `version`. | `Path` is the version. |
-| `ParseCacheMiss` | `Parse` lowers a version it has not stored. | `Path` is the version. |
+| `ParseCacheHit` | `Parse` returns the lowered document something still holds for that `version`. | `Path` is the version. |
+| `ParseCacheMiss` | `Parse` lowers a version nothing holds. | `Path` is the version. |
 | `RenderStarted` | A caller builds the tree, or leaves the tree that is already showing. | `Reason` is one or more of `FirstLoad`, `VersionChanged`, `VersionUnchanged`, `DataChanged`, `PageChanged`, `HandlersChanged`, `CallbackCompleted`, `CacheShown`, `LocalLiteral`, and `Invalidated`. |
 | `RenderFailed` | A load or a render fails, including a failure that leaves the stored page on screen. | `Message` is the text. `Error` is the exception when one was thrown. `Path` is set only when the throw site has a node path. |
 | `PositionRestored` | A stored scroll, focus, or carousel index is written onto an `id`. | `Path` is that `id`. `Place` is `Scroll`, `Focus`, or `Carousel`. |
@@ -140,7 +142,7 @@ A failure is `RenderFailed`. `Message` is the text `Failed` shows. `Error` is th
 
 - A failed fetch that keeps a stored page reports `RenderFailed` and stays `Rendered`. When that body is already drawn, the next event is `VersionUnchanged`.
 - A rejected document is `The document was rejected.` and the phase is `Failed`.
-- A data-only change is `ParseCacheHit`, then `DataChanged`.
+- A data-only change is `DataChanged`. The view does not parse a version it already holds. A later render with no new input does not report `RenderStarted`.
 - A missing `PositionRestored` after `VersionChanged` means that `id` was not in the new tree.
 - `LocalLiteralsCleared` is skipped when no bag and no place table exist.
 

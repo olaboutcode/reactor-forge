@@ -22,8 +22,7 @@ internal static class Forms
     internal static void Listen(
         VisualNode visual,
         IReadOnlyList<Document.Action> actions,
-        JsonNode? item,
-        ScreenState state,
+        ScopeHold hold,
         IReadOnlyList<string> inputs)
     {
         if (!HasSubmit(actions) || visual is not (MauiReactor.Button or MauiReactor.ImageButton or MauiReactor.Entry))
@@ -35,7 +34,7 @@ internal static class Forms
         {
             pending = [];
             Bindings.Add(visual, pending);
-            Arm(visual, pending, item, state, inputs);
+            Arm(visual, pending, hold, inputs);
         }
 
         pending.Add(actions);
@@ -63,8 +62,7 @@ internal static class Forms
     private static void Arm(
         VisualNode visual,
         List<IReadOnlyList<Document.Action>> pending,
-        JsonNode? item,
-        ScreenState state,
+        ScopeHold hold,
         IReadOnlyList<string> inputs)
     {
         if (visual is MauiReactor.Button button)
@@ -73,7 +71,7 @@ internal static class Forms
             button.OnClicked(() =>
             {
                 previous?.Execute(null, EventArgs.Empty);
-                Run(pending, item, state, inputs);
+                Run(pending, hold, inputs);
             });
             return;
         }
@@ -84,23 +82,24 @@ internal static class Forms
             imageButton.OnClicked(() =>
             {
                 previous?.Execute(null, EventArgs.Empty);
-                Run(pending, item, state, inputs);
+                Run(pending, hold, inputs);
             });
             return;
         }
 
         if (visual is MauiReactor.Entry entry)
         {
-            entry.OnCompleted(() => Run(pending, item, state, inputs));
+            entry.OnCompleted(() => Run(pending, hold, inputs));
         }
     }
 
     private static void Run(
         List<IReadOnlyList<Document.Action>> pending,
-        JsonNode? item,
-        ScreenState state,
+        ScopeHold hold,
         IReadOnlyList<string> inputs)
     {
+        var state = hold.State ?? throw new InvalidOperationException("A submit has no screen state.");
+        var fields = state.Inputs ?? inputs;
         for (var index = 0; index < pending.Count; index++)
         {
             var actions = pending[index];
@@ -108,7 +107,7 @@ internal static class Forms
             {
                 if (actions[action].Command is Submit command && IsSubmit(actions[action]))
                 {
-                    Send(command, item, state, inputs);
+                    Send(command, hold.Node, state, fields);
                 }
             }
         }

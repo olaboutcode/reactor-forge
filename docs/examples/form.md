@@ -25,7 +25,7 @@ var document = ForgeDsl.Document().Page(
 
 `Label(ForgeDsl.Lit("Profile"))` does not read the data document. `Entry(Path("name"))` reads `name`. That path seeds the key when the value is a literal and the bag does not hold it yet. A missing path stores nothing. `State` puts the empty literal in the bag first, so the field starts empty. An empty string is a literal.
 
-The snapshot is the names passed to `Submit`. The values are the screen state for those keys. The parsed document stays cached. The bag lives with the render.
+The snapshot is the names passed to `Submit`. The values are the screen state for those keys. The lowered document stays cached while the view holds it. The bag lives with the render.
 
 ## App
 

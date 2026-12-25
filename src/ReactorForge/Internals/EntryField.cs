@@ -46,7 +46,7 @@ internal static class EntryField
                 var container = ((IVisualNode)entry).GetContainerComponent();
                 if (container is ForgeView view)
                 {
-                    view.NoteLiteral();
+                    view.NoteLiteral(id);
                 }
 
                 container?.InvalidateComponent();

@@ -8,6 +8,7 @@ namespace ReactorForge;
 /// Stores one structure document per scope and URL as a file.
 /// The folder name is the ordinal SHA-256 of the scope. The file name is the ordinal SHA-256 of the URL.
 /// The file starts with the timestamp the service passed, then the structure JSON.
+/// A lowered sibling uses the same name with a <c>.lowered</c> suffix. Remove deletes both.
 /// A write replaces the file through a temporary file.
 /// </summary>
 public sealed class ForgeFileCacheStore : IForgeCacheStore
@@ -123,7 +124,39 @@ public sealed class ForgeFileCacheStore : IForgeCacheStore
 
     private void Remove(string scope, string url)
     {
-        var path = PathOf(scope, url);
+        Delete(PathOf(scope, url));
+        Delete(LoweredPath(scope, url));
+    }
+
+    internal ForgeDocument? TryReadLowered(string scope, string url, string json)
+    {
+        lock (_gate)
+        {
+            var path = LoweredPath(scope, url);
+            return File.Exists(path) ? Internals.LoweredFile.TryRead(path, json) : null;
+        }
+    }
+
+    internal bool TryWriteLowered(string scope, string url, ForgeDocument document)
+    {
+        lock (_gate)
+        {
+            var path = LoweredPath(scope, url);
+            if (File.Exists(path))
+            {
+                return true;
+            }
+
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            return Internals.LoweredFile.TryWrite(path, document);
+        }
+    }
+
+    internal string LoweredPath(string scope, string url) =>
+        System.IO.Path.Combine(_directory, Hash(scope), Hash(url) + ".lowered");
+
+    private static void Delete(string path)
+    {
         if (File.Exists(path))
         {
             File.Delete(path);

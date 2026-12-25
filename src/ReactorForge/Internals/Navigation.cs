@@ -20,8 +20,7 @@ internal static class Navigation
     internal static void Listen(
         VisualNode visual,
         IReadOnlyList<Document.Action> actions,
-        JsonNode scope,
-        ScreenState state,
+        ScopeHold hold,
         Link link)
     {
         if (visual is not MauiReactor.IView view || !HasHost(actions))
@@ -32,17 +31,17 @@ internal static class Navigation
         // A button and an image button keep the touch, so a gesture recognizer on either never runs.
         if (visual is MauiReactor.Button button)
         {
-            button.OnClicked(() => Run(actions, scope, state, link));
+            button.OnClicked(() => Run(actions, hold, link));
             return;
         }
 
         if (visual is MauiReactor.ImageButton imageButton)
         {
-            imageButton.OnClicked(() => Run(actions, scope, state, link));
+            imageButton.OnClicked(() => Run(actions, hold, link));
             return;
         }
 
-        view.OnTapped(() => Run(actions, scope, state, link));
+        view.OnTapped(() => Run(actions, hold, link));
     }
 
     private static bool HasHost(IReadOnlyList<Document.Action> actions)
@@ -74,10 +73,11 @@ internal static class Navigation
 
     private static void Run(
         IReadOnlyList<Document.Action> actions,
-        JsonNode item,
-        ScreenState state,
+        ScopeHold hold,
         Link link)
     {
+        var item = hold.Node ?? throw new InvalidOperationException("A tap has no row.");
+        var state = hold.State ?? throw new InvalidOperationException("A tap has no screen state.");
         for (var index = 0; index < actions.Count; index++)
         {
             var action = actions[index];

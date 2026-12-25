@@ -12,6 +12,10 @@ public sealed class ScreenState
 
     int used;
 
+    internal Internals.RenderFrame Frame { get; } = new();
+
+    internal List<string>? Inputs { get; set; }
+
     /// <summary>
     /// Copies the initial literals from <paramref name="page"/>.
     /// </summary>

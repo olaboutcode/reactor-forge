@@ -7,6 +7,11 @@ internal static class Tokens
 {
     private static Dictionary<string, string> Map = [with(StringComparer.Ordinal)];
 
+    /// <summary>
+    /// Bumps when the map is replaced or cleared. A node that reads a token stores this and rebuilds when it changes.
+    /// </summary>
+    internal static int Generation { get; private set; }
+
     internal static void Replace(IReadOnlyDictionary<string, string> tokens)
     {
         ArgumentNullException.ThrowIfNull(tokens);
@@ -22,9 +27,14 @@ internal static class Tokens
         }
 
         Map = next;
+        Generation++;
     }
 
-    internal static void Clear() => Map = [with(StringComparer.Ordinal)];
+    internal static void Clear()
+    {
+        Map = [with(StringComparer.Ordinal)];
+        Generation++;
+    }
 
     internal static string Resolve(string name)
     {
