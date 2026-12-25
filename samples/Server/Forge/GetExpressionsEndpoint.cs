@@ -24,6 +24,7 @@ public static class GetExpressionsEndpoint
         Expressions.StartsWith.Map(routes);
         Expressions.EndsWith.Map(routes);
         Expressions.Match.Map(routes);
+        Expressions.Search.Map(routes);
         Expressions.If.Map(routes);
         Expressions.Coalesce.Map(routes);
         Expressions.Format.Map(routes);

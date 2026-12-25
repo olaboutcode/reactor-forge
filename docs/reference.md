@@ -1235,7 +1235,7 @@ The routes:
 - Catalog: `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, `indicator-view`.
 - Navigation: `push`, `sheet`.
 - Commands: `navigate`, `set`, `submit`, `popup`, `intent`, `back`.
-- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, `sum`, `min`, and `max`, plus `filter-and`, `filter-or`, and `filter-not`, then `contains`, `starts-with`, `ends-with`, and `match`.
+- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, `sum`, `min`, and `max`, plus `filter-and`, `filter-or`, and `filter-not`, then `contains`, `starts-with`, `ends-with`, `match`, and `search`.
 - When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`.
 - Templates: `rows`, `primitive`.
 - State: `boolean`, `number`, `path`.
@@ -1244,7 +1244,7 @@ The routes:
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
 
-`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true, then counts them and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`.
+`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true, then counts them and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`, and `filter` keeps the rows whose `title` contains that text. An empty query matches every title.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`.
 

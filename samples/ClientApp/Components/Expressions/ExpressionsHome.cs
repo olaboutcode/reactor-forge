@@ -31,6 +31,7 @@ internal sealed class ExpressionsHome : Component
                 GroupList.Row("Starts with", () => PageNavigation.Push<StartsWithExample>(), ink),
                 GroupList.Row("Ends with", () => PageNavigation.Push<EndsWithExample>(), ink),
                 GroupList.Row("Match", () => PageNavigation.Push<MatchExample>(), ink),
+                GroupList.Row("Search", () => PageNavigation.Push<SearchExample>(), ink),
                 GroupList.Row("If", () => PageNavigation.Push<IfExample>(), ink),
                 GroupList.Row("Coalesce", () => PageNavigation.Push<CoalesceExample>(), ink),
                 GroupList.Section("Format"),
