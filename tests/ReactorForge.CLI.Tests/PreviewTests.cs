@@ -11,6 +11,30 @@ public sealed class PreviewTests
     }
 
     [Fact]
+    public async Task Help_describes_what_the_tool_can_do()
+    {
+        var (Code, Output, Error) = await Run("--help");
+        Assert.Equal(0, Code);
+        Assert.Equal("", Error);
+        Assert.Contains("Check a document and print its JSON.", Output, StringComparison.Ordinal);
+        Assert.Contains(".cs snippet", Output, StringComparison.Ordinal);
+        Assert.Contains("--data", Output, StringComparison.Ordinal);
+        Assert.Contains("state", Output, StringComparison.Ordinal);
+        Assert.Contains("--page", Output, StringComparison.Ordinal);
+        Assert.Contains("exits with code 1", Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Short_help_prints_the_same_text()
+    {
+        var full = await Run("--help");
+        var (Code, Output, Error) = await Run("-h");
+        Assert.Equal(0, Code);
+        Assert.Equal("", Error);
+        Assert.Equal(full.Output, Output);
+    }
+
+    [Fact]
     public async Task Check_failure_prints_the_message()
     {
         var document = Temp("check.json", """

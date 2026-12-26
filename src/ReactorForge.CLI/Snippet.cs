@@ -14,7 +14,7 @@ internal static class Snippet
     {
         ArgumentNullException.ThrowIfNull(code);
         var source = code.Trim();
-        if (source.EndsWith(';'))
+        if (source.EndsWith(';', StringComparison.Ordinal))
         {
             source = source[..^1];
         }

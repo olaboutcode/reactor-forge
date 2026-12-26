@@ -13,9 +13,24 @@ internal static class Preview
 {
     internal const string Usage = """
         Reactor.Forge.CLI <document> [--data <file>] [--page <name>]
+        Reactor.Forge.CLI --help
 
         <document> is a JSON file, or a .cs snippet that returns a ForgeDocument.
         --data is the data JSON. --page names the page. One page is the default.
+        """;
+
+    internal const string Help = """
+        Reactor.Forge.CLI <document> [--data <file>] [--page <name>]
+        Reactor.Forge.CLI --help
+
+        Check a document and print its JSON. Pass data to evaluate each path and opcode.
+
+        <document>  A JSON file, or a .cs snippet that returns a ForgeDocument.
+        --data      The data JSON file. A path reads that file. A path that starts with state reads the page bag. A collection child is evaluated once per row.
+        --page      The page to evaluate. A document with one page uses that page.
+        --help      Show this help. -h shows the same text.
+
+        A failed check prints the message and exits with code 1.
         """;
 
     internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error)
@@ -23,6 +38,12 @@ internal static class Preview
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (WantsHelp(args))
+        {
+            await output.WriteLineAsync(Help).ConfigureAwait(false);
+            return 0;
+        }
+
         if (!TryRead(args, out var request, out var message))
         {
             await error.WriteLineAsync(message).ConfigureAwait(false);
@@ -145,6 +166,19 @@ internal static class Preview
 
         value = "";
         message = "Missing the value for " + name + ".";
+        return false;
+    }
+
+    private static bool WantsHelp(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (Is(arg, "--help") || Is(arg, "-h"))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 

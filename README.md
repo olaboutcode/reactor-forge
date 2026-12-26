@@ -34,12 +34,13 @@ The rest of the walk, a second page, and navigation are in [Getting started](doc
 `Reactor.Forge.CLI` checks a document and prints the JSON. Pass data to evaluate each path and opcode.
 
 ```bash
+dotnet run --project src/ReactorForge.CLI -- --help
 dotnet run --project src/ReactorForge.CLI -- home.json
 dotnet run --project src/ReactorForge.CLI -- home.json --data data.json --page home
 dotnet run --project src/ReactorForge.CLI -- home.cs --data data.json
 ```
 
-`home.cs` is a snippet that returns a `ForgeDocument`. A failed check prints the message and exits with code 1. A path reads the data document. A path that starts with `state` reads the page bag. A collection child is evaluated once per row.
+`--help` and `-h` print what the tool can do. `home.cs` is a snippet that returns a `ForgeDocument`. A failed check prints the message and exits with code 1. A path reads the data document. A path that starts with `state` reads the page bag. A collection child is evaluated once per row.
 
 ## Docs
 
