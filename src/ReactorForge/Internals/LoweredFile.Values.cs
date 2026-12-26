@@ -303,12 +303,12 @@ internal static partial class LoweredFile
                 break;
             case Toggle toggle:
                 writer.Write((byte)7);
-                writer.Write(toggle.Key);
+                writer.Write(toggle.StateKey);
                 break;
             case Increment increment:
                 writer.Write((byte)8);
-                writer.Write(increment.Key);
-                writer.Write(increment.By);
+                writer.Write(increment.StateKey);
+                writer.Write(increment.Step);
                 break;
             default:
                 throw new InvalidDataException("A command cannot be stored.");
@@ -322,7 +322,7 @@ internal static partial class LoweredFile
         for (var index = 0; index < store.Assignments.Count; index++)
         {
             var assignment = store.Assignments[index];
-            writer.Write(assignment.Key);
+            writer.Write(assignment.StateKey);
             WriteExpr(writer, assignment.Value);
             WriteOptionalFormula(writer, assignment.Formula);
         }

@@ -92,15 +92,15 @@ internal static class StateActions
             case Store store:
                 for (var index = 0; index < store.Assignments.Count; index++)
                 {
-                    view?.NoteLiteral(store.Assignments[index].Key);
+                    view?.NoteLiteral(store.Assignments[index].StateKey);
                 }
 
                 break;
             case Toggle toggle:
-                view?.NoteLiteral(toggle.Key);
+                view?.NoteLiteral(toggle.StateKey);
                 break;
             case Increment increment:
-                view?.NoteLiteral(increment.Key);
+                view?.NoteLiteral(increment.StateKey);
                 break;
             default:
                 break;

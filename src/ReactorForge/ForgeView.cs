@@ -116,12 +116,12 @@ public partial class ForgeView : Component<ForgeViewState>
     bool Due => _drawn != _epoch;
 
     /// <summary>
-    /// The next render of this view is a local literal write of <paramref name="key"/>.
+    /// The next render of this view is a local literal write of <paramref name="stateKey"/>.
     /// </summary>
-    internal void NoteLiteral(string key)
+    internal void NoteLiteral(string stateKey)
     {
         _pendingReason = ForgeRenderReason.LocalLiteral;
-        _literalKeys.Add(key);
+        _literalKeys.Add(stateKey);
         Touch();
     }
 

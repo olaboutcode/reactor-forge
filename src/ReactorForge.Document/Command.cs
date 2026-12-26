@@ -40,9 +40,9 @@ public sealed record class Intent(string Name, Expr? Value = null)
 }
 
 /// <summary>
-/// One key written into the screen state.
+/// One state key written into the screen state.
 /// </summary>
-public sealed record class Assignment(string Key, Expr Value)
+public sealed record class Assignment(string StateKey, Expr Value)
 {
     /// <summary>
     /// <see cref="Value"/> lowered to postfix opcodes. <see cref="Formula.StateReads"/> lists the state keys it reads.
@@ -66,11 +66,11 @@ public sealed record class Submit(string Form, IReadOnlyList<string>? Fields);
 public sealed record class Back;
 
 /// <summary>
-/// Flips a bool in the screen state. A missing key starts at false.
+/// Flips a bool in the screen state. A missing state key starts at false.
 /// </summary>
-public sealed record class Toggle(string Key);
+public sealed record class Toggle(string StateKey);
 
 /// <summary>
-/// Adds <see cref="By"/> to a number in the screen state. A missing key starts at 0.
+/// Adds <see cref="Step"/> to a number in the screen state. A missing state key starts at 0.
 /// </summary>
-public sealed record class Increment(string Key, double By);
+public sealed record class Increment(string StateKey, double Step);

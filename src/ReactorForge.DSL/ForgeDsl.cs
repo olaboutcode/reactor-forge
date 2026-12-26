@@ -48,10 +48,10 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Stores <paramref name="body"/> as the page named <paramref name="name"/>.
+    /// Stores <paramref name="body"/> as <paramref name="page"/>.
     /// <paramref name="title"/> is the title the host applies to its own page.
     /// </summary>
-    public static ForgeDocument Page(this ForgeDocument document, string name, ComponentNode body, string? title = null)
+    public static ForgeDocument Page(this ForgeDocument document, string page, ComponentNode body, string? title = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(body);
@@ -59,7 +59,7 @@ public static partial class ForgeDsl
         return Add(
             document,
             document.Pages,
-            name,
+            page,
             node,
             static (document, pages) => document with { Pages = pages, AssignedVersion = null });
     }
@@ -79,23 +79,23 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Reads <paramref name="key"/> from the data document. Inside a row, the row is the scope.
+    /// Reads <paramref name="path"/> from the data document. Inside a row, the row is the scope.
     /// </summary>
-    public static Path Path(string key)
+    public static Path Path(string path)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        return new Path(key);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return new Path(path);
     }
 
-    public static Expr Lit(string value)
+    public static Expr Lit(string text)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        return new Literal(new Text(value));
+        ArgumentNullException.ThrowIfNull(text);
+        return new Literal(new Text(text));
     }
 
-    public static Expr Lit(double value) => new Literal(new Number(value));
+    public static Expr Lit(double number) => new Literal(new Number(number));
 
-    public static Expr Lit(bool value) => new Literal(new Flag(value));
+    public static Expr Lit(bool flag) => new Literal(new Flag(flag));
 
     public static Expr Eq(Expr left, Expr right) => new Eq(left, right);
 
@@ -176,24 +176,24 @@ public static partial class ForgeDsl
     public static Expr Slice(Expr items, Expr start, Expr count) => new Slice(items, start, count);
 
     /// <summary>
-    /// The first index whose value matches <paramref name="value"/>, or -1. The match is the same as <c>eq</c>.
+    /// The first index whose element matches <paramref name="item"/>, or -1. The match is the same as <c>eq</c>.
     /// </summary>
-    public static Expr IndexOf(Expr items, Expr value) => new IndexOf(items, value);
+    public static Expr IndexOf(Expr items, Expr item) => new IndexOf(items, item);
 
     /// <summary>
     /// The distance from zero.
     /// </summary>
-    public static Expr Abs(Expr value) => new Abs(value);
+    public static Expr Abs(Expr number) => new Abs(number);
 
     /// <summary>
     /// The nearest integer. A tie rounds away from zero.
     /// </summary>
-    public static Expr Round(Expr value) => new Round(value);
+    public static Expr Round(Expr number) => new Round(number);
 
     /// <summary>
-    /// Keeps <paramref name="value"/> between <paramref name="low"/> and <paramref name="high"/>.
+    /// Keeps <paramref name="number"/> between <paramref name="low"/> and <paramref name="high"/>.
     /// </summary>
-    public static Expr Clamp(Expr value, Expr low, Expr high) => new Clamp(value, low, high);
+    public static Expr Clamp(Expr number, Expr low, Expr high) => new Clamp(number, low, high);
 
     public static Expr And(params Expr[] terms)
     {
@@ -305,12 +305,12 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Names a call the app performs. The view does not perform it. <paramref name="value"/> is evaluated when the action runs.
+    /// Names a call the app performs. The view does not perform it. <paramref name="expression"/> is evaluated when the action runs.
     /// </summary>
-    public static Command Intent(string name, Expr? value = null)
+    public static Command Intent(string name, Expr? expression = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
-        return new Intent(name, value);
+        return new Intent(name, expression);
     }
 
     /// <summary>
@@ -318,35 +318,35 @@ public static partial class ForgeDsl
     /// A value that is not a string, a number, or a bool fails then.
     /// It does not render.
     /// </summary>
-    public static Command Set(string key, Expr value)
+    public static Command Set(string stateKey, Expr expression)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        return new Store([new Assignment(key, value)]);
+        ArgumentException.ThrowIfNullOrEmpty(stateKey);
+        return new Store([new Assignment(stateKey, expression)]);
     }
 
     /// <summary>
-    /// Flips a bool in the screen state. A missing key starts at false.
+    /// Flips a bool in the screen state. A missing state key starts at false.
     /// </summary>
-    public static Command Toggle(string key)
+    public static Command Toggle(string stateKey)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        return new Toggle(key);
+        ArgumentException.ThrowIfNullOrEmpty(stateKey);
+        return new Toggle(stateKey);
     }
 
     /// <summary>
-    /// Adds 1 to a number in the screen state. A missing key starts at 0.
+    /// Adds 1 to a number in the screen state. A missing state key starts at 0.
     /// </summary>
-    public static Command Increment(string key) => Increment(key, 1);
+    public static Command Increment(string stateKey) => Increment(stateKey, 1);
 
     /// <summary>
-    /// Adds <paramref name="by"/> to a number in the screen state. A missing key starts at 0.
+    /// Adds <paramref name="step"/> to a number in the screen state. A missing state key starts at 0.
     /// </summary>
-    public static Command Increment(string key, double by)
+    public static Command Increment(string stateKey, double step)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        return double.IsFinite(by)
-            ? new Increment(key, by)
-            : throw new ArgumentException("The step is a number.", nameof(by));
+        ArgumentException.ThrowIfNullOrEmpty(stateKey);
+        return double.IsFinite(step)
+            ? new Increment(stateKey, step)
+            : throw new ArgumentException("The step is a number.", nameof(step));
     }
 
     /// <summary>
@@ -392,12 +392,12 @@ public static partial class ForgeDsl
     /// <summary>
     /// Sets the value. <see cref="Path"/> reads the data document. <see cref="Lit(string)"/> writes characters.
     /// </summary>
-    public static ComponentNode Value(this ComponentNode component, Expr value)
+    public static ComponentNode Value(this ComponentNode component, Expr expression)
     {
         ArgumentNullException.ThrowIfNull(component);
         return component with
         {
-            Value = value,
+            Value = expression,
         };
     }
 
@@ -498,44 +498,44 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// Builds a switch on <paramref name="key"/>. <c>Parse</c> lowers it to a stack of <c>when</c> nodes.
+    /// Builds a switch on <paramref name="path"/>. <c>Parse</c> lowers it to a stack of <c>when</c> nodes.
     /// </summary>
-    public static StateSwitch State(string key) => StateSwitch.Start(key);
+    public static StateSwitch State(string path) => StateSwitch.Start(path);
 
     /// <summary>
-    /// Sets a string in the screen state. The key's type is string.
+    /// Sets a string in the screen state. The state key's type is string.
     /// </summary>
-    public static ComponentNode State(this ComponentNode component, string key, string value)
+    public static ComponentNode State(this ComponentNode component, string stateKey, string text)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        return State(component, key, new Literal(new Text(value)), "string");
+        ArgumentNullException.ThrowIfNull(text);
+        return State(component, stateKey, new Literal(new Text(text)), "string");
     }
 
     /// <summary>
-    /// Sets a bool in the screen state. The key's type is bool.
+    /// Sets a bool in the screen state. The state key's type is bool.
     /// </summary>
-    public static ComponentNode State(this ComponentNode component, string key, bool value) =>
-        State(component, key, new Literal(new Flag(value)), "bool");
+    public static ComponentNode State(this ComponentNode component, string stateKey, bool flag) =>
+        State(component, stateKey, new Literal(new Flag(flag)), "bool");
 
     /// <summary>
     /// Sets a number in the screen state. An int is a number.
     /// </summary>
-    public static ComponentNode State(this ComponentNode component, string key, int value) =>
-        State(component, key, new Literal(new Number(value)), "number");
+    public static ComponentNode State(this ComponentNode component, string stateKey, int number) =>
+        State(component, stateKey, new Literal(new Number(number)), "number");
 
     /// <summary>
     /// Sets a number in the screen state. A double is a number.
     /// </summary>
-    public static ComponentNode State(this ComponentNode component, string key, double value) =>
-        State(component, key, new Literal(new Number(value)), "number");
+    public static ComponentNode State(this ComponentNode component, string stateKey, double number) =>
+        State(component, stateKey, new Literal(new Number(number)), "number");
 
     /// <summary>
-    /// Runs <paramref name="command"/> when <paramref name="key"/> changes. The command is set, toggle, or increment.
+    /// Runs <paramref name="command"/> when <paramref name="stateKey"/> changes. The command is set, toggle, or increment.
     /// </summary>
-    public static ComponentNode Trigger(this ComponentNode component, string key, Command command)
+    public static ComponentNode Trigger(this ComponentNode component, string stateKey, Command command)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentException.ThrowIfNullOrEmpty(key);
+        ArgumentException.ThrowIfNullOrEmpty(stateKey);
         if (command is not (Store or ReactorForge.Document.Toggle or ReactorForge.Document.Increment))
         {
             throw new ArgumentException("A trigger stays in the document.", nameof(command));
@@ -544,7 +544,7 @@ public static partial class ForgeDsl
         var triggers = component.Triggers is null
             ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, Command>(component.Triggers, StringComparer.Ordinal);
-        triggers[key] = command;
+        triggers[stateKey] = command;
         return component with
         {
             Triggers = triggers,
@@ -578,18 +578,18 @@ public static partial class ForgeDsl
         };
     }
 
-    private static ComponentNode State(ComponentNode component, string key, Literal value, string kind)
+    private static ComponentNode State(ComponentNode component, string stateKey, Literal literal, string kind)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentException.ThrowIfNullOrEmpty(key);
+        ArgumentException.ThrowIfNullOrEmpty(stateKey);
         var state = component.State is null
             ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, Literal>(component.State, StringComparer.Ordinal);
-        state[key] = value;
+        state[stateKey] = literal;
         var types = component.StateTypes is null
             ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, string>(component.StateTypes, StringComparer.Ordinal);
-        types[key] = kind;
+        types[stateKey] = kind;
         return component with
         {
             State = state,

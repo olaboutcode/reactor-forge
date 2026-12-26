@@ -331,11 +331,11 @@ One child, with no `Case` and no `Default`, is the row for every item. The list 
 
 ### State
 
-`ForgeDsl.State(key)` switches one child on a path. `Case` matches a string, a number, or a bool. `Default` matches every other value. `Default` is optional, and it is last. `Check` rejects a repeated case. A repeated case is two branches whose expressions lower to the same opcodes.
+`ForgeDsl.State(path)` switches one child on a path. `Case` matches a string, a number, or a bool. `Default` matches every other value. `Default` is optional, and it is last. `Check` rejects a repeated case. A repeated case is two branches whose expressions lower to the same opcodes.
 
-`Parse` lowers the node to a `vStack`. Each case becomes `when` of `eq` on that key. `Default` becomes `when` of `not`, over `or` when there is more than one case. The runtime has no `state` component. A missing value shows `Default`, or nothing when `Default` was omitted.
+`Parse` lowers the node to a `vStack`. Each case becomes `when` of `eq` on that path. `Default` becomes `when` of `not`, over `or` when there is more than one case. The runtime has no `state` component. A missing value shows `Default`, or nothing when `Default` was omitted.
 
-On the page, the key reads the page data. Inside a row, the same key reads that row. A key that starts with `state` reads the page bag. `State(key, value)` on a node is the bag literal. Put that bag on the page root.
+On the page, the path reads the page data. Inside a row, the same path reads that row. A path that starts with `state` reads the page bag. `State(stateKey, text)`, `State(stateKey, flag)`, or `State(stateKey, number)` on a node is the bag literal. Put that bag on the page root.
 
 ```csharp
 ForgeDsl.VStack(
@@ -709,14 +709,14 @@ new ForgeView()
 
 Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
 
-A page can hold initial literals under `state`. `State(key, value)` on the page root is what `ScreenState.From` copies. `ForgeDsl.State(key)` is the switch in [State](#state).
+A page can hold initial literals under `state`. `State(stateKey, text)`, `State(stateKey, flag)`, or `State(stateKey, number)` on the page root is what `ScreenState.From` copies. `ForgeDsl.State(path)` is the switch in [State](#state).
 
 - A value is a string, a number, or a bool. An object, an array, or null is rejected.
 - A key is one identifier. A dot is rejected. The bag stays at or under 4 KB. The count is the UTF-8 size of each key and its value. Every entry id counts.
-- `State(key, value)` records the type from the value. A string is `string`, a bool is `bool`, and an int or a double is `number`. JSON writes `{ "type": "number", "value": 0 }`. A JSON literal with no `type` stays untyped. `Check` rejects a value of another type, including a `set` whose value is already a literal.
+- `State(stateKey, text)`, `State(stateKey, flag)`, or `State(stateKey, number)` records the type from the value. A string is `string`, a bool is `bool`, and an int or a double is `number`. JSON writes `{ "type": "number", "value": 0 }`. A JSON literal with no `type` stays untyped. `Check` rejects a value of another type, including a `set` whose value is already a literal.
 - `Check` and `Parse` reject a `state` entry that breaks these rules. A `set`, a `toggle`, an `increment`, or an entry write that breaks them fails at render.
 - A path that starts with `state` reads that bag.
-- A `set` action writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds `by`, which defaults to 1. A missing key starts at 0. JSON writes `"increment": "count"` for 1, and `{ "key": "count", "by": 2 }` otherwise. An `entry` with an `id` uses that id as a key.
+- A `set` action writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds a step, which defaults to 1. A missing key starts at 0. JSON writes `"increment": "count"` for 1, and `{ "key": "count", "by": 2 }` otherwise. An `entry` with an `id` uses that id as a key.
 - `triggers` on the page root maps a key to one `set`, `toggle`, or `increment`. It runs when that key's value changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action fails `Check` with `A trigger stays in the document.`
 - An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal.
 - Keystrokes write the key and render again only when another node reads that key.

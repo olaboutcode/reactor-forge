@@ -1,6 +1,6 @@
 # State switch
 
-`ForgeDsl.State(key)` shows one child for the value of a path. `Case` matches a literal. `Default` matches the rest. `Default` can be omitted.
+`ForgeDsl.State(path)` shows one child for the value of a path. `Case` matches a literal. `Default` matches the rest. `Default` can be omitted.
 
 The sample serves the page switch at `GET /when/page-switch` and the row switch at `GET /when/row-switch`.
 

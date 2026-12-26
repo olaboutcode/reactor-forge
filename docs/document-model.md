@@ -69,7 +69,7 @@ A case list has these rules:
 
 ## State switch
 
-`ForgeDsl.State(key)` builds a node named `state`. `value` is that key path. Each `Case` stores `eq` of the key and a literal on the child. `Default` sets `default` on the last child. The fields are the same `case` and `default` a collection child uses. `Parse` rewrites the node to a `vStack` and moves each case onto `when` before render.
+`ForgeDsl.State(path)` builds a node named `state`. `value` is that path. Each `Case` stores `eq` of the path and a literal on the child. `Default` sets `default` on the last child. The fields are the same `case` and `default` a collection child uses. `Parse` rewrites the node to a `vStack` and moves each case onto `when` before render.
 
 - A case is required. A default is optional, and it is last.
 - Two cases that lower to the same opcodes fail `Check`. The message names the key.
@@ -139,7 +139,7 @@ Screen state is the other local store. Forge keeps only a small per-page bag of 
 
 - A value is a string, a number, or a bool. An object, an array, or null is rejected. A key is one identifier. The bag stays at or under 4 KB. Every entry id counts.
 - `State` records the type from the value. A string is `string`, a bool is `bool`, and an int or a double is `number`. JSON can omit `type`, and that key keeps any literal. `Check` rejects a value of another type.
-- `State` on the page root sets the initial literal. `Set` writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds a number, and `by` defaults to 1. A missing key starts at 0. An `entry` id uses that id as a key.
+- `State` on the page root sets the initial literal. `Set` writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds a step, which defaults to 1. A missing key starts at 0. An `entry` id uses that id as a key.
 - `Trigger` on the page root runs one `set`, `toggle`, or `increment` when that key changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action is rejected.
 - `Check` and `Parse` reject a `state` entry that breaks these rules. A `set`, a `toggle`, an `increment`, or an entry write that breaks them fails at render.
 - A missing entry value stores nothing. An empty string is a literal.

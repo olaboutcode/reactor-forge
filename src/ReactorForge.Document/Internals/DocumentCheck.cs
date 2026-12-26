@@ -220,15 +220,15 @@ internal static class DocumentCheck
                 CheckStore(path, store, types);
                 break;
             case Toggle toggle:
-                CheckKind(path, toggle.Key, "bool", types);
+                CheckKind(path, toggle.StateKey, "bool", types);
                 break;
             case Increment increment:
-                if (!double.IsFinite(increment.By))
+                if (!double.IsFinite(increment.Step))
                 {
                     throw new FormatException($"{path}: increment by is a number.");
                 }
 
-                CheckKind(path, increment.Key, "number", types);
+                CheckKind(path, increment.StateKey, "number", types);
                 break;
             default:
                 break;
@@ -246,10 +246,10 @@ internal static class DocumentCheck
         {
             var assignment = store.Assignments[index];
             if (assignment.Value is Literal literal
-                && types.TryGetValue(assignment.Key, out var kind)
+                && types.TryGetValue(assignment.StateKey, out var kind)
                 && !LocalLiterals.Matches(kind, literal))
             {
-                throw new FormatException($"{path}: '{assignment.Key}' is a {kind}.");
+                throw new FormatException($"{path}: '{assignment.StateKey}' is a {kind}.");
             }
         }
     }

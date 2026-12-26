@@ -5,40 +5,40 @@ namespace ReactorForge.DSL;
 /// </summary>
 public sealed class StateSwitch
 {
-    private readonly string _key;
+    private readonly string _path;
 
     private readonly ComponentNode[] _children;
 
-    private StateSwitch(string key, ComponentNode[] children)
+    private StateSwitch(string path, ComponentNode[] children)
     {
-        _key = key;
+        _path = path;
         _children = children;
     }
 
-    internal static StateSwitch Start(string key)
+    internal static StateSwitch Start(string path)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-        return new StateSwitch(key, []);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return new StateSwitch(path, []);
     }
 
     /// <summary>
-    /// Shows <paramref name="node"/> when the key equals <paramref name="value"/>.
+    /// Shows <paramref name="node"/> when the path equals <paramref name="text"/>.
     /// </summary>
-    public StateSwitch Case(string value, ComponentNode node)
+    public StateSwitch Case(string text, ComponentNode node)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        return Match(node, new Literal(new Text(value)));
+        ArgumentNullException.ThrowIfNull(text);
+        return Match(node, new Literal(new Text(text)));
     }
 
     /// <summary>
-    /// Shows <paramref name="node"/> when the key equals <paramref name="value"/>.
+    /// Shows <paramref name="node"/> when the path equals <paramref name="number"/>.
     /// </summary>
-    public StateSwitch Case(double value, ComponentNode node) => Match(node, new Literal(new Number(value)));
+    public StateSwitch Case(double number, ComponentNode node) => Match(node, new Literal(new Number(number)));
 
     /// <summary>
-    /// Shows <paramref name="node"/> when the key equals <paramref name="value"/>.
+    /// Shows <paramref name="node"/> when the path equals <paramref name="flag"/>.
     /// </summary>
-    public StateSwitch Case(bool value, ComponentNode node) => Match(node, new Literal(new Flag(value)));
+    public StateSwitch Case(bool flag, ComponentNode node) => Match(node, new Literal(new Flag(flag)));
 
     /// <summary>
     /// Shows <paramref name="node"/> when no case matches. It is optional, and it is last.
@@ -58,7 +58,7 @@ public sealed class StateSwitch
         return new ComponentNode
         {
             Name = DocumentCheck.SwitchName,
-            Value = new Path(state._key),
+            Value = new Path(state._path),
             Children = state._children,
         };
     }
@@ -66,7 +66,7 @@ public sealed class StateSwitch
     private StateSwitch Match(ComponentNode node, Literal value)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return Append(node with { Case = new Eq(new Path(_key), value) });
+        return Append(node with { Case = new Eq(new Path(_path), value) });
     }
 
     private StateSwitch Append(ComponentNode branch)
@@ -78,6 +78,6 @@ public sealed class StateSwitch
         }
 
         next[^1] = branch;
-        return new StateSwitch(_key, next);
+        return new StateSwitch(_path, next);
     }
 }

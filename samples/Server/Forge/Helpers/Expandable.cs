@@ -34,7 +34,7 @@ internal static class Expandable
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App),
                 ForgeDsl.Expandable("open", "Details", ExampleViews.Literal("The body")))
-            .State("open", value: false);
+            .State("open", flag: false);
         return ExamplePage.Show(Title, page);
     }
 }

@@ -49,7 +49,7 @@ internal static class Counter
                 ExampleViews.Button("Increment").On("tap", ForgeDsl.Increment("count")),
                 ExampleViews.Button("Toggle").On("tap", ForgeDsl.Toggle("open")))
             .State("count", 0)
-            .State("open", value: false)
+            .State("open", flag: false)
             .Trigger("open", ForgeDsl.Increment("count"));
         return ExamplePage.Show(Title, page);
     }

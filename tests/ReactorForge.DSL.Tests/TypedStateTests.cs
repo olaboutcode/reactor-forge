@@ -119,9 +119,9 @@ public sealed class TypedStateTests
         Assert.Equal("string", restored!.StateTypes?["mode"]);
         Assert.Equal("number", restored.StateTypes?["count"]);
         Assert.Equal("bool", restored.StateTypes?["open"]);
-        Assert.True(restored.Triggers?["open"] is Increment { Key: "count", By: 1 });
-        Assert.True(restored.Actions[0].Command is Increment { Key: "count", By: 2 });
-        Assert.True(restored.Actions[1].Command is Toggle { Key: "open" });
+        Assert.True(restored.Triggers?["open"] is Increment { StateKey: "count", Step: 1 });
+        Assert.True(restored.Actions[0].Command is Increment { StateKey: "count", Step: 2 });
+        Assert.True(restored.Actions[1].Command is Toggle { StateKey: "open" });
     }
 
     [Fact]

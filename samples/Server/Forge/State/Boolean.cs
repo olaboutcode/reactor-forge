@@ -42,7 +42,7 @@ internal static class Boolean
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.ready"),
                 ExampleViews.Button("Flip ready").On("tap", ForgeDsl.Set("ready", ForgeDsl.Not(ForgeDsl.Path("state.ready")))))
-            .State("ready", value: false);
+            .State("ready", flag: false);
         return ExamplePage.Show(Title, page);
     }
 }

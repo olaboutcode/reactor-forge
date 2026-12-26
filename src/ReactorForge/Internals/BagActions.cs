@@ -15,10 +15,10 @@ internal static class BagActions
                 Write(store, scope, state);
                 break;
             case Toggle toggle:
-                state.Write(toggle.Key, JsonValue.Create(!Flag(toggle.Key, state.Read(toggle.Key))));
+                state.Write(toggle.StateKey, JsonValue.Create(!Flag(toggle.StateKey, state.Read(toggle.StateKey))));
                 break;
             case Increment increment:
-                state.Write(increment.Key, JsonValue.Create(Number(increment.Key, state.Read(increment.Key)) + increment.By));
+                state.Write(increment.StateKey, JsonValue.Create(Number(increment.StateKey, state.Read(increment.StateKey)) + increment.Step));
                 break;
             default:
                 throw new InvalidOperationException("Only a set, toggle, or increment updates screen state.");
@@ -31,7 +31,7 @@ internal static class BagActions
         {
             var assignment = store.Assignments[index];
             var formula = assignment.Formula ?? Formula.Lower(assignment.Value);
-            state.Write(assignment.Key, Evaluation.Run(formula, scope, state));
+            state.Write(assignment.StateKey, Evaluation.Run(formula, scope, state));
         }
     }
 

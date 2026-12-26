@@ -13,7 +13,7 @@ internal static class CheckBox
 
     internal const string Dsl = """
         ForgeDsl
-            .CheckBox(ForgeDsl.Lit(value: true))
+            .CheckBox(ForgeDsl.Lit(flag: true))
             .Color("#512BD4")
             .Margin(24)
             .HStart()
@@ -30,7 +30,7 @@ internal static class CheckBox
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .CheckBox(ForgeDsl.Lit(value: true))
+            .CheckBox(ForgeDsl.Lit(flag: true))
             .Color(ExampleViews.Primary)
             .Margin(24)
             .HStart()

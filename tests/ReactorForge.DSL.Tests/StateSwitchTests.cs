@@ -125,7 +125,7 @@ public sealed class StateSwitchTests
     public void State_rejects_an_empty_key()
     {
         var error = Assert.Throws<ArgumentException>(() => ForgeDsl.State(""));
-        Assert.Equal("key", error.ParamName);
+        Assert.Equal("path", error.ParamName);
     }
 
     private static ComponentNode Switch(params ComponentNode[] children) =>

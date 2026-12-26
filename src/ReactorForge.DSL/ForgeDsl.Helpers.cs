@@ -6,23 +6,23 @@ namespace ReactorForge.DSL;
 public static partial class ForgeDsl
 {
     /// <summary>
-    /// One tab. <paramref name="value"/> is the state literal and <paramref name="caption"/> is the button text.
+    /// One tab. <paramref name="stateValue"/> is the state literal and <paramref name="caption"/> is the button text.
     /// </summary>
-    public static Tab Tab(string value, string caption, ComponentNode content)
+    public static Tab Tab(string stateValue, string caption, ComponentNode content)
     {
-        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(stateValue);
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(content);
         // The method Tab shadows the type.
-        return DSL.Tab.Create(value, caption, content);
+        return DSL.Tab.Create(stateValue, caption, content);
     }
 
     /// <summary>
-    /// Buttons that write <paramref name="key"/>, and a state switch on <c>state.key</c>. The page root holds the initial literal.
+    /// Buttons that write <paramref name="stateKey"/>, and a state switch on <c>state.</c> plus that state key. The page root holds the initial literal.
     /// </summary>
-    public static ComponentNode Tabs(string key, params Tab[] tabs)
+    public static ComponentNode Tabs(string stateKey, params Tab[] tabs)
     {
-        RequireIdentifier(key, nameof(key));
+        RequireIdentifier(stateKey, nameof(stateKey));
         ArgumentNullException.ThrowIfNull(tabs);
         if (tabs.Length == 0)
         {
@@ -31,7 +31,7 @@ public static partial class ForgeDsl
 
         var buttons = new ComponentNode[tabs.Length];
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var panel = State("state." + key);
+        var panel = State("state." + stateKey);
         for (var index = 0; index < tabs.Length; index++)
         {
             var tab = tabs[index] ?? throw new ArgumentNullException(nameof(tabs));
@@ -40,7 +40,7 @@ public static partial class ForgeDsl
                 throw new ArgumentException($"Tab '{tab.Value}' is repeated.", nameof(tabs));
             }
 
-            buttons[index] = Button(Lit(tab.Caption)).On("tap", Set(key, Lit(tab.Value)));
+            buttons[index] = Button(Lit(tab.Caption)).On("tap", Set(stateKey, Lit(tab.Value)));
             panel = panel.Case(tab.Value, tab.Content);
         }
 
@@ -48,16 +48,16 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// A button that toggles <paramref name="key"/>, and the content when that flag is true.
+    /// A button that toggles <paramref name="stateKey"/>, and the content when that flag is true.
     /// </summary>
-    public static ComponentNode Expandable(string key, string caption, ComponentNode content)
+    public static ComponentNode Expandable(string stateKey, string caption, ComponentNode content)
     {
-        RequireIdentifier(key, nameof(key));
+        RequireIdentifier(stateKey, nameof(stateKey));
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(content);
         return VStack(
-                Button(Lit(caption)).On("tap", Set(key, Not(Path("state." + key)))),
-                State("state." + key).Case(true, content))
+                Button(Lit(caption)).On("tap", Set(stateKey, Not(Path("state." + stateKey)))),
+                State("state." + stateKey).Case(true, content))
             .Spacing(8);
     }
 
@@ -93,11 +93,11 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
-    /// The fields, then a button that submits <paramref name="name"/>. The field list is omitted.
+    /// The fields, then a button that submits <paramref name="form"/>. The field list is omitted.
     /// </summary>
-    public static ComponentNode Form(string name, string caption, params ComponentNode[] fields)
+    public static ComponentNode Form(string form, string caption, params ComponentNode[] fields)
     {
-        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(form);
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(fields);
         if (fields.Length == 0)
@@ -111,14 +111,14 @@ public static partial class ForgeDsl
             children[index] = fields[index] ?? throw new ArgumentNullException(nameof(fields));
         }
 
-        children[^1] = SubmitButton(caption, name);
+        children[^1] = SubmitButton(caption, form);
         return VStack(children);
     }
 
-    private static void RequireIdentifier(string key, string paramName)
+    private static void RequireIdentifier(string identifier, string paramName)
     {
-        ArgumentNullException.ThrowIfNull(key);
-        if (!LocalLiterals.IsIdentifier(key))
+        ArgumentNullException.ThrowIfNull(identifier, paramName);
+        if (!LocalLiterals.IsIdentifier(identifier))
         {
             throw new ArgumentException("The key is not an identifier.", paramName);
         }

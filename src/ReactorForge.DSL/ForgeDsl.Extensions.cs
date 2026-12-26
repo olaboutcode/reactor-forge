@@ -1,7 +1,7 @@
 namespace ReactorForge.DSL;
 
 /// <summary>
-/// Primitive factories. A value is an expression. <see cref="ForgeDsl.Path"/> reads the data document. <see cref="ForgeDsl.Lit(string)"/> writes characters.
+/// Primitive factories. The argument is an expression. <see cref="ForgeDsl.Path"/> reads the data document. <see cref="ForgeDsl.Lit(string)"/> writes characters.
 /// </summary>
 public static partial class ForgeDsl
 {
@@ -31,37 +31,37 @@ public static partial class ForgeDsl
 
     public static ComponentNode CarouselView(Expr items, params ComponentNode[] children) => Repeat("carouselView", items, children);
 
-    public static ComponentNode Label(Expr value) => Leaf("label", value);
+    public static ComponentNode Label(Expr expression) => Leaf("label", expression);
 
-    public static ComponentNode Button(Expr value) => Leaf("button", value);
+    public static ComponentNode Button(Expr expression) => Leaf("button", expression);
 
-    public static ComponentNode Image(Expr value) => Leaf("image", value);
+    public static ComponentNode Image(Expr expression) => Leaf("image", expression);
 
-    public static ComponentNode ImageButton(Expr value) => Leaf("imageButton", value);
+    public static ComponentNode ImageButton(Expr expression) => Leaf("imageButton", expression);
 
-    public static ComponentNode Entry(Expr value) => Leaf("entry", value);
+    public static ComponentNode Entry(Expr expression) => Leaf("entry", expression);
 
-    public static ComponentNode Editor(Expr value) => Leaf("editor", value);
+    public static ComponentNode Editor(Expr expression) => Leaf("editor", expression);
 
-    public static ComponentNode SearchBar(Expr value) => Leaf("searchBar", value);
+    public static ComponentNode SearchBar(Expr expression) => Leaf("searchBar", expression);
 
-    public static ComponentNode CheckBox(Expr value) => Leaf("checkBox", value);
+    public static ComponentNode CheckBox(Expr expression) => Leaf("checkBox", expression);
 
-    public static ComponentNode Switch(Expr value) => Leaf("switch", value);
+    public static ComponentNode Switch(Expr expression) => Leaf("switch", expression);
 
-    public static ComponentNode Slider(Expr value) => Leaf("slider", value);
+    public static ComponentNode Slider(Expr expression) => Leaf("slider", expression);
 
-    public static ComponentNode Stepper(Expr value) => Leaf("stepper", value);
+    public static ComponentNode Stepper(Expr expression) => Leaf("stepper", expression);
 
-    public static ComponentNode DatePicker(Expr value) => Leaf("datePicker", value);
+    public static ComponentNode DatePicker(Expr expression) => Leaf("datePicker", expression);
 
-    public static ComponentNode TimePicker(Expr value) => Leaf("timePicker", value);
+    public static ComponentNode TimePicker(Expr expression) => Leaf("timePicker", expression);
 
-    public static ComponentNode Picker(Expr value) => Leaf("picker", value);
+    public static ComponentNode Picker(Expr expression) => Leaf("picker", expression);
 
-    public static ComponentNode RadioButton(Expr value) => Leaf("radioButton", value);
+    public static ComponentNode RadioButton(Expr expression) => Leaf("radioButton", expression);
 
-    public static ComponentNode ProgressBar(Expr value) => Leaf("progressBar", value);
+    public static ComponentNode ProgressBar(Expr expression) => Leaf("progressBar", expression);
 
     public static ComponentNode BoxView() => Component("boxView");
 
@@ -71,7 +71,7 @@ public static partial class ForgeDsl
 
     private static ComponentNode Layout(string name, params ComponentNode[] children) => Component(name).With(children);
 
-    private static ComponentNode Leaf(string name, Expr value) => Component(name).Value(value);
+    private static ComponentNode Leaf(string name, Expr expression) => Component(name).Value(expression);
 
     private static ComponentNode Repeat(string name, Expr items, ComponentNode[] children) =>
         Component(name).With(children) with { Items = items };

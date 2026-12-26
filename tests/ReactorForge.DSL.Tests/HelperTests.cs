@@ -13,7 +13,7 @@ public sealed class HelperTests
             .State("section", "one")));
         ForgeDsl.Check(Page(
             ForgeDsl.Expandable("open", "Details", ForgeDsl.Label(ForgeDsl.Lit("Body")))
-            .State("open", value: false)));
+            .State("open", flag: false)));
         ForgeDsl.Check(Page(ForgeDsl.Form(
             "profile",
             "Save",
@@ -50,9 +50,9 @@ public sealed class HelperTests
     public void Tabs_rejects_a_bad_key_a_missing_tab_and_a_repeat()
     {
         var missing = Assert.Throws<ArgumentNullException>(() => ForgeDsl.Tabs(null!, ForgeDsl.Tab("one", "One", ForgeDsl.Label(ForgeDsl.Lit("A")))));
-        Assert.Equal("key", missing.ParamName);
+        Assert.Equal("stateKey", missing.ParamName);
         var dotted = Assert.Throws<ArgumentException>(() => ForgeDsl.Tabs("state.mode", ForgeDsl.Tab("one", "One", ForgeDsl.Label(ForgeDsl.Lit("A")))));
-        Assert.Equal("key", dotted.ParamName);
+        Assert.Equal("stateKey", dotted.ParamName);
         Assert.StartsWith("The key is not an identifier.", dotted.Message, StringComparison.Ordinal);
         var empty = Assert.Throws<ArgumentException>(() => ForgeDsl.Tabs("section"));
         Assert.Equal("tabs", empty.ParamName);
@@ -82,7 +82,7 @@ public sealed class HelperTests
         }
 
         var assignment = Assert.Single(store.Assignments);
-        Assert.Equal("open", assignment.Key);
+        Assert.Equal("open", assignment.StateKey);
         Assert.True(assignment.Value is Negate { Operand: Path { Key: "state.open" } });
 
         var branch = node.Children[1];
@@ -145,7 +145,7 @@ public sealed class HelperTests
         }
 
         var assignment = Assert.Single(store.Assignments);
-        Assert.Equal(key, assignment.Key);
+        Assert.Equal(key, assignment.StateKey);
         Assert.True(assignment.Value is Literal literal && literal is Text written && string.Equals(written.Value, value, StringComparison.Ordinal));
     }
 

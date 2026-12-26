@@ -15,7 +15,7 @@ internal static class BadgeEndpoint
         ForgeDsl
             .Component("badge")
             .Value(ForgeDsl.Path("item.tag"))
-            .Custom("featured", ForgeDsl.Lit(value: true))
+            .Custom("featured", ForgeDsl.Lit(flag: true))
             .Custom("count", ForgeDsl.Lit(2))
             .Custom("note", "Pinned")
             .Custom("caption", ForgeDsl.Path("item.caption"))
@@ -37,7 +37,7 @@ internal static class BadgeEndpoint
         ForgeDsl
             .Component("badge")
             .Value(ForgeDsl.Lit("Later"))
-            .Custom("featured", ForgeDsl.Lit(value: false))
+            .Custom("featured", ForgeDsl.Lit(flag: false))
             .Custom("count", ForgeDsl.Lit(5))
             .Custom("note", "Queued")
             .Custom("caption", ForgeDsl.Lit("Afternoon"))
@@ -75,7 +75,7 @@ internal static class BadgeEndpoint
             .VStack(
                 Card(
                     ForgeDsl.Path("item.tag"),
-                    ForgeDsl.Lit(value: true),
+                    ForgeDsl.Lit(flag: true),
                     ForgeDsl.Lit(2),
                     "Pinned",
                     ForgeDsl.Path("item.caption"),
@@ -86,7 +86,7 @@ internal static class BadgeEndpoint
                     child: true),
                 Card(
                     ForgeDsl.Lit("Later"),
-                    ForgeDsl.Lit(value: false),
+                    ForgeDsl.Lit(flag: false),
                     ForgeDsl.Lit(5),
                     "Queued",
                     ForgeDsl.Lit("Afternoon"),

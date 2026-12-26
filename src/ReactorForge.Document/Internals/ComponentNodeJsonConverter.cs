@@ -206,14 +206,14 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 writer.WriteStartObject();
                 foreach (var assignment in store.Assignments)
                 {
-                    writer.WritePropertyName(assignment.Key);
+                    writer.WritePropertyName(assignment.StateKey);
                     ExprJson.Write(writer, assignment.Value);
                 }
 
                 writer.WriteEndObject();
                 break;
             case Toggle toggle:
-                writer.WriteString("toggle", toggle.Key);
+                writer.WriteString("toggle", toggle.StateKey);
                 break;
             case Increment increment:
                 WriteIncrement(writer, increment);
@@ -314,16 +314,16 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
     private static void WriteIncrement(Utf8JsonWriter writer, Increment increment)
     {
-        if (increment.By == 1)
+        if (increment.Step == 1)
         {
-            writer.WriteString("increment", increment.Key);
+            writer.WriteString("increment", increment.StateKey);
             return;
         }
 
         writer.WritePropertyName("increment");
         writer.WriteStartObject();
-        writer.WriteString("key", increment.Key);
-        writer.WriteNumber("by", increment.By);
+        writer.WriteString("key", increment.StateKey);
+        writer.WriteNumber("by", increment.Step);
         writer.WriteEndObject();
     }
 

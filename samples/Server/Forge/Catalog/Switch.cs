@@ -13,7 +13,7 @@ internal static class Switch
 
     internal const string Dsl = """
         ForgeDsl
-            .Switch(ForgeDsl.Lit(value: true))
+            .Switch(ForgeDsl.Lit(flag: true))
             .ThumbColor("#FFFFFF")
             .Margin(24)
             .HStart()
@@ -30,7 +30,7 @@ internal static class Switch
     private static ComponentNode Body()
     {
         return ForgeDsl
-            .Switch(ForgeDsl.Lit(value: true))
+            .Switch(ForgeDsl.Lit(flag: true))
             .ThumbColor(ExampleViews.White)
             .Margin(24)
             .HStart()

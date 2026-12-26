@@ -450,7 +450,7 @@ internal sealed class RenderFrame
         for (var index = 0; index < store.Assignments.Count; index++)
         {
             var assignment = store.Assignments[index];
-            builder.Append('\u001f').Append(assignment.Key).Append('=');
+            builder.Append('\u001f').Append(assignment.StateKey).Append('=');
             if (assignment.Formula is { } formula)
             {
                 builder.Append(Evaluation.Run(formula, scope, state)?.ToJsonString() ?? "");
