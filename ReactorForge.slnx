@@ -5,6 +5,7 @@
     <Project Path="src/ReactorForge/ReactorForge.csproj" />
     <Project Path="src/ReactorForge.Motion.DSL/ReactorForge.Motion.DSL.csproj" />
     <Project Path="src/ReactorForge.Motion/ReactorForge.Motion.csproj" />
+    <Project Path="src/ReactorForge.CLI/ReactorForge.CLI.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/ClientApp/ClientApp.csproj">
@@ -17,6 +18,7 @@
     <Project Path="tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj" />
     <Project Path="tests/ReactorForge.Tests/ReactorForge.Tests.csproj" />
     <Project Path="tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj" />
+    <Project Path="tests/ReactorForge.CLI.Tests/ReactorForge.CLI.Tests.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/PLAN.md" />

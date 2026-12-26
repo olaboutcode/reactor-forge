@@ -1,0 +1,25 @@
+<!-- VS Code sets EnableHotReload on every project. The generated tap type is public, so it stays out of this tool. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="EnableHotReload">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <EnableHotReload>false</EnableHotReload>
+    <RootNamespace>ReactorForge.CLI</RootNamespace>
+    <AssemblyName>Reactor.Forge.CLI</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Description>Checks a Reactor.Forge document and evaluates it against data.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ReactorForge.DSL\ReactorForge.DSL.csproj" />
+    <ProjectReference Include="..\ReactorForge\ReactorForge.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ReactorForge.CLI.Tests" />
+  </ItemGroup>
+
+</Project>

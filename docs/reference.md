@@ -1345,7 +1345,7 @@ The app owns the page and the back stack.
 
 ## Layout
 
-The repository has five packable libraries, a generator, a `dotnet new` template, two samples, and four test projects.
+The repository has five packable libraries, a generator, a preview tool, a `dotnet new` template, two samples, and five test projects.
 
 - The document package holds the shared shape.
 - The DSL builds documents without MAUI.
@@ -1362,12 +1362,14 @@ The repository has five packable libraries, a generator, a `dotnet new` template
 | `src/ReactorForge.Motion` | Packable motion client. Assembly `Reactor.Forge.Motion`. References the `Reactor.Motion` package. |
 | `templates` | `dotnet new reactor-forge`. `ForgeClient` and `ForgeServer`. Not a package. |
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
+| `src/ReactorForge.CLI` | Preview tool. Assembly `Reactor.Forge.CLI`. Checks a document and evaluates it. Not a package. |
 | `samples/ClientApp` | MauiReactor sample app. |
 | `samples/Server` | ASP.NET Core host. Uses the DSL. Not a package. |
 | `tests/ReactorForge.DSL.Tests` | xUnit tests for the DSL. `net11.0`. |
 | `tests/ReactorForge.Motion.DSL.Tests` | xUnit tests for the motion DSL. `net11.0`. |
 | `tests/ReactorForge.Tests` | xUnit tests for the MAUI client. `net11.0`. |
 | `tests/ReactorForge.Motion.Tests` | xUnit tests for the motion client. `net11.0`. |
+| `tests/ReactorForge.CLI.Tests` | xUnit tests for the preview tool. `net11.0`. |
 | `ReactorForge.slnx` | Solution. |
 | `Directory.Packages.props` | Central package versions. |
 
@@ -1377,6 +1379,7 @@ The libraries target `net11.0`.
 
 - DSL tests need the .NET 11 SDK.
 - Client tests also need the MAUI workload.
+- The preview tool tests build `Reactor.Forge`, so they need the MAUI workload.
 - `Reactor.Forge.Document`, `Reactor.Forge.DSL`, and `Reactor.Forge.Motion.DSL` do not reference MAUI, so the DSL test projects run without the workload.
 - `Reactor.Forge.Motion` references the `Reactor.Motion` package.
 
@@ -1386,6 +1389,7 @@ dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Releas
 dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
 dotnet test tests/ReactorForge.Tests/ReactorForge.Tests.csproj -c Release -f net11.0 --nologo
 dotnet test tests/ReactorForge.Motion.Tests/ReactorForge.Motion.Tests.csproj -c Release -f net11.0 --nologo
+dotnet test tests/ReactorForge.CLI.Tests/ReactorForge.CLI.Tests.csproj -c Release --nologo
 dotnet run --project samples/Server
 ```
 

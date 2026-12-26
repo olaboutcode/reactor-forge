@@ -378,6 +378,7 @@ The landed code has:
 - `Load` can keep the structure JSON in a store chosen with `ConfigureCache`. The modes are `None`, `NetworkFirst`, `CacheFirst`, and `CacheOnly`. The sample keeps those documents in SQLite. `ForgeFileCacheStore` also keeps one lowered file beside that JSON.
 - One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. An unchanged node is the same `VisualNode` and is not bound again. `Parse` keeps the lowered document while something holds that version. A list keeps a row whose content did not change.
 - The writer sets `version` to the ordinal SHA-256 of the document JSON, with that field left out of the hash. `ForgeDsl.Check` walks a document and throws before the host writes the response. The message names the node, and `Parse` uses the same messages.
+- `Reactor.Forge.CLI` checks a JSON document or a C# snippet, prints that JSON, and evaluates paths and opcodes against a data file.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 - `format` is an opcode for a date, a time, a number, a currency, a percent, and a count. `token` names a literal the app resolves when the node renders.
 - `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements. The element is the scope. The result is not stored in the page bag. `items` is a path or an expression that evaluates to an array. A string is the path.

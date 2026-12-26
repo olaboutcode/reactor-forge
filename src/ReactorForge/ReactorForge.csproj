@@ -53,6 +53,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ReactorForge.Tests" />
     <InternalsVisibleTo Include="Reactor.Forge.Motion" />
+    <InternalsVisibleTo Include="Reactor.Forge.CLI" />
   </ItemGroup>
 
   <PropertyGroup>
