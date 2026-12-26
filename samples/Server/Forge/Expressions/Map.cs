@@ -3,13 +3,13 @@ using ReactorForge.DSL;
 namespace Server.Forge.Expressions;
 
 /// <summary>
-/// Reads title on each row. lines draws One, Two, and Three.
+/// Reads title on each row. The result is the strings One, Two, and Three. lines draws each string.
 /// </summary>
 internal static class Map
 {
     internal const string Title = "Map";
 
-    internal const string Note = "map reads title on each element of rows. lines draws One, Two, and Three.";
+    internal const string Note = "map reads title on each element of rows. The result is the strings One, Two, and Three. lines draws each string.";
 
     internal const string Dsl = """
         ForgeDsl.VStack(

@@ -37,5 +37,15 @@ internal static class ExpressionView
             .Spacing(2);
     }
 
+    /// <summary>
+    /// A collection that walks an expression and draws each row title.
+    /// </summary>
+    internal static ComponentNode Titles(Expr items)
+    {
+        return ForgeDsl
+            .CollectionView(items, ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22).TextColor(ExampleViews.Ink))
+            .HeightRequest(120);
+    }
+
     private static ComponentNode Result(Expr value) => ForgeDsl.Label(value).FontSize(22).TextColor(ExampleViews.Ink);
 }

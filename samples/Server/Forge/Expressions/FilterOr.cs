@@ -12,11 +12,13 @@ internal static class FilterOr
     internal const string Note = "or keeps a row when kind is audio or score is above 30. That is One and Two. count reads 2. min of those scores is 10. max is 40.";
 
     internal const string Dsl = """
-        ForgeDsl.Filter(
-            ForgeDsl.Path("rows"),
-            ForgeDsl.Or(
-                ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")),
-                ForgeDsl.Gt(ForgeDsl.Path("score"), ForgeDsl.Lit(30))));
+        ForgeDsl.CollectionView(
+            ForgeDsl.Filter(
+                ForgeDsl.Path("rows"),
+                ForgeDsl.Or(
+                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")),
+                    ForgeDsl.Gt(ForgeDsl.Path("score"), ForgeDsl.Lit(30)))),
+            ForgeDsl.Label(ForgeDsl.Path("title")));
         ForgeDsl.Count(
             ForgeDsl.Path("rows"),
             ForgeDsl.Or(

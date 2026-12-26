@@ -3,21 +3,22 @@ using ReactorForge.DSL;
 namespace Server.Forge.Expressions;
 
 /// <summary>
-/// Keeps the rows whose kind is article. The element is the scope, so kind reads that row.
+/// Keeps the rows whose kind is article. The collection walks that filter. kind reads the element.
 /// </summary>
 internal static class Filter
 {
     internal const string Title = "Filter";
 
-    internal const string Note = "rows has three elements. One and Three have kind article. filter keeps those elements. kind reads the element. lines draws each title.";
+    internal const string Note = "rows has three elements. One and Three have kind article. filter keeps those elements. kind reads the element. The collection draws each title.";
 
     internal const string Dsl = """
         ForgeDsl.VStack(
             ForgeDsl.Label(ForgeDsl.Lit("articles")).FontSize(13),
-            ForgeDsl.Component("lines").Value(
+            ForgeDsl.CollectionView(
                 ForgeDsl.Filter(
                     ForgeDsl.Path("rows"),
-                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")))));
+                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article"))),
+                ForgeDsl.Label(ForgeDsl.Path("title"))));
         """;
 
     internal const string App = """
@@ -33,10 +34,9 @@ internal static class Filter
         return ForgeDsl
             .VStack(
                 ForgeDsl.Label(ForgeDsl.Lit("articles")).FontSize(13).TextColor(ExampleViews.Muted),
-                ForgeDsl.Component("lines").Value(
-                    ForgeDsl.Filter(
-                        ForgeDsl.Path("rows"),
-                        ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")))))
+                ExpressionView.Titles(ForgeDsl.Filter(
+                    ForgeDsl.Path("rows"),
+                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")))))
             .Spacing(2);
     }
 }

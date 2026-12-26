@@ -1,7 +1,7 @@
 namespace ClientApp.Components.Expressions;
 
 /// <summary>
-/// Reads title on each row. lines draws One, Two, and Three.
+/// Reads title on each row. The result is the strings One, Two, and Three. lines draws each string.
 /// </summary>
 internal sealed class MapExample : Component
 {

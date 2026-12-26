@@ -12,11 +12,13 @@ internal static class FilterAnd
     internal const string Note = "and keeps a row when kind is article and posted is true. That is One and Three. count reads 2. min of those scores is 25. max is 40.";
 
     internal const string Dsl = """
-        ForgeDsl.Filter(
-            ForgeDsl.Path("rows"),
-            ForgeDsl.And(
-                ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")),
-                ForgeDsl.Path("posted")));
+        ForgeDsl.CollectionView(
+            ForgeDsl.Filter(
+                ForgeDsl.Path("rows"),
+                ForgeDsl.And(
+                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")),
+                    ForgeDsl.Path("posted"))),
+            ForgeDsl.Label(ForgeDsl.Path("title")));
         ForgeDsl.Min(
             ForgeDsl.Map(
                 ForgeDsl.Filter(

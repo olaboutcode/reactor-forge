@@ -1,7 +1,7 @@
 namespace ClientApp.Components.Expressions;
 
 /// <summary>
-/// Keeps titles with and, or, and not. The check is ordinal.
+/// Keeps titles with and, or, and not. A collection walks each filter. The check is ordinal.
 /// </summary>
 internal sealed class MatchExample : Component
 {
