@@ -66,11 +66,59 @@ public sealed class ComponentDslTests
 
         Assert.Equal("vStack", stack.Name);
         Assert.Equal("collectionView", stack.Children[0].Name);
-        Assert.Equal("prayers", stack.Children[0].Items?.Key);
+        Assert.True(stack.Children[0].Items is Path { Key: "prayers" });
         var label = Assert.Single(stack.Children[0].Children);
         Assert.Equal("label", label.Name);
         Assert.True(label.Value is Literal literal && literal is Text { Value: "Caption" });
         Assert.Equal("boxView", stack.Children[1].Name);
+    }
+
+    [Fact]
+    public void Items_accepts_a_path_and_a_filter()
+    {
+        var path = JsonSerializer.Deserialize<ComponentNode>(
+            """{"name":"collectionView","items":"rows","children":[{"name":"label","value":"title"}]}""",
+            JsonSerializerOptions.Web);
+        Assert.True(path?.Items is Path { Key: "rows" });
+
+        var filter = JsonSerializer.Deserialize<ComponentNode>(
+            """
+            {
+              "name": "collectionView",
+              "items": {
+                "filter": [
+                  { "path": "rows" },
+                  { "eq": [ { "path": "title" }, { "path": "state.query" } ] }
+                ]
+              },
+              "children": [ { "name": "label", "value": "title" } ]
+            }
+            """,
+            JsonSerializerOptions.Web);
+        Assert.True(filter?.Items is Filter choice
+            && choice.Items is Path { Key: "rows" }
+            && choice.Predicate is Eq eq
+            && eq.Left is Path { Key: "title" }
+            && eq.Right is Path { Key: "state.query" });
+
+        var written = JsonSerializer.Serialize(
+            ForgeDsl.CollectionView(
+                ForgeDsl.Filter(
+                    ForgeDsl.Path("rows"),
+                    ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Path("state.query"))),
+                ForgeDsl.Label(ForgeDsl.Path("title"))),
+            JsonSerializerOptions.Web);
+        Assert.Contains("\"items\":{\"filter\":", written, StringComparison.Ordinal);
+
+        var number = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{"name":"collectionView","items":1}""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("items is a path or an expression.", number.Message, StringComparison.Ordinal);
+
+        var flag = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(
+            """{"name":"collectionView","items":true}""",
+            JsonSerializerOptions.Web));
+        Assert.Contains("items is a path or an expression.", flag.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,7 +265,7 @@ public sealed class ComponentDslTests
 
         Assert.NotNull(restored);
         Assert.Equal("home", restored.Id);
-        Assert.Equal("prayers", restored.Items?.Key);
+        Assert.True(restored.Items is Path { Key: "prayers" });
         var action = Assert.Single(restored.Actions);
         Assert.Equal("tap", action.Source);
         Assert.True(action.Command is Popup { Name: "confirm" });

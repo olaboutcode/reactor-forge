@@ -124,21 +124,17 @@ internal static class EntryField
         List<string> inputs,
         HashSet<string> expanding)
     {
-        if (node.IsCollection && node.Items is Document.Path items)
+        if (node.IsCollection)
         {
-            if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
+            var items = ItemList.Read(node, scope, state);
+            for (var index = 0; index < items.Rows.Count; index++)
             {
-                throw new FormatException($"'{items.Key}' is not an array.");
-            }
-
-            for (var index = 0; index < array.Count; index++)
-            {
-                if (array[index] is not JsonNode row)
+                if (items.Rows[index] is not JsonNode row)
                 {
-                    throw new FormatException($"{items.Key}[{index}] is null.");
+                    throw new FormatException($"{items.At(index)} is null.");
                 }
 
-                var prototype = Prototypes.Select(node.Children, row, state, items.Key, index);
+                var prototype = Prototypes.Select(node.Children, row, state, items.Name, index);
                 SeedNode(prototype, row, templates, state, isFactory, isField, inputs, expanding);
             }
 
@@ -232,6 +228,7 @@ internal static class EntryField
         || Reads(node.CaseFormula, key)
         || Reads(node.WhenFormula, key)
         || Reads(node.KeyFormula, key)
+        || Reads(node.ItemsFormula, key)
         || Reads(node.PropertyFormulas, key)
         || Reads(node.Properties, key)
         || Reads(node.CustomFormulas, key)
@@ -274,6 +271,7 @@ internal static class EntryField
             || Reads(node.CaseFormula, key)
             || Reads(node.WhenFormula, key)
             || Reads(node.KeyFormula, key)
+            || Reads(node.ItemsFormula, key)
             || Reads(node.PropertyFormulas, key)
             || Reads(node.Properties, key)
             || Reads(node.CustomFormulas, key)

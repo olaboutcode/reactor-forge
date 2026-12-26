@@ -161,7 +161,7 @@ internal static partial class LoweredFile
         writer.Write((byte)'R');
         writer.Write((byte)'F');
         writer.Write((byte)'L');
-        writer.Write((byte)'2');
+        writer.Write((byte)'3');
         writer.Write(PropertyTables.CatalogId);
         writer.Write(document.Version);
         return WriteMap(writer, document.Components) && WriteMap(writer, document.Pages);
@@ -169,7 +169,7 @@ internal static partial class LoweredFile
 
     private static ForgeDocument ReadDocument(BinaryReader reader)
     {
-        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '2')
+        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '3')
         {
             throw new InvalidDataException("A lowered document has a bad header.");
         }
@@ -220,6 +220,7 @@ internal static partial class LoweredFile
         WriteOptionalFormula(writer, node.CaseFormula);
         WriteOptionalFormula(writer, node.WhenFormula);
         WriteOptionalFormula(writer, node.KeyFormula);
+        WriteOptionalFormula(writer, node.ItemsFormula);
         if (!WriteChildren(writer, node.Children))
         {
             return false;
@@ -239,7 +240,7 @@ internal static partial class LoweredFile
         writer.Write(node.Name);
         WriteOptional(writer, node.Title);
         WriteOptional(writer, node.Id);
-        WriteOptional(writer, node.Items?.Key);
+        WriteOptionalExpr(writer, node.Items);
         writer.Write(node.Default);
         WriteOptionalExpr(writer, node.Value);
         WriteOptionalExpr(writer, node.Key);
@@ -252,7 +253,7 @@ internal static partial class LoweredFile
         var name = reader.ReadString();
         var title = ReadOptional(reader);
         var id = ReadOptional(reader);
-        var items = ReadOptional(reader);
+        var items = ReadOptionalExpr(reader);
         var fallback = reader.ReadBoolean();
         var value = ReadOptionalExpr(reader);
         var key = ReadOptionalExpr(reader);
@@ -262,6 +263,7 @@ internal static partial class LoweredFile
         var caseFormula = ReadOptionalFormula(reader);
         var whenFormula = ReadOptionalFormula(reader);
         var keyFormula = ReadOptionalFormula(reader);
+        var itemsFormula = ReadOptionalFormula(reader);
         var children = ReadChildren(reader);
         var actions = ReadActions(reader);
         var properties = ReadProperties(reader);
@@ -275,7 +277,8 @@ internal static partial class LoweredFile
             Name = name,
             Title = title,
             Id = id,
-            Items = items is null ? null : new Document.Path(items),
+            Items = items,
+            ItemsFormula = itemsFormula,
             Default = fallback,
             Value = value,
             Key = key,

@@ -271,13 +271,12 @@ public static partial class ForgeDsl
     public static Command Back() => new Back();
 
     /// <summary>
-    /// Sets the items path. A picker reads an array of strings. One child is the row. Several children are cases and one default.
+    /// Sets the items value. A string path or an expression names the array. A picker reads an array of strings. One child is the row. Several children are cases and one default.
     /// </summary>
-    public static ComponentNode Items(this ComponentNode component, Path path)
+    public static ComponentNode Items(this ComponentNode component, Expr items)
     {
         ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(path);
-        return component with { Items = path };
+        return component with { Items = items };
     }
 
     /// <summary>

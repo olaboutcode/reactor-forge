@@ -1,7 +1,7 @@
 namespace ClientApp.Components.Expressions;
 
 /// <summary>
-/// An entry writes state.query. filter keeps the rows whose title contains that text.
+/// An entry writes state.query. The collection walks the filter of titles that contain that text.
 /// </summary>
 internal sealed class SearchExample : Component
 {

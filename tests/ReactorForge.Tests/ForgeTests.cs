@@ -183,9 +183,13 @@ public sealed class ForgeTests
             """);
 
         var home = document.Pages["home"];
-        Assert.Equal("prayers", home.Items?.Key);
-        Assert.Equal("prayers", home.Items?.Segments[0]);
-        Assert.Equal(1, home.Items?.Segments.Length);
+        if (home.Items is not ReactorForge.Document.Path prayers)
+        {
+            throw new InvalidOperationException("Expected a path.");
+        }
+
+        Assert.Equal("prayers", prayers.Key);
+        Assert.Equal("prayers", Assert.Single(prayers.Segments));
         var label = Assert.Single(home.Children);
         if (label.Value is not ReactorForge.Document.Path value)
         {
@@ -2329,6 +2333,146 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void A_set_the_items_expression_reads_rebuilds_that_list()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "items-expression",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "query": "article" },
+                  "children": [
+                    {
+                      "name": "collectionView",
+                      "items": { "filter": [ { "path": "rows" }, { "eq": [ { "path": "kind" }, { "path": "state.query" } ] } ] },
+                      "children": [ { "name": "label", "value": "title" } ]
+                    },
+                    {
+                      "name": "carouselView",
+                      "items": { "filter": [ { "path": "rows" }, { "eq": [ { "path": "kind" }, "audio" ] } ] },
+                      "children": [ { "name": "label", "value": "title" } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "rows": [ { "title": "One", "kind": "article" }, { "title": "Two", "kind": "audio" }, { "title": "Three", "kind": "article" } ] }""");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var laid = Nodes(first);
+        var filtered = laid[0];
+        var carousel = laid[1];
+        var articles = Titles(filtered);
+        var audio = Titles(carousel);
+        state.Write("query", JsonValue.Create("audio"));
+        HashSet<string> keys = [with(StringComparer.Ordinal)];
+        keys.Add("query");
+
+        var second = Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            null,
+            null,
+            ForgeRenderReason.LocalLiteral,
+            keys));
+        var again = Nodes(second);
+
+        Assert.Equal(["One", "Three"], articles);
+        Assert.Equal(["Two"], Titles(again[0]));
+        Assert.Equal(["Two"], audio);
+        Assert.NotSame(filtered, again[0]);
+        Assert.Same(carousel, again[1]);
+        Assert.Same(Slots(carousel)[0].Visual, Slots(again[1])[0].Visual);
+    }
+
+    [Fact]
+    public void Render_fails_when_an_items_expression_is_not_an_array()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "items-object",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "items": { "if": [ { "lit": true }, { "path": "meta" }, { "path": "meta" } ] },
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "meta": { "title": "One" } }""")));
+
+        Assert.Equal("'items' is not an array.", error.Message);
+    }
+
+    [Fact]
+    public void Render_fails_when_an_items_expression_yields_null()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "items-null",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "items": { "map": [ { "path": "rows" }, { "path": "missing" } ] },
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+
+        var error = Assert.Throws<FormatException>(() => Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "title": "One" } ] }""")));
+
+        Assert.Equal("items[0] is null.", error.Message);
+    }
+
+    [Fact]
+    public void Render_draws_no_rows_when_the_items_expression_is_empty()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "items-empty",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "items": {
+                    "filter": [
+                      { "path": "rows" },
+                      { "eq": [ { "path": "kind" }, "none" ] }
+                    ]
+                  },
+                  "children": [ { "name": "label", "value": "title" } ]
+                }
+              }
+            }
+            """);
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "rows": [ { "title": "One", "kind": "article" } ] }""")));
+        var items = ((IItemsView)list).ItemsSource;
+
+        Assert.NotNull(items);
+        Assert.Empty(items);
+    }
+
+    [Fact]
     public void Render_keeps_the_same_visuals_when_the_data_is_unchanged()
     {
         Forge.ClearComponents();
@@ -3357,6 +3501,22 @@ public sealed class ForgeTests
         var items = ((MauiReactor.IItemsView)list).ItemsSource;
         Assert.NotNull(items);
         return [.. items.Cast<RowCache.Slot>()];
+    }
+
+    private static string[] Titles(VisualNode list)
+    {
+        var items = ((MauiReactor.IItemsView)list).ItemsSource;
+        Assert.NotNull(items);
+        var titles = new List<string>();
+        foreach (var item in items)
+        {
+            var visual = item is RowCache.Slot slot ? slot.Visual : (VisualNode)item;
+            titles.Add(Assert.IsType<string>(Assigned(
+                Assert.IsType<MauiReactor.Label>(visual),
+                Microsoft.Maui.Controls.Label.TextProperty)));
+        }
+
+        return [.. titles];
     }
 
     private static VisualNode[] Repeated(MauiReactor.CollectionView list)

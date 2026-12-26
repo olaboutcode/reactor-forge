@@ -28,19 +28,25 @@ A name the app invented is a custom component, not a template. The app registers
 
 ## Lists, cases, and Default
 
-`items` selects an array. `CollectionView` and `CarouselView` take that path and the children. A picker uses `Items` for an array of strings, which is not a prototype list.
+`items` selects an array. A string is a path. An object is an expression, and the list walks the array that expression returns. A set of a state key that expression reads rebuilds the rows. `CollectionView` and `CarouselView` take that value and the children. A picker uses `Items` for an array of strings, which is not a prototype list.
 
 One child, with no `Case` and no `Default`, is the row for every item.
 
 ```csharp
 ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")));
+
+ForgeDsl.CollectionView(
+    ForgeDsl.Filter(
+        ForgeDsl.Path("rows"),
+        ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Path("state.query"))),
+    ForgeDsl.Label(ForgeDsl.Path("title")));
 ```
 
 Several children are a case list.
 
 - Call `Case` on the row and pass the condition. Call `Default` on the last child. `Default` takes no condition.
 - The first true case builds the row. `Default` builds every row the cases missed.
-- A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+- A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index. An expression is named `items`.
 
 ```csharp
 ForgeDsl.CollectionView(
@@ -83,7 +89,7 @@ ForgeDsl.Label(
 
 `format` uses the app's current culture. The styles are `Date`, `Time`, `Number`, `Currency`, `Percent`, and `Count`. There is no custom format string. `token` names a literal the app resolves from the map the `ConfigureTokens` callback returns. The names are not read from the data document. Tokens are in [runtime](runtime.md#tokens).
 
-`filter`, `map`, `count`, `sum`, `min`, and `max` walk an array. The element is the scope for `filter` and `map`, and for `count` when a predicate is passed. `path` reads that element. A path that starts with `state` still reads the page bag. `and`, `or`, and `not` are predicates like any other opcode. `sum` totals numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`. Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The array is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
+`filter`, `map`, `count`, `sum`, `min`, and `max` walk an array. The element is the scope for `filter` and `map`, and for `count` when a predicate is passed. `path` reads that element. A path that starts with `state` still reads the page bag. `and`, `or`, and `not` are predicates like any other opcode. `sum` totals numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`. Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The array is the value of that render. It is not stored in the page bag. `items` on a list is a path or an expression that evaluates to an array. A string is the path.
 
 `contains`, `startsWith`, and `endsWith` compare text. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`. A call with no path folds to a bool.
 

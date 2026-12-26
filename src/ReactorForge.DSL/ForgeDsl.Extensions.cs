@@ -27,9 +27,9 @@ public static partial class ForgeDsl
 
     public static ComponentNode RefreshView(params ComponentNode[] children) => Layout("refreshView", children);
 
-    public static ComponentNode CollectionView(Path items, params ComponentNode[] children) => Repeat("collectionView", items, children);
+    public static ComponentNode CollectionView(Expr items, params ComponentNode[] children) => Repeat("collectionView", items, children);
 
-    public static ComponentNode CarouselView(Path items, params ComponentNode[] children) => Repeat("carouselView", items, children);
+    public static ComponentNode CarouselView(Expr items, params ComponentNode[] children) => Repeat("carouselView", items, children);
 
     public static ComponentNode Label(Expr value) => Leaf("label", value);
 
@@ -73,9 +73,6 @@ public static partial class ForgeDsl
 
     private static ComponentNode Leaf(string name, Expr value) => Component(name).Value(value);
 
-    private static ComponentNode Repeat(string name, Path items, ComponentNode[] children)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        return Component(name).With(children) with { Items = items };
-    }
+    private static ComponentNode Repeat(string name, Expr items, ComponentNode[] children) =>
+        Component(name).With(children) with { Items = items };
 }

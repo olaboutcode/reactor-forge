@@ -186,7 +186,7 @@ internal static class DocumentCheck
 
     private static void CheckPrototypes(string path, ComponentNode node)
     {
-        var items = node.Items!.Key;
+        var items = ItemsName(node.Items);
         var children = node.Children;
         var cases = new List<Formula>();
         var defaults = 0;
@@ -208,6 +208,8 @@ internal static class DocumentCheck
 
         RequireShape(path, items, children.Count, cases.Count, defaults, lastDefault, plain);
     }
+
+    private static string ItemsName(Expr? items) => items is Path path ? path.Key : "items";
 
     private static PrototypeRole Role(ComponentNode child, string childPath, string items, List<Formula> cases)
     {

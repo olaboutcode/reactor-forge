@@ -192,7 +192,7 @@ ForgeDsl.Label(ForgeDsl.Path("title"))
 - A `set` key or an entry id that is not an identifier.
 - Local literals over 4 KB. The message is `The local literals are over 4 KB.`
 
-The case and key messages name the items path.
+The case and key messages name the items path, or `items` when the list walks an expression.
 
 `Load` turns these into `Failed`:
 

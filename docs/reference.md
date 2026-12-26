@@ -160,7 +160,7 @@ The check fails for:
 - A collection with no row. One child is the row. Several children are cases and one last `default`.
 - A prototype that sets `when`.
 - `case` or `default` on any node that is not a collection child.
-- Two cases that lower to the same opcodes. The message names the items path.
+- Two cases that lower to the same opcodes. The message names the items path, or `items` when the list walks an expression.
 
 A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
@@ -221,7 +221,7 @@ In the document, a string `value` is a key path. `author.city` is the segment `a
 - A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads, including a key read only inside `filter`, `map`, or `count`.
 - `filter` keeps the elements whose predicate is true. `map` returns one value per element. The element is the scope, and `path` reads it. `count` returns how many elements there are, or how many match a predicate. A predicate can use `and`, `or`, and `not`. `sum` totals an array of numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`.
 - `contains` is true when the text contains the part. `startsWith` is true when the text starts with the prefix. `endsWith` is true when the text ends with the suffix. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`.
-- Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The result is the value of that render. It is not stored in the page bag. `items` on a list stays a path.
+- Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The result is the value of that render. It is not stored in the page bag. `items` on a list is a path or an expression that evaluates to an array. A string is the path.
 
 ```csharp
 // server
@@ -329,13 +329,19 @@ One child, with no `Case` and no `Default`, is the row for every item. The list 
 - `Case` marks a conditional prototype. `Default` matches every row the cases did not.
 - The cases come first and the `Default` is last. The first true case builds the row.
 - That row is the scope for `value` and `case`.
-- A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index.
+- A row that matches nothing fails `Render`, and so does a null item. The message names the items path and the index. An expression is named `items`.
 
-`CollectionView` and `CarouselView` take the items path and the children. A picker uses `Items` for an array of strings.
+`items` is a path or an expression that evaluates to an array. A string is the path. `CollectionView` and `CarouselView` walk that array. A set of a state key that expression reads rebuilds the rows. A picker uses `Items` for an array of strings.
 
 ```csharp
 // server
 ForgeDsl.CollectionView(ForgeDsl.Path("rows"), ForgeDsl.Label(ForgeDsl.Path("title")));
+
+ForgeDsl.CollectionView(
+    ForgeDsl.Filter(
+        ForgeDsl.Path("rows"),
+        ForgeDsl.Eq(ForgeDsl.Path("title"), ForgeDsl.Path("state.query"))),
+    ForgeDsl.Label(ForgeDsl.Path("title")));
 
 ForgeDsl.CollectionView(
     ForgeDsl.Path("rows"),
@@ -1244,7 +1250,7 @@ The routes:
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
 
-`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for those screens, because `items` on a list stays a path. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true, then counts them and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`, and `filter` keeps the rows whose `title` contains that text. An empty query matches every title.
+`filter` keeps the rows whose `kind` is `article` and draws each title. `map` draws the `title` of every row. The app registers `lines` for the filter, map, and match screens. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true, then counts them and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`. A `collectionView` walks the `filter` of titles that contain that text, and `count` uses the same check. An empty query matches every title.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`.
 

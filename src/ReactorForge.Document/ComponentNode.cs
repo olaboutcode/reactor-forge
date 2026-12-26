@@ -24,9 +24,9 @@ public sealed record class ComponentNode
     public Expr? Value { get; init; }
 
     /// <summary>
-    /// A key path. Its segments are stored on <see cref="Path.Segments"/>.
+    /// A path, or an expression that evaluates to an array. A string in JSON is a path.
     /// </summary>
-    public Path? Items { get; init; }
+    public Expr? Items { get; init; }
 
     /// <summary>
     /// True when the children are row prototypes. A picker reads an array of strings.
@@ -73,6 +73,11 @@ public sealed record class ComponentNode
     /// <see cref="Key"/> lowered to postfix opcodes. Absent when there is no key.
     /// </summary>
     internal Formula? KeyFormula { get; init; }
+
+    /// <summary>
+    /// <see cref="Items"/> lowered to postfix opcodes. Absent when there is no items value.
+    /// </summary>
+    internal Formula? ItemsFormula { get; init; }
 
     public IReadOnlyList<ComponentNode> Children { get; init; } = [];
 

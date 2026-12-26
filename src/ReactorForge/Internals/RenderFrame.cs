@@ -107,7 +107,11 @@ internal sealed class RenderFrame
     internal bool TryTake(JsonNode? scope, ScreenState state, out VisualNode? visual)
     {
         var path = _stack.Peek().Path;
-        if (!LiteralOnly || !_previous.TryGetValue(path, out var kept) || Hits(kept.Reads))
+        // A local literal can select a different row element. The previous visual belongs to the previous element.
+        if (!LiteralOnly
+            || !_previous.TryGetValue(path, out var kept)
+            || Hits(kept.Reads)
+            || !ReferenceEquals(kept.Hold.Node, scope))
         {
             visual = null;
             return false;
@@ -173,6 +177,7 @@ internal sealed class RenderFrame
         Add(depth, node.CaseFormula);
         Add(depth, node.WhenFormula);
         Add(depth, node.KeyFormula);
+        Add(depth, node.ItemsFormula);
         Add(depth, node.PropertyFormulas);
         Add(depth, node.CustomFormulas);
         Add(depth, node.Actions);

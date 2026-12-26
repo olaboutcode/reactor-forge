@@ -30,7 +30,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteString(writer, "title", value.Title);
         WriteString(writer, "id", value.Id);
         WriteValue(writer, value.Value);
-        WriteString(writer, "items", value.Items?.Key);
+        WriteItems(writer, value.Items);
         WriteKey(writer, value.Key);
         WriteExpr(writer, "case", value.Case);
         WriteDefault(writer, value.Default);
@@ -95,6 +95,27 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         writer.WritePropertyName("value");
         ExprJson.WriteValue(writer, value.Value);
+    }
+
+    private static void WriteItems(Utf8JsonWriter writer, Expr? items)
+    {
+        if (items is null)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("items");
+        ExprJson.WriteValue(writer, items.Value);
+    }
+
+    private static Expr ReadItems(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.String => new Path(RequiredString(element)),
+            JsonValueKind.Object => ExprJson.Read(element),
+            _ => throw new JsonException("items is a path or an expression."),
+        };
     }
 
     private static void WriteKey(Utf8JsonWriter writer, Expr? key)
@@ -812,7 +833,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public Expr? Value { get; set; }
 
-        public Path? Items { get; set; }
+        public Expr? Items { get; set; }
 
         public Expr? Key { get; set; }
 
@@ -849,7 +870,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     Value = DocumentPath.Read("value", () => ExprJson.ReadValue(property.Value));
                     break;
                 case "items":
-                    Items = DocumentPath.Read("items", () => new Path(RequiredString(property.Value)));
+                    Items = DocumentPath.Read("items", () => ReadItems(property.Value));
                     break;
                 case "key":
                     Key = DocumentPath.Read("key", () => ExprJson.Read(property.Value));

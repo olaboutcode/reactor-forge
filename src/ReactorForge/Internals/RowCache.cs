@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using MauiReactor;
 
@@ -90,12 +91,17 @@ internal static class RowCache
         || string.Equals(node.Name, "carouselView", StringComparison.Ordinal);
 
     /// <summary>
-    /// The collection id separates two lists that read the same items path.
+    /// The collection id separates two lists that read the same items path. An expression uses the node, so two lists on one page do not share slots.
     /// </summary>
-    internal static string Scope(ComponentNode node, Document.Path items)
+    internal static string Scope(ComponentNode node)
     {
-        var name = node.Id ?? items.Key;
-        return string.Concat(name, "\0", items.Key);
+        if (node.Items is Document.Path path)
+        {
+            var name = node.Id ?? path.Key;
+            return string.Concat(name, "\0", path.Key);
+        }
+
+        return RuntimeHelpers.GetHashCode(node).ToString(CultureInfo.InvariantCulture);
     }
 
     internal static Slot Take(ScreenState state, string scope, string key)
@@ -151,9 +157,9 @@ internal static class RowCache
 
     private static ObservableCollection<Slot>? Listed(ComponentNode node, ScreenState state)
     {
-        return !Applies(node) || node.Items is not Document.Path items
+        return !Applies(node) || node.Items is null
             ? null
-            : Page(state).Lists.TryGetValue(Scope(node, items), out var rows)
+            : Page(state).Lists.TryGetValue(Scope(node), out var rows)
                 ? rows
                 : null;
     }

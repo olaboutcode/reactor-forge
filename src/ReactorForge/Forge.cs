@@ -240,6 +240,7 @@ public static class Forge
             CaseFormula = node.Case is { } choice ? Formula.Lower(choice) : null,
             WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
             KeyFormula = node.Key is { } key ? Formula.Lower(key) : null,
+            ItemsFormula = node.Items is { } items ? Formula.Lower(items) : null,
             Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
                 ? Style.Pack(node.Name, properties)
                 : null,
@@ -518,7 +519,7 @@ public static class Forge
     /// Renders <paramref name="page"/> from <paramref name="document"/> against <paramref name="data"/>.
     /// A false <c>when</c> skips that node and its children. A prototype uses <c>case</c> or <c>default</c> instead of <c>when</c>.
     /// A name in the document's components expands in place.
-    /// A registered name is not replaced by a template. <c>items</c> repeats the matching prototype per element.
+    /// A registered name is not replaced by a template. <c>items</c> is a path or an expression that evaluates to an array. It repeats the matching prototype per element.
     /// The first <c>case</c> that matches builds that row. <c>default</c> matches the rows that remain.
     /// A row that matches nothing, and a null item, throw <see cref="FormatException"/>.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
@@ -527,7 +528,7 @@ public static class Forge
     /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
     /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item. <c>Header</c>, <c>Footer</c>, and <c>EmptyView</c> can be a component. An indicator template is a component.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
-    /// A picker <c>items</c> path is an array of strings. The value selects a matching choice and is also the title.
+    /// A picker <c>items</c> value evaluates to an array of strings. The value selects a matching choice and is also the title.
     /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
@@ -906,25 +907,21 @@ public static class Forge
         ScreenState state)
     {
         if (!string.Equals(node.Name, "picker", StringComparison.Ordinal)
-            || node.Items is not Document.Path items
+            || node.Items is null
             || visual is not MauiReactor.Picker picker)
         {
             return visual;
         }
 
-        if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
+        var items = ItemList.Read(node, scope, state);
+        var choices = new List<object>(items.Rows.Count);
+        for (var index = 0; index < items.Rows.Count; index++)
         {
-            throw new FormatException($"'{items.Key}' is not an array.");
-        }
-
-        var choices = new List<object>(array.Count);
-        for (var index = 0; index < array.Count; index++)
-        {
-            if (array[index] is not JsonValue item
+            if (items.Rows[index] is not JsonValue item
                 || !item.TryGetValue(out string? text)
                 || text is null)
             {
-                throw new FormatException($"'{items.Key}' must be an array of strings.");
+                throw new FormatException($"'{items.Name}' must be an array of strings.");
             }
 
             choices.Add(text);
@@ -965,14 +962,13 @@ public static class Forge
     {
         return node.Children.Count == 0
             ? []
-            : node.IsCollection && node.Items is { } items
-                ? Rows(node, items, screen, scope, templates, expanding, state, inputs, link, pending)
+            : node.IsCollection
+                ? Rows(node, screen, scope, templates, expanding, state, inputs, link, pending)
                 : Once(node, screen, scope, templates, expanding, state, inputs, link, pending, row);
     }
 
     private static List<VisualNode> Rows(
         ComponentNode node,
-        Document.Path items,
         ComponentNode screen,
         JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -982,26 +978,21 @@ public static class Forge
         Navigation.Link link,
         object? pending)
     {
-        if (Evaluation.Read(scope, items.Segments, state) is not JsonArray array)
-        {
-            throw new FormatException($"'{items.Key}' is not an array.");
-        }
-
+        var items = ItemList.Read(node, scope, state);
         if (!RowCache.Applies(node))
         {
-            return Indexed(node.Children, items, array, screen, templates, expanding, state, inputs, link, pending);
+            return Indexed(node.Children, items, screen, templates, expanding, state, inputs, link, pending);
         }
 
-        var list = RowCache.Scope(node, items);
+        var list = RowCache.Scope(node);
         return node.KeyFormula is { } key
-            ? Keyed(node, key, items, array, list, screen, templates, expanding, state, inputs, link, pending)
-            : Stable(node, items, array, list, screen, templates, expanding, state, inputs, link, pending);
+            ? Keyed(node, key, items, list, screen, templates, expanding, state, inputs, link, pending)
+            : Stable(node, items, list, screen, templates, expanding, state, inputs, link, pending);
     }
 
     private static List<VisualNode> Indexed(
         IReadOnlyList<ComponentNode> prototypes,
-        Document.Path items,
-        JsonArray array,
+        ItemList items,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,
         HashSet<string> expanding,
@@ -1010,13 +1001,13 @@ public static class Forge
         Navigation.Link link,
         object? pending)
     {
-        var rendered = new List<VisualNode>(array.Count);
-        for (var index = 0; index < array.Count; index++)
+        var rendered = new List<VisualNode>(items.Rows.Count);
+        for (var index = 0; index < items.Rows.Count; index++)
         {
             rendered.Add(Row(
                 prototypes,
                 items,
-                array[index],
+                items.Rows[index],
                 index,
                 screen,
                 templates,
@@ -1034,8 +1025,7 @@ public static class Forge
     private static List<VisualNode> Keyed(
         ComponentNode node,
         Formula key,
-        Document.Path items,
-        JsonArray array,
+        ItemList items,
         string list,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -1045,15 +1035,15 @@ public static class Forge
         Navigation.Link link,
         object? pending)
     {
-        var rendered = new List<VisualNode>(array.Count);
-        var built = new List<RowCache.Slot>(array.Count);
+        var rendered = new List<VisualNode>(items.Rows.Count);
+        var built = new List<RowCache.Slot>(items.Rows.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var frame = RenderFrame.Current;
-        for (var index = 0; index < array.Count; index++)
+        for (var index = 0; index < items.Rows.Count; index++)
         {
-            if (array[index] is not JsonNode item)
+            if (items.Rows[index] is not JsonNode item)
             {
-                throw new FormatException($"{items.Key}[{index}] is null.");
+                throw new FormatException($"{items.At(index)} is null.");
             }
 
             var content = item.ToJsonString();
@@ -1079,8 +1069,7 @@ public static class Forge
 
     private static List<VisualNode> Stable(
         ComponentNode node,
-        Document.Path items,
-        JsonArray array,
+        ItemList items,
         string list,
         ComponentNode screen,
         IReadOnlyDictionary<string, ComponentNode> templates,
@@ -1090,14 +1079,14 @@ public static class Forge
         Navigation.Link link,
         object? pending)
     {
-        var rendered = new List<VisualNode>(array.Count);
-        var built = new List<RowCache.Slot>(array.Count);
+        var rendered = new List<VisualNode>(items.Rows.Count);
+        var built = new List<RowCache.Slot>(items.Rows.Count);
         var frame = RenderFrame.Current;
-        for (var index = 0; index < array.Count; index++)
+        for (var index = 0; index < items.Rows.Count; index++)
         {
-            if (array[index] is not JsonNode item)
+            if (items.Rows[index] is not JsonNode item)
             {
-                throw new FormatException($"{items.Key}[{index}] is null.");
+                throw new FormatException($"{items.At(index)} is null.");
             }
 
             var identity = IndexSegment(index);
@@ -1187,7 +1176,7 @@ public static class Forge
 
     private static VisualNode Row(
         IReadOnlyList<ComponentNode> prototypes,
-        Document.Path items,
+        ItemList items,
         JsonNode? element,
         int index,
         ComponentNode screen,
@@ -1201,12 +1190,12 @@ public static class Forge
     {
         if (element is not JsonNode item)
         {
-            throw new FormatException($"{items.Key}[{index}] is null.");
+            throw new FormatException($"{items.At(index)} is null.");
         }
 
-        var prototype = Prototypes.Select(prototypes, item, state, items.Key, index);
+        var prototype = Prototypes.Select(prototypes, item, state, items.Name, index);
         return Render(prototype, screen, item, templates, expanding, state, inputs, link, pending, index, segment)
-            ?? throw new FormatException($"{items.Key}[{index}] matched no case.");
+            ?? throw new FormatException($"{items.At(index)} matched no case.");
     }
 
     private static string KeyOf(Formula formula, JsonNode row, ScreenState state)

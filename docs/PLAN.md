@@ -380,7 +380,7 @@ The landed code has:
 - The writer sets `version` to the ordinal SHA-256 of the document JSON, with that field left out of the hash. `ForgeDsl.Check` walks a document and throws before the host writes the response. The message names the node, and `Parse` uses the same messages.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 - `format` is an opcode for a date, a time, a number, a currency, a percent, and a count. `token` names a literal the app resolves when the node renders.
-- `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements. The element is the scope. The result is not stored in the page bag. `items` on a list stays a path.
+- `filter`, `map`, `count`, `sum`, `min`, and `max` walk an array and stop at 1000 elements. The element is the scope. The result is not stored in the page bag. `items` is a path or an expression that evaluates to an array. A string is the path.
 - `contains`, `startsWith`, and `endsWith` compare text. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`.
 - One collection child is the row. Several children are cases and one default. The first true case builds the row, and the default matches the rest. A row that matches nothing fails Render.
 - A collection can name a key path. Render evaluates it once per row, and the same key reuses that row.
