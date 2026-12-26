@@ -1,7 +1,7 @@
 namespace ClientApp.Components;
 
 /// <summary>
-/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, layout, and motion. The catalog opens a list. Async and KeepPosition are each one example. A tap opens that row.
+/// The catalog, custom components, then one list for navigation, commands, expressions, when, templates, state, properties, urls, forms, helpers, layout, and motion. The catalog opens a list. Async and KeepPosition are each one example. A tap opens that row.
 /// </summary>
 internal sealed class HomePage : Component
 {
@@ -104,6 +104,11 @@ internal sealed class HomePage : Component
                     "Every field, and completed",
                     OpenForms,
                     ink),
+                Section("Helpers"),
+                Row(
+                    "Tabs, expandable, and a form",
+                    OpenHelpers,
+                    ink),
                 Section("Layout"),
                 Row(
                     "Column, span, and flags",
@@ -203,6 +208,8 @@ internal sealed class HomePage : Component
     private static void OpenUrls() => PageNavigation.Push<Urls.UrlsHome>();
 
     private static void OpenForms() => PageNavigation.Push<Forms.FormsHome>();
+
+    private static void OpenHelpers() => PageNavigation.Push<Helpers.HelpersHome>();
 
     private static void OpenLayout() => PageNavigation.Push<Layout.LayoutHome>();
 

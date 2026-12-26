@@ -20,6 +20,7 @@ The MAUI docs describe each control. This page is the field-by-field reference.
   - [Values](#values)
   - [If, When, and Case](#if-when-and-case)
   - [State](#state)
+  - [Helpers](#helpers)
   - [Lists](#lists)
   - [Properties](#properties)
   - [Actions](#actions)
@@ -353,6 +354,18 @@ ForgeDsl.CollectionView(
 ```
 
 The worked example is [State switch](examples/state-switch.md).
+
+### Helpers
+
+`Tabs`, `Expandable`, `Field`, `SubmitButton`, and `Form` write catalog nodes. A host that references the DSL can write them. The document keeps those catalog names and the state switch.
+
+`Tabs` takes a bag key and one tab or more. Each tab is a value, a caption, and the content. The helper writes an `hStack` of buttons and a state switch on `state` plus that key. A tap writes the value. The page root holds the initial literal. A repeated value throws `ArgumentException`.
+
+`Expandable` takes a bag key, a caption, and the content. The button writes `Not` of `state` plus that key. The content is the `true` case.
+
+`Field` writes an entry. The id and the value path are the same key. `SubmitButton` writes a button whose action is `submit`. A form name alone omits the field list. A list of names sends those keys. `Form` stacks the fields and that button.
+
+A key that is not one identifier throws `ArgumentException`. The worked example is [Helpers](examples/helpers.md).
 
 ### Lists
 
@@ -1266,7 +1279,7 @@ Each example is its own document. The route is `GET /{group}/{id}`. The file is 
 - Under the note, the page shows the DSL definition and the app call, formatted as C#.
 - An example that reads a data document shows that JSON between them, in the same kind of box. The key screen shows the open document and the later document.
 - A code box scrolls sideways, and a line stays on one row.
-- Navigation, templates, state, urls, and forms each open one page, and that page stacks its examples.
+- Navigation, templates, state, urls, forms, and helpers each open one page, and that page stacks its examples.
 - A group with four or more examples opens a list, and a row in the list opens the example. The catalog is that list.
 
 The routes:
@@ -1281,9 +1294,10 @@ The routes:
 - Properties: `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, `heading`.
 - Urls: `path`, `relative`, `sheet`.
 - Forms: `every-field`, `completed`.
+- Helpers: `tabs`, `expandable`, `form`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
 
-`page-switch` reads `state.mode`. It starts at one. The buttons write one, two, and other. `row-switch` reads `kind` on each row. One is article, Two is audio, and Three is other.
+`page-switch` reads `state.mode`. It starts at one. The buttons write one, two, and other. `row-switch` reads `kind` on each row. One is article, Two is audio, and Three is other. `tabs` reads `state.section`. It starts at one. The buttons write one and two. `expandable` reads `state.open`. It starts closed. The button writes Not of that path. `form` shows name and city. Save submits profile.
 
 `filter` keeps the rows whose `kind` is `article`. A `collectionView` walks that filter and draws each title. `map` reads `title` on every row. The result is the strings One, Two, and Three, and the app registers `lines` to draw each string. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true. A `collectionView` walks that filter, then the screen counts the rows and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. Each of those screens walks its filter the same way. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. A `collectionView` walks each filter. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`. A `collectionView` walks the `filter` of titles that contain that text, and `count` uses the same check. An empty query matches every title. `text` reads `title` as two spaces, Hello, and two spaces. `toLower` reads `  hello  `. `toUpper` reads `  HELLO  `. `trim` reads Hello. `length` reads 9. `substring` from 2 for 5 reads Hello. `replace` of `l` with `L` reads `  HeLLo  `. `slice` reads `amounts` and `rows`. `first` is 1. `last` is 3. `indexOf` of 2 is 1. The collection draws Two and Three. `bounds` reads `delta` -2.5 and `score` 7. `abs` is 2.5. `round` is -3. `clamp` from 0 to 5 is 5.
 
@@ -1313,7 +1327,7 @@ KeepPosition is the one document `GET /keep-position`, under `samples/Server/For
 - The collection id is `list`, the entry id is `name`, and the carousel id is `pages`.
 - The sample passes a data document of sixteen titles to `Data`. The KeepPosition row opens that page.
 
-The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Layout, Motion, Async, and KeepPosition.
+The homepage lists Catalog, then `badge` and `indicator` under Custom, then Navigation, Commands, Expressions, When, Templates, State, Properties, Urls, Forms, Helpers, Layout, Motion, Async, and KeepPosition.
 
 The catalog pages that read data show the slice that page uses:
 

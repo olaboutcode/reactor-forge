@@ -79,6 +79,8 @@ A case list has these rules:
 
 On the page, the key reads the page data. Inside a row, it reads the row. A key that starts with `state` reads the page bag. The worked example is [State switch](examples/state-switch.md).
 
+`Tabs`, `Expandable`, `Field`, and `Form` are DSL helpers. They write catalog nodes and a state switch. The worked example is [Helpers](examples/helpers.md).
+
 ## Expressions
 
 An object value is an opcode. The list is fixed:

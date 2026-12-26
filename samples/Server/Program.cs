@@ -28,6 +28,7 @@ GetStateEndpoint.Map(app);
 GetPropertiesEndpoint.Map(app);
 GetUrlsEndpoint.Map(app);
 GetFormsEndpoint.Map(app);
+GetHelpersEndpoint.Map(app);
 GetLayoutEndpoint.Map(app);
 GetMotionEndpoint.Map(app);
 GetAsyncEndpoint.Map(app);

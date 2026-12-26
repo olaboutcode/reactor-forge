@@ -36,7 +36,7 @@ The rest of the walk, a second page, and navigation are in [Getting started](doc
 - [Document model](docs/document-model.md) is the node, templates, cases, expressions, literals, and custom properties.
 - [Runtime](docs/runtime.md) is `ForgeView`, the cache, the validator, the debug hook, tokens, and errors.
 - [Motion](docs/motion.md) is the adapter that records a recipe and plays it.
-- [Examples](docs/examples/README.md) are home and detail, a case list, a form, and a custom component.
+- [Examples](docs/examples/README.md) are home and detail, a case list, a state switch, helpers, a form, and a custom component.
 - [Reference](docs/reference.md) is the detailed builder, property, action, and sample reference.
 
 > **Expressiveness ceiling**
