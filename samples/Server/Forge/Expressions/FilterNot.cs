@@ -12,17 +12,13 @@ internal static class FilterNot
     internal const string Note = "not keeps a row when posted is false. That is Two. count reads 1. min and max of that score are 10.";
 
     internal const string Dsl = """
-        ForgeDsl.CollectionView(
-            ForgeDsl.Filter(
-                ForgeDsl.Path("rows"),
-                ForgeDsl.Not(ForgeDsl.Path("posted"))),
-            ForgeDsl.Label(ForgeDsl.Path("title")));
-        ForgeDsl.Min(
-            ForgeDsl.Map(
-                ForgeDsl.Filter(
-                    ForgeDsl.Path("rows"),
-                    ForgeDsl.Not(ForgeDsl.Path("posted"))),
-                ForgeDsl.Path("score")));
+        var notPosted = ForgeDsl.Not(ForgeDsl.Path("posted"));
+        var rows = ForgeDsl.Filter(ForgeDsl.Path("rows"), notPosted);
+        var scores = ForgeDsl.Map(rows, ForgeDsl.Path("score"));
+        ForgeDsl.CollectionView(rows, ForgeDsl.Label(ForgeDsl.Path("title")));
+        ForgeDsl.Label(ForgeDsl.Count(ForgeDsl.Path("rows"), notPosted)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Min(scores)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Max(scores)).FontSize(22);
         """;
 
     internal const string App = """

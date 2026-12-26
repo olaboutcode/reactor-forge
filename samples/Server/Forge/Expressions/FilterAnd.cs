@@ -12,21 +12,15 @@ internal static class FilterAnd
     internal const string Note = "and keeps a row when kind is article and posted is true. That is One and Three. count reads 2. min of those scores is 25. max is 40.";
 
     internal const string Dsl = """
-        ForgeDsl.CollectionView(
-            ForgeDsl.Filter(
-                ForgeDsl.Path("rows"),
-                ForgeDsl.And(
-                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")),
-                    ForgeDsl.Path("posted"))),
-            ForgeDsl.Label(ForgeDsl.Path("title")));
-        ForgeDsl.Min(
-            ForgeDsl.Map(
-                ForgeDsl.Filter(
-                    ForgeDsl.Path("rows"),
-                    ForgeDsl.And(
-                        ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")),
-                        ForgeDsl.Path("posted"))),
-                ForgeDsl.Path("score")));
+        var postedArticles = ForgeDsl.And(
+            ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("article")),
+            ForgeDsl.Path("posted"));
+        var rows = ForgeDsl.Filter(ForgeDsl.Path("rows"), postedArticles);
+        var scores = ForgeDsl.Map(rows, ForgeDsl.Path("score"));
+        ForgeDsl.CollectionView(rows, ForgeDsl.Label(ForgeDsl.Path("title")));
+        ForgeDsl.Label(ForgeDsl.Count(ForgeDsl.Path("rows"), postedArticles)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Min(scores)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Max(scores)).FontSize(22);
         """;
 
     internal const string App = """

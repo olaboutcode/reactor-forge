@@ -12,18 +12,15 @@ internal static class FilterOr
     internal const string Note = "or keeps a row when kind is audio or score is above 30. That is One and Two. count reads 2. min of those scores is 10. max is 40.";
 
     internal const string Dsl = """
-        ForgeDsl.CollectionView(
-            ForgeDsl.Filter(
-                ForgeDsl.Path("rows"),
-                ForgeDsl.Or(
-                    ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")),
-                    ForgeDsl.Gt(ForgeDsl.Path("score"), ForgeDsl.Lit(30)))),
-            ForgeDsl.Label(ForgeDsl.Path("title")));
-        ForgeDsl.Count(
-            ForgeDsl.Path("rows"),
-            ForgeDsl.Or(
-                ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")),
-                ForgeDsl.Gt(ForgeDsl.Path("score"), ForgeDsl.Lit(30))));
+        var audioOrAbove = ForgeDsl.Or(
+            ForgeDsl.Eq(ForgeDsl.Path("kind"), ForgeDsl.Lit("audio")),
+            ForgeDsl.Gt(ForgeDsl.Path("score"), ForgeDsl.Lit(30)));
+        var rows = ForgeDsl.Filter(ForgeDsl.Path("rows"), audioOrAbove);
+        var scores = ForgeDsl.Map(rows, ForgeDsl.Path("score"));
+        ForgeDsl.CollectionView(rows, ForgeDsl.Label(ForgeDsl.Path("title")));
+        ForgeDsl.Label(ForgeDsl.Count(ForgeDsl.Path("rows"), audioOrAbove)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Min(scores)).FontSize(22);
+        ForgeDsl.Label(ForgeDsl.Max(scores)).FontSize(22);
         """;
 
     internal const string App = """
