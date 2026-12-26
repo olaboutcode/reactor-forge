@@ -346,7 +346,7 @@ ForgeDsl.Define("prayer-card",
     ForgeDsl.VStack(
         ForgeDsl.Label(ForgeDsl.Path("title")).Id("title").FontSize(22).TextColor("#FFFFFF"),
         ForgeDsl.Label(ForgeDsl.Path("author.city")).FontSize(14).TextColor("#9CA3AF"))
-    .On("tap", ForgeDsl.Navigate("player"))
+    .OnTap(ForgeDsl.Navigate("player"))
     .Motion(ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)).Target("title")));
 
 ForgeDsl.Screen("home",
@@ -371,6 +371,7 @@ The landed code has:
 - `ForgeView` reports navigation through `OnNavigation`, keeps no history, and keeps the screen state for the current page.
 - That bag is local literals: a string, a number, or a bool, one identifier per key, at or under 4 KB. `State` records the type from the value. Toggle flips a bool. Increment adds a number. A trigger on a key runs one set, toggle, or increment when that key changes. It is not a state manager. A new page builds a new bag. Disposing the view drops it. Forge does not cache or persist it.
 - A popup action calls `OnIntent`, and the view does not open the popup. An `intent` action calls `OnIntent` with the name, the evaluated value, the row, and the screen state. The view does not perform the call.
+- `OnTap` and `OnSubmit` listen for tap and submit. `On("tap")` calls `OnTap`, and `On("submit")` calls `OnSubmit`. `On` also records another event name. JSON writes `tap`, `submit`, or that name. A missing source is a tap. Forge runs tap and submit.
 - The core libraries have no motion API. `Reactor.Forge.Motion.DSL` records Reactor.Motion calls and reads and writes the `motions` array. `Reactor.Forge.Motion` replays a recipe through `Motion.Define` or `Motion.Timeline`, binds it with `BindMotion`, and leaves the `MotionPlayer` stopped until the app or a button calls it.
 - The sample homepage lists the catalog, then `badge` and `indicator`, then navigation, commands, expressions, when, templates, state, properties, urls, forms, helpers, layout, and motion, then the async data example, then the KeepPosition example.
 - Navigation, templates, state, urls, forms, and helpers each stack their examples on one page. The catalog, commands, expressions, when, properties, layout, and motion each open a list, and a row opens one example. The files for a group live in one directory. Badge and indicator live under CustomComponents.

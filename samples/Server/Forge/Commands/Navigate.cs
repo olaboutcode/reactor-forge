@@ -10,18 +10,17 @@ internal static class Navigate
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Open arrived"))
-            .On("tap", ForgeDsl.Navigate("arrived"));
+            .OnTap(ForgeDsl.Navigate("arrived"));
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Open a url"))
-            .On(
-                "tap",
+            .OnTap(
                 ForgeDsl.Navigate(
                     ForgeDsl.Lit("https://example.com/commands")));
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Back"))
-            .On("tap", ForgeDsl.Back());
+            .OnTap(ForgeDsl.Back());
         """;
 
     internal const string App = """
@@ -60,15 +59,15 @@ internal static class Navigate
         return ExampleViews.Stack(
             ExampleViews.Note("Navigate opens a page in this document, or a url. The host performs it."),
             ExampleViews.Code(Dsl, App),
-            ExampleViews.Button("Open arrived").On("tap", ForgeDsl.Navigate("arrived")),
-            ExampleViews.Button("Open a url").On("tap", ForgeDsl.Navigate(ForgeDsl.Lit("https://example.com/commands"))),
-            ExampleViews.Button("Back").On("tap", ForgeDsl.Back()));
+            ExampleViews.Button("Open arrived").OnTap(ForgeDsl.Navigate("arrived")),
+            ExampleViews.Button("Open a url").OnTap(ForgeDsl.Navigate(ForgeDsl.Lit("https://example.com/commands"))),
+            ExampleViews.Button("Back").OnTap(ForgeDsl.Back()));
     }
 
     private static ComponentNode Arrived()
     {
         return ExampleViews.Stack(
             ExampleViews.Note("Navigate opened this page."),
-            ExampleViews.Button("Back").On("tap", ForgeDsl.Back()));
+            ExampleViews.Button("Back").OnTap(ForgeDsl.Back()));
     }
 }

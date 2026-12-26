@@ -56,7 +56,7 @@ internal static class Forms
     private static bool IsSubmit(Document.Action action)
     {
         return action.Command is Submit
-            && string.Equals(action.Source, "submit", StringComparison.Ordinal);
+            && action.Source is "submit";
     }
 
     private static void Arm(

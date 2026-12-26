@@ -19,8 +19,7 @@ internal static class Number
                     .FontSize(22),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Add 1"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "count",
                             ForgeDsl.Add(
@@ -43,7 +42,7 @@ internal static class Number
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.count"),
-                ExampleViews.Button("Add 1").On("tap", ForgeDsl.Set("count", ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1)))))
+                ExampleViews.Button("Add 1").OnTap(ForgeDsl.Set("count", ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1)))))
             .State("count", 1.0);
         return ExamplePage.Show(Title, page);
     }

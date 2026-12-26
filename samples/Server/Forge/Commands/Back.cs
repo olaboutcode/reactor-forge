@@ -14,7 +14,7 @@ internal static class Back
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Back"))
-            .On("tap", ForgeDsl.Back());
+            .OnTap(ForgeDsl.Back());
         """;
 
     internal const string App = """
@@ -31,5 +31,5 @@ internal static class Back
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/commands/back", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCommandsBack");
 
-    private static ComponentNode Body() => ExampleViews.Button("Back").On("tap", ForgeDsl.Back());
+    private static ComponentNode Body() => ExampleViews.Button("Back").OnTap(ForgeDsl.Back());
 }

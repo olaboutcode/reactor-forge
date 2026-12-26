@@ -514,6 +514,32 @@ public sealed class ComponentDslTests
     }
 
     [Fact]
+    public void On_keeps_a_custom_event_name()
+    {
+        var node = ForgeDsl.Button(ForgeDsl.Lit("Reload")).On("refresh", ForgeDsl.Intent("reload"));
+
+        var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
+        var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
+
+        Assert.Contains("\"source\":\"refresh\"", json, StringComparison.Ordinal);
+        Assert.Equal("refresh", restored!.Actions[0].Source);
+    }
+
+    [Fact]
+    public void On_tap_and_submit_call_the_named_methods()
+    {
+        var tap = ForgeDsl.Button(ForgeDsl.Lit("Open")).On("tap", ForgeDsl.Back());
+        var submit = ForgeDsl.Button(ForgeDsl.Lit("Save")).On("submit", ForgeDsl.Submit("profile"));
+
+        var tapped = Assert.Single(tap.Actions);
+        var submitted = Assert.Single(submit.Actions);
+        Assert.Equal("tap", tapped.Source);
+        Assert.Equal("submit", submitted.Source);
+        Assert.True(tapped.Command is Back);
+        Assert.True(submitted.Command is Submit { Form: "profile" });
+    }
+
+    [Fact]
     public void Navigate_rejects_a_url_without_one_target()
     {
         var missing = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ComponentNode>(

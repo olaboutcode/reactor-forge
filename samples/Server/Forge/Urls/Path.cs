@@ -19,7 +19,7 @@ internal static class Path
                         ForgeDsl.Path("title"),
                         ForgeDsl.Lit(" · "),
                         ForgeDsl.Path("href")))
-                    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"))))
+                    .OnTap(ForgeDsl.Navigate(ForgeDsl.Path("href"))))
             .Items(ForgeDsl.Path("rows"))
             .Spacing(12);
         """;
@@ -61,5 +61,5 @@ internal static class Path
             .BackgroundColor(ExampleViews.Primary)
             .MinimumHeightRequest(44)
             .CornerRadius(12)
-            .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href")));
+            .OnTap(ForgeDsl.Navigate(ForgeDsl.Path("href")));
 }

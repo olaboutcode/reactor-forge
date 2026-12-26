@@ -12,7 +12,7 @@ An app that skips `ConfigureMotion` leaves the array unread.
 
 Call `ConfigureMotion` inside `UseReactorForge` before the first parse. `ForgeView` uses `Forge.Parse`, so the callback has to be in place before that view loads.
 
-Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `On` for a player call.
+Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment. The same rule applies to `OnTap` for a player call.
 
 `ForgeMotionDsl.Write` emits the `motions` array and the `player` object, and sets `version` from that JSON. The core serializer leaves both out. A document with no motions has the same hex either way. A changed motion changes the hex `Write` returns.
 
@@ -55,15 +55,15 @@ ForgeMotion.OnBind((id, bound) =>
 builder.UseReactorForge(c => c.ConfigureMotion());
 ```
 
-A document button carries a `player` object with one call: `forward`, `reverse`, `pause`, `reset`, or `resume`. The value is the motion id. `On` is the last call on the button. A tap before the view loads does nothing.
+A document button carries a `player` object with one call: `forward`, `reverse`, `pause`, `reset`, or `resume`. The value is the motion id. `OnTap` is the last call on the button. A tap before the view loads does nothing.
 
 ```csharp
 var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
 var page = ForgeDsl.VStack(
     ForgeDsl.Label(ForgeDsl.Path("title")).Motion(intro),
-    ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
-    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
-    ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));
+    ForgeDsl.Button(ForgeDsl.Lit("Play")).OnTap(ForgeMotionDsl.Forward(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).OnTap(ForgeMotionDsl.Reverse(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reset")).OnTap(ForgeMotionDsl.Reset(intro)));
 ```
 
 `Transform`, `OnBeat`, and the other recipe callbacks are not document calls. Drag, pinch, press, and scrub stay in the app. The step keys, easings, and springs are listed in the [reference](reference.md#motion).

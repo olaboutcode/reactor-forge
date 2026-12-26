@@ -24,7 +24,7 @@ internal static class Button
                     .CornerRadius(12)
                     .HStart()
                     .VCenter()
-                    .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked"))),
+                    .OnTap(ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked"))),
                 ForgeDsl
                     .Label(ForgeDsl.Path("state.pressed"))
                     .FontSize(22)
@@ -68,6 +68,6 @@ internal static class Button
             .CornerRadius(12)
             .HStart()
             .VCenter()
-            .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked")));
+            .OnTap(ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked")));
     }
 }

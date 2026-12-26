@@ -40,7 +40,7 @@ public static partial class ForgeDsl
                 throw new ArgumentException($"Tab '{tab.Value}' is repeated.", nameof(tabs));
             }
 
-            buttons[index] = Button(Lit(tab.Caption)).On("tap", Set(stateKey, Lit(tab.Value)));
+            buttons[index] = Button(Lit(tab.Caption)).OnTap(Set(stateKey, Lit(tab.Value)));
             panel = panel.Case(tab.Value, tab.Content);
         }
 
@@ -56,7 +56,7 @@ public static partial class ForgeDsl
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(content);
         return VStack(
-                Button(Lit(caption)).On("tap", Set(stateKey, Not(Path("state." + stateKey)))),
+                Button(Lit(caption)).OnTap(Set(stateKey, Not(Path("state." + stateKey)))),
                 State("state." + stateKey).Case(true, content))
             .Spacing(8);
     }
@@ -78,7 +78,7 @@ public static partial class ForgeDsl
     {
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentException.ThrowIfNullOrEmpty(form);
-        return Button(Lit(caption)).On("submit", Submit(form));
+        return Button(Lit(caption)).OnSubmit(Submit(form));
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ public static partial class ForgeDsl
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentException.ThrowIfNullOrEmpty(form);
         ArgumentNullException.ThrowIfNull(fields);
-        return Button(Lit(caption)).On("submit", Submit(form, fields));
+        return Button(Lit(caption)).OnSubmit(Submit(form, fields));
     }
 
     /// <summary>

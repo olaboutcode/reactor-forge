@@ -59,8 +59,7 @@ internal static class StateActions
     private static bool IsBag(Document.Action action)
     {
         return action.Command is Store or Toggle or Increment
-            && (string.IsNullOrEmpty(action.Source)
-                || string.Equals(action.Source, "tap", StringComparison.Ordinal));
+            && action.Source is null or "tap";
     }
 
     private static void Run(

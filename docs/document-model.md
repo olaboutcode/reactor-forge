@@ -148,14 +148,14 @@ Screen state is the other local store. Forge keeps only a small per-page bag of 
 
 ```csharp
 ForgeDsl.Button(ForgeDsl.Lit("Open"))
-    .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
+    .OnTap(ForgeDsl.Navigate("detail", Presentation.Push));
 
 ForgeDsl.Label(ForgeDsl.Path("title"));
 
 ForgeDsl.VStack(
         ForgeDsl.Label(ForgeDsl.Path("state.count")),
         ForgeDsl.Button(ForgeDsl.Lit("Toggle"))
-            .On("tap", ForgeDsl.Toggle("open")))
+            .OnTap(ForgeDsl.Toggle("open")))
     .State("count", 0)
     .State("open", false)
     .Trigger("open", ForgeDsl.Increment("count"));

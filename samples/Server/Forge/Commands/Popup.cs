@@ -14,7 +14,7 @@ internal static class Popup
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Open confirm"))
-            .On("tap", ForgeDsl.Popup("confirm"));
+            .OnTap(ForgeDsl.Popup("confirm"));
         """;
 
     internal const string App = """
@@ -31,5 +31,5 @@ internal static class Popup
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/commands/popup", () => ExamplePage.Serve(Title, Note, Dsl, App, Body())).WithName("GetCommandsPopup");
 
-    private static ComponentNode Body() => ExampleViews.Button("Open confirm").On("tap", ForgeDsl.Popup("confirm"));
+    private static ComponentNode Body() => ExampleViews.Button("Open confirm").OnTap(ForgeDsl.Popup("confirm"));
 }

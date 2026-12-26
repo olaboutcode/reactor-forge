@@ -60,15 +60,13 @@ internal static class Navigation
     private static bool IsNavigation(Document.Action action)
     {
         return action.Command is Navigate or Back
-            && (string.IsNullOrEmpty(action.Source)
-                || string.Equals(action.Source, "tap", StringComparison.Ordinal));
+            && action.Source is null or "tap";
     }
 
     private static bool IsIntent(Document.Action action)
     {
         return action.Command is Popup or Intent
-            && (string.IsNullOrEmpty(action.Source)
-                || string.Equals(action.Source, "tap", StringComparison.Ordinal));
+            && action.Source is null or "tap";
     }
 
     private static void Run(

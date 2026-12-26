@@ -22,10 +22,10 @@ internal static class Counter
                     .FontSize(22),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Increment"))
-                    .On("tap", ForgeDsl.Increment("count")),
+                    .OnTap(ForgeDsl.Increment("count")),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Toggle"))
-                    .On("tap", ForgeDsl.Toggle("open")))
+                    .OnTap(ForgeDsl.Toggle("open")))
             .State("count", 0)
             .State("open", false)
             .Trigger("open", ForgeDsl.Increment("count"));
@@ -46,8 +46,8 @@ internal static class Counter
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.count"),
                 ExampleViews.Value("state.open"),
-                ExampleViews.Button("Increment").On("tap", ForgeDsl.Increment("count")),
-                ExampleViews.Button("Toggle").On("tap", ForgeDsl.Toggle("open")))
+                ExampleViews.Button("Increment").OnTap(ForgeDsl.Increment("count")),
+                ExampleViews.Button("Toggle").OnTap(ForgeDsl.Toggle("open")))
             .State("count", 0)
             .State("open", flag: false)
             .Trigger("open", ForgeDsl.Increment("count"));

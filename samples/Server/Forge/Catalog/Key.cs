@@ -31,11 +31,11 @@ internal static class Key
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Open"))
-            .On("tap", ForgeDsl.Intent("open"));
+            .OnTap(ForgeDsl.Intent("open"));
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Later"))
-            .On("tap", ForgeDsl.Intent("later"));
+            .OnTap(ForgeDsl.Intent("later"));
         """;
 
     internal const string Data = """
@@ -90,8 +90,8 @@ internal static class Key
                     .BackgroundColor(ExampleViews.Paper)
                     .VStart(),
                 ForgeDsl.HStack(
-                        ExampleViews.Button("Open").On("tap", ForgeDsl.Intent("open")),
-                        ExampleViews.Button("Later").On("tap", ForgeDsl.Intent("later")))
+                        ExampleViews.Button("Open").OnTap(ForgeDsl.Intent("open")),
+                        ExampleViews.Button("Later").OnTap(ForgeDsl.Intent("later")))
                     .Spacing(12))
             .Spacing(16);
     }

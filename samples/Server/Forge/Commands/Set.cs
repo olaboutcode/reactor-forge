@@ -19,7 +19,7 @@ internal static class Set
                     .FontSize(22),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Set ready"))
-                    .On("tap", ForgeDsl.Set(
+                    .OnTap(ForgeDsl.Set(
                         "ready",
                         ForgeDsl.Lit("On"))))
             .State("ready", "Off");
@@ -39,7 +39,7 @@ internal static class Set
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.ready"),
-                ExampleViews.Button("Set ready").On("tap", ForgeDsl.Set("ready", ForgeDsl.Lit("On"))))
+                ExampleViews.Button("Set ready").OnTap(ForgeDsl.Set("ready", ForgeDsl.Lit("On"))))
             .State("ready", "Off");
         return ExamplePage.Show(Title, page);
     }

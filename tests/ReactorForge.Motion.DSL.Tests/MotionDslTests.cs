@@ -298,7 +298,7 @@ public sealed class MotionDslTests
     public void A_button_action_passes_the_named_player()
     {
         var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn()));
-        var button = ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro));
+        var button = ForgeDsl.Button(ForgeDsl.Lit("Play")).OnTap(ForgeMotionDsl.Forward(intro));
 
         var restored = ForgeMotionDsl.Read(ForgeMotionDsl.Write(button));
 
@@ -312,14 +312,6 @@ public sealed class MotionDslTests
         var motion = ForgeMotionDsl.Define(motion => motion.FadeIn());
 
         Assert.Throws<ArgumentException>(() => ForgeMotionDsl.Forward(motion));
-    }
-
-    [Fact]
-    public void A_player_call_listens_for_tap()
-    {
-        var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn()));
-
-        Assert.Throws<ArgumentException>(() => ForgeDsl.Button(ForgeDsl.Lit("Play")).On("submit", ForgeMotionDsl.Forward(intro)));
     }
 
     [Fact]

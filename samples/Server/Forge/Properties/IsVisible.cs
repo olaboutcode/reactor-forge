@@ -19,8 +19,7 @@ internal static class IsVisible
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Flip shown"))
-            .On(
-                "tap",
+            .OnTap(
                 ForgeDsl.Set(
                     "shown",
                     ForgeDsl.Not(ForgeDsl.Path("state.shown"))));
@@ -41,7 +40,7 @@ internal static class IsVisible
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.shown"),
-                ExampleViews.Button("Flip shown").On("tap", ForgeDsl.Set("shown", ForgeDsl.Not(ForgeDsl.Path("state.shown")))),
+                ExampleViews.Button("Flip shown").OnTap(ForgeDsl.Set("shown", ForgeDsl.Not(ForgeDsl.Path("state.shown")))),
                 ForgeDsl
                     .Label(ForgeDsl.Lit("Visible while state.shown is true."))
                     .FontSize(22)

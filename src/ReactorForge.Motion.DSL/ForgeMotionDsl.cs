@@ -133,18 +133,14 @@ public static class ForgeMotionDsl
     public static PlayerCall Resume(Motion player) => Named(player, "resume");
 
     /// <summary>
-    /// Listens for <paramref name="source"/> and runs <paramref name="call"/>.
-    /// <paramref name="source"/> is <c>tap</c>. Call this last. A later <c>with</c> drops it.
+    /// A tap runs <paramref name="call"/>. Call this last. A later <c>with</c> drops it.
     /// The tap does nothing until that player exists. A finished player ignores another forward until <c>Reset</c>.
     /// </summary>
-    public static ComponentNode On(this ComponentNode node, string source, PlayerCall call)
+    public static ComponentNode OnTap(this ComponentNode node, PlayerCall call)
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(call);
-        ArgumentException.ThrowIfNullOrEmpty(source);
-        return string.Equals(source, "tap", StringComparison.Ordinal)
-            ? Call(node, call.Method, call.Id)
-            : throw new ArgumentException("A player call listens for tap.", nameof(source));
+        return Call(node, call.Method, call.Id);
     }
 
     /// <summary>

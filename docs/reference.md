@@ -74,7 +74,7 @@ var document = ForgeDsl.Document()
                 .FontSize(22)
                 .TextColor("#1C1C1E"),
             ForgeDsl.Button(ForgeDsl.Lit("Open"))
-                .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
+                .OnTap(ForgeDsl.Navigate("detail", Presentation.Push)))
             .Spacing(12)
             .Padding(24),
         "Home");
@@ -574,11 +574,13 @@ new ForgeView()
 
 ### Actions
 
-`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Toggle`, `Increment`, `Submit`, `Popup`, or `Intent`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
+`OnTap` listens for a tap. `OnSubmit` listens for a submit. `On` listens for another event name. The command is `Navigate`, `Back`, `Set`, `Toggle`, `Increment`, `Submit`, `Popup`, or `Intent`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
 
-- A source of `tap` is a tap. A missing source is a tap.
+- A source of `tap` is a tap. A missing source is a tap. `OnTap` writes `tap`.
+- `OnSubmit` writes `submit`. An entry completion uses `submit`.
+- `On` writes its event name. `On("tap")` calls `OnTap`. `On("submit")` calls `OnSubmit`.
+- Forge runs `tap` and `submit`. Another name stays on the action.
 - A button and an image button use their click. Any other view uses a tap.
-- An entry completion uses `submit`.
 - A missing navigation handler throws `InvalidOperationException` when a navigate or a back action runs.
 - `ForgeView` reports that navigation and keeps no history.
 
@@ -586,12 +588,12 @@ new ForgeView()
 
 - `presentation` is `Presentation.Push` or `Presentation.Sheet` when the action names one.
 - JSON writes `push` or `sheet`.
-- The server type is `ReactorForge.DSL.Presentation`. The host receives `ReactorForge.Presentation`.
+- The server type is `ReactorForge.Document.Presentation`. The host receives `ReactorForge.Presentation`.
 
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Open"))
-    .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
+    .OnTap(ForgeDsl.Navigate("detail", Presentation.Push));
 ```
 
 `Navigate(Expr)` names another document.
@@ -603,7 +605,7 @@ ForgeDsl.Button(ForgeDsl.Lit("Open"))
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Next"))
-    .On("tap", ForgeDsl.Navigate(ForgeDsl.Path("href"), Presentation.Sheet));
+    .OnTap(ForgeDsl.Navigate(ForgeDsl.Path("href"), Presentation.Sheet));
 ```
 
 ```csharp
@@ -634,7 +636,7 @@ new ForgeView()
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Back"))
-    .On("tap", ForgeDsl.Back());
+    .OnTap(ForgeDsl.Back());
 ```
 
 `Submit` calls the handler registered with `Forge.Submit`. The handler receives the form name, the field snapshot, the current row, and the screen state.
@@ -647,7 +649,7 @@ ForgeDsl.Button(ForgeDsl.Lit("Back"))
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Save"))
-    .On("submit", ForgeDsl.Submit("profile", "name", "city"));
+    .OnSubmit(ForgeDsl.Submit("profile", "name", "city"));
 ```
 
 ```csharp
@@ -661,7 +663,7 @@ Forge.Submit((form, fields, row, state) =>
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Menu"))
-    .On("tap", ForgeDsl.Popup("menu"));
+    .OnTap(ForgeDsl.Popup("menu"));
 ```
 
 A popup action calls `OnIntent` with `ShowPopup`.
@@ -679,7 +681,7 @@ A popup action calls `OnIntent` with `ShowPopup`.
 ```csharp
 // server
 ForgeDsl.Button(ForgeDsl.Lit("Share"))
-    .On("tap", ForgeDsl.Intent("share", ForgeDsl.Path("url")));
+    .OnTap(ForgeDsl.Intent("share", ForgeDsl.Path("url")));
 ```
 
 ```json
@@ -734,8 +736,7 @@ ForgeDsl.ScrollView(
         ForgeDsl.Entry(ForgeDsl.Path("name"))
             .Id("name"),
         ForgeDsl.Button(ForgeDsl.Lit("Add"))
-            .On(
-                "tap",
+            .OnTap(
                 ForgeDsl.Set(
                     "count",
                     ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1))))))
@@ -744,7 +745,7 @@ ForgeDsl.ScrollView(
 ForgeDsl.VStack(
         ForgeDsl.Label(ForgeDsl.Path("state.count")),
         ForgeDsl.Button(ForgeDsl.Lit("Toggle"))
-            .On("tap", ForgeDsl.Toggle("open")))
+            .OnTap(ForgeDsl.Toggle("open")))
     .State("count", 0)
     .State("open", false)
     .Trigger("open", ForgeDsl.Increment("count"));
@@ -965,7 +966,7 @@ The values:
 ### Writing it
 
 - Call `Motion` on the instance the document stores, after a page title or any other `with`. A later `with` drops the attachment.
-- The same rule applies to `On` for a player call.
+- The same rule applies to `OnTap` for a player call.
 - `ForgeMotionDsl.Write` emits the `motions` array and the `player` object, and sets `version` from that JSON.
 - The core serializer leaves both out. Its `version` is the hash of the components and pages.
 - A document with no motions has the same hex either way. A changed motion changes the hex `Write` returns.
@@ -1010,15 +1011,15 @@ var visual = Forge.Render(document, "show", JsonNode.Parse("""{ "title": "One", 
 player?.Forward();
 ```
 
-A document button passes that player. `On` is the last call on the button.
+A document button passes that player. `OnTap` is the last call on the button.
 
 ```csharp
 var intro = ForgeMotionDsl.Player("intro", ForgeMotionDsl.Define(motion => motion.FadeIn().WithDuration(280)));
 var page = ForgeDsl.VStack(
     ForgeDsl.Label(ForgeDsl.Path("title")).Motion(intro),
-    ForgeDsl.Button(ForgeDsl.Lit("Play")).On("tap", ForgeMotionDsl.Forward(intro)),
-    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).On("tap", ForgeMotionDsl.Reverse(intro)),
-    ForgeDsl.Button(ForgeDsl.Lit("Reset")).On("tap", ForgeMotionDsl.Reset(intro)));
+    ForgeDsl.Button(ForgeDsl.Lit("Play")).OnTap(ForgeMotionDsl.Forward(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reverse")).OnTap(ForgeMotionDsl.Reverse(intro)),
+    ForgeDsl.Button(ForgeDsl.Lit("Reset")).OnTap(ForgeMotionDsl.Reset(intro)));
 ```
 
 ```json

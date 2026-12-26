@@ -11,7 +11,7 @@ public sealed class TypedStateTests
             "home",
             ForgeDsl.Label(ForgeDsl.Path("title"))
                 .State("count", 0)
-                .On("tap", ForgeDsl.Set("count", ForgeDsl.Path("label"))));
+                .OnTap(ForgeDsl.Set("count", ForgeDsl.Path("label"))));
 
         ForgeDsl.Check(document);
     }
@@ -23,7 +23,7 @@ public sealed class TypedStateTests
             "home",
             ForgeDsl.Label(ForgeDsl.Path("title"))
                 .State("count", 0)
-                .On("tap", ForgeDsl.Set("count", ForgeDsl.Lit("no"))));
+                .OnTap(ForgeDsl.Set("count", ForgeDsl.Lit("no"))));
 
         var error = Assert.Throws<FormatException>(() => ForgeDsl.Check(document));
 
@@ -104,8 +104,8 @@ public sealed class TypedStateTests
             .State("count", 0)
             .State("open", false)
             .Trigger("open", ForgeDsl.Increment("count"))
-            .On("tap", ForgeDsl.Increment("count", 2))
-            .On("tap", ForgeDsl.Toggle("open"));
+            .OnTap(ForgeDsl.Increment("count", 2))
+            .OnTap(ForgeDsl.Toggle("open"));
 
         var json = JsonSerializer.Serialize(node, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);

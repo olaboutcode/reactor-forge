@@ -14,7 +14,7 @@ internal static class Sheet
                 "show",
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Sheet"))
-                    .On("tap", ForgeDsl.Navigate(
+                    .OnTap(ForgeDsl.Navigate(
                         "sheet",
                         Presentation.Sheet)),
                 "Sheet")
@@ -22,7 +22,7 @@ internal static class Sheet
                 "sheet",
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Back"))
-                    .On("tap", ForgeDsl.Back()),
+                    .OnTap(ForgeDsl.Back()),
                 "Sheet");
         """;
 
@@ -60,13 +60,13 @@ internal static class Sheet
         return ExampleViews.Stack(
             ExampleViews.Note("A tap names a page. The host presents it as a sheet."),
             ExampleViews.Code(Dsl, App),
-            ExampleViews.Button("Sheet").On("tap", ForgeDsl.Navigate("sheet", Presentation.Sheet)));
+            ExampleViews.Button("Sheet").OnTap(ForgeDsl.Navigate("sheet", Presentation.Sheet)));
     }
 
     private static ComponentNode Arrived()
     {
         return ExampleViews.Stack(
             ExampleViews.Note("This page is a sheet."),
-            ExampleViews.Button("Back").On("tap", ForgeDsl.Back()));
+            ExampleViews.Button("Back").OnTap(ForgeDsl.Back()));
     }
 }
