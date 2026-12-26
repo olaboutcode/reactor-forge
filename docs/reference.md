@@ -19,6 +19,7 @@ The MAUI docs describe each control. This page is the field-by-field reference.
   - [Templates](#templates)
   - [Values](#values)
   - [If, When, and Case](#if-when-and-case)
+  - [State](#state)
   - [Lists](#lists)
   - [Properties](#properties)
   - [Actions](#actions)
@@ -160,8 +161,9 @@ The check fails for:
 - A bad operand on `value`, `items`, `key`, or `when`. The message names the opcode.
 - A collection with no row. One child is the row. Several children are cases and one last `default`.
 - A prototype that sets `when`.
-- `case` or `default` on any node that is not a collection child.
-- Two cases that lower to the same opcodes. The message names the items path, or `items` when the list walks an expression.
+- `case` or `default` on a node that is not a collection child or a state branch.
+- Two cases that lower to the same opcodes. The message names the items path, or `items` when the list walks an expression. A state switch names the key.
+- A state switch whose value is not a path, or that sets `items`, `key`, or properties. It needs a case. A default is optional and last. A branch does not set `when`.
 
 A name that is not a catalog primitive keeps its properties. A document with no pages throws `FormatException`. A payload that is not a JSON object throws `JsonException`.
 
@@ -325,6 +327,32 @@ ForgeDsl.CollectionView(
 ```
 
 One child, with no `Case` and no `Default`, is the row for every item. The list rules are in [Lists](#lists).
+
+### State
+
+`ForgeDsl.State(key)` switches one child on a path. `Case` matches a string, a number, or a bool. `Default` matches every other value. `Default` is optional, and it is last. `Check` rejects a repeated case. A repeated case is two branches whose expressions lower to the same opcodes.
+
+`Parse` lowers the node to a `vStack`. Each case becomes `when` of `eq` on that key. `Default` becomes `when` of `not`, over `or` when there is more than one case. The runtime has no `state` component. A missing value shows `Default`, or nothing when `Default` was omitted.
+
+On the page, the key reads the page data. Inside a row, the same key reads that row. A key that starts with `state` reads the page bag. `State(key, value)` on a node is the bag literal. Put that bag on the page root.
+
+```csharp
+ForgeDsl.VStack(
+    ForgeDsl.State("state.mode")
+        .Case("one", ForgeDsl.Label(ForgeDsl.Lit("One")))
+        .Case("two", ForgeDsl.Label(ForgeDsl.Lit("Two")))
+        .Default(ForgeDsl.Label(ForgeDsl.Lit("Other"))))
+    .State("mode", "one");
+
+ForgeDsl.CollectionView(
+    ForgeDsl.Path("rows"),
+    ForgeDsl.State("kind")
+        .Case("article", ForgeDsl.Label(ForgeDsl.Path("title")))
+        .Case("audio", ForgeDsl.Label(ForgeDsl.Lit("Audio")))
+        .Default(ForgeDsl.Label(ForgeDsl.Lit("Other"))));
+```
+
+The worked example is [State switch](examples/state-switch.md).
 
 ### Lists
 
@@ -668,7 +696,7 @@ new ForgeView()
 
 Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
 
-A page can hold initial literals under `state`. `State` on the page root is what `ScreenState.From` copies.
+A page can hold initial literals under `state`. `State(key, value)` on the page root is what `ScreenState.From` copies. `ForgeDsl.State(key)` is the switch in [State](#state).
 
 - A value is a string, a number, or a bool. An object, an array, or null is rejected.
 - A key is one identifier. A dot is rejected. The bag stays at or under 4 KB. The count is the UTF-8 size of each key and its value. Every entry id counts.
@@ -1247,13 +1275,15 @@ The routes:
 - Navigation: `push`, `sheet`.
 - Commands: `navigate`, `set`, `submit`, `popup`, `intent`, `back`.
 - Expressions: the opcodes from `eq` through `div`, then `bounds`, then `concat`, `contains`, `starts-with`, `ends-with`, `text`, `match`, and `search`, then `if`, `coalesce`, `format`, and `token`, then `filter`, `map`, `count`, `sum`, `min`, `max`, and `slice`, plus `filter-and`, `filter-or`, and `filter-not`.
-- When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`.
+- When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`, `page-switch`, `row-switch`.
 - Templates: `rows`, `primitive`.
 - State: `boolean`, `number`, `path`.
 - Properties: `font-size`, `text-color`, `is-visible`, `corner-radius`, `picker`, `collection`, `empty`, `indicator`, `stroke`, `clip`, `content-layout`, `items-layout`, `safe-area`, `heading`.
 - Urls: `path`, `relative`, `sheet`.
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
+
+`page-switch` reads `state.mode`. It starts at one. The buttons write one, two, and other. `row-switch` reads `kind` on each row. One is article, Two is audio, and Three is other.
 
 `filter` keeps the rows whose `kind` is `article`. A `collectionView` walks that filter and draws each title. `map` reads `title` on every row. The result is the strings One, Two, and Three, and the app registers `lines` to draw each string. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true. A `collectionView` walks that filter, then the screen counts the rows and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. Each of those screens walks its filter the same way. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. A `collectionView` walks each filter. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`. A `collectionView` walks the `filter` of titles that contain that text, and `count` uses the same check. An empty query matches every title. `text` reads `title` as two spaces, Hello, and two spaces. `toLower` reads `  hello  `. `toUpper` reads `  HELLO  `. `trim` reads Hello. `length` reads 9. `substring` from 2 for 5 reads Hello. `replace` of `l` with `L` reads `  HeLLo  `. `slice` reads `amounts` and `rows`. `first` is 1. `last` is 3. `indexOf` of 2 is 1. The collection draws Two and Three. `bounds` reads `delta` -2.5 and `score` 7. `abs` is 2.5. `round` is -3. `clamp` from 0 to 5 is 5.
 

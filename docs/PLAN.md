@@ -384,6 +384,7 @@ The landed code has:
 - `contains`, `startsWith`, and `endsWith` compare text. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`.
 - `toLower`, `toUpper`, `trim`, `substring`, `replace`, and `length` read text. `first`, `last`, `slice`, and `indexOf` read an array and stop at 1000 elements. `abs`, `round`, and `clamp` read numbers. A call with no path folds to a literal.
 - One collection child is the row. Several children are cases and one default. The first true case builds the row, and the default matches the rest. A row that matches nothing fails Render.
+- `ForgeDsl.State(key)` switches children on a path. `Parse` lowers that node to a `vStack` of `when` nodes. `Check` requires unique cases. A default is optional and last.
 - A collection can name a key path. Render evaluates it once per row, and the same key reuses that row.
 - A catalog primitive can set `semanticDescription` and `headingLevel`. The builder is `ReactorForge.DSL.Semantics`. Render sets the screen-reader description and heading level. An unknown heading level fails Parse.
 - `Custom` sets a property outside the generated table. The name is camelCase and must not collide with a generated property of that primitive. A catalog factory receives that map. Packed properties still use the generated setters.

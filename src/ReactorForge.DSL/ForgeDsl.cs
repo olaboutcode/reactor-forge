@@ -473,6 +473,11 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
+    /// Builds a switch on <paramref name="key"/>. <c>Parse</c> lowers it to a stack of <c>when</c> nodes.
+    /// </summary>
+    public static StateSwitch State(string key) => StateSwitch.Start(key);
+
+    /// <summary>
     /// Sets an initial screen state literal. It does not render.
     /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, string value)

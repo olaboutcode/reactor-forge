@@ -67,6 +67,18 @@ A case list has these rules:
 
 `key` names a path. `Render` evaluates it once per row and reuses the row with that string. A missing key keeps the index. The worked example is [List with cases](examples/list-cases.md). `If`, `When`, and `Case` are three different choices. The side-by-side is in the [reference](reference.md#if-when-and-case).
 
+## State switch
+
+`ForgeDsl.State(key)` builds a node named `state`. `value` is that key path. Each `Case` stores `eq` of the key and a literal on the child. `Default` sets `default` on the last child. The fields are the same `case` and `default` a collection child uses. `Parse` rewrites the node to a `vStack` and moves each case onto `when` before render.
+
+- A case is required. A default is optional, and it is last.
+- Two cases that lower to the same opcodes fail `Check`. The message names the key.
+- A branch does not set `when`. The switch does not set `items`, `key`, or properties.
+- A value that is not a path fails `Check`.
+- A node named `state` with no value, no branch, and no properties stays that name. A template can use it.
+
+On the page, the key reads the page data. Inside a row, it reads the row. A key that starts with `state` reads the page bag. The worked example is [State switch](examples/state-switch.md).
+
 ## Expressions
 
 An object value is an opcode. The list is fixed:

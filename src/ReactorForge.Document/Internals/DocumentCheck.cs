@@ -7,6 +7,8 @@ internal static class DocumentCheck
 {
     internal const string MissingVersion = "version: A Reactor.Forge document needs a version.";
 
+    internal const string SwitchName = "state";
+
     private const string Named = "A Reactor.Forge document entry must be a named component.";
 
     private const string Body = "A page needs a body.";
@@ -54,6 +56,11 @@ internal static class DocumentCheck
             throw new FormatException($"{path}: {field} belongs to a collection child.");
         }
 
+        if (IsSwitch(node))
+        {
+            CheckSwitch(path, node);
+        }
+
         if (node.IsCollection)
         {
             CheckPrototypes(path, node);
@@ -61,7 +68,7 @@ internal static class DocumentCheck
 
         CheckExprs(path, node);
         var children = node.Children;
-        var childIsPrototype = node.IsCollection;
+        var childIsPrototype = node.IsCollection || IsSwitch(node);
         for (var index = 0; index < children.Count; index++)
         {
             var child = children[index];
@@ -247,21 +254,151 @@ internal static class DocumentCheck
 
         if (child.Case is { } expression)
         {
-            Remember(childPath, items, expression, cases);
+            Remember(childPath, "Collection", items, expression, cases);
             return PrototypeRole.Case;
         }
 
         return PrototypeRole.Plain;
     }
 
-    private static void Remember(string childPath, string items, Expr expression, List<Formula> cases)
+    private static void CheckSwitch(string path, ComponentNode node)
+    {
+        if (node.Items is not null || node.Key is not null)
+        {
+            throw new FormatException($"{path}: A state switch does not repeat.");
+        }
+
+        if (node.Value is not Path key)
+        {
+            throw new FormatException($"{path}: A state switch reads a path.");
+        }
+
+        if (node.Properties is { Count: > 0 } || node.Custom is { Count: > 0 })
+        {
+            throw new FormatException($"{path}: A state switch does not take properties.");
+        }
+
+        var name = key.Key;
+        var children = node.Children;
+        var cases = new List<Formula>();
+        var defaults = 0;
+        var lastDefault = -1;
+        var plain = -1;
+        for (var index = 0; index < children.Count; index++)
+        {
+            var role = Branch(children[index], $"{path}.children[{index}]", name, cases);
+            if (role == PrototypeRole.Default)
+            {
+                defaults++;
+                lastDefault = index;
+            }
+            else if (role == PrototypeRole.Plain && plain < 0)
+            {
+                plain = index;
+            }
+        }
+
+        RequireSwitch(path, name, children.Count, cases.Count, defaults, lastDefault, plain);
+    }
+
+    private static PrototypeRole Branch(ComponentNode child, string childPath, string name, List<Formula> cases)
+    {
+        if (child.When is not null)
+        {
+            throw new FormatException($"{childPath}: A branch of '{name}' sets when.");
+        }
+
+        if (child.Case is not null && child.Default)
+        {
+            throw new FormatException($"{childPath}: A branch of '{name}' sets case and default.");
+        }
+
+        if (child.Default)
+        {
+            return PrototypeRole.Default;
+        }
+
+        if (child.Case is { } expression)
+        {
+            Remember(childPath, "State", name, expression, cases);
+            return PrototypeRole.Case;
+        }
+
+        return PrototypeRole.Plain;
+    }
+
+    private static void RequireSwitch(
+        string path,
+        string name,
+        int count,
+        int cases,
+        int defaults,
+        int lastDefault,
+        int plain)
+    {
+        if (count == 0)
+        {
+            throw new FormatException($"{path}: State '{name}' needs a case.");
+        }
+
+        if (plain >= 0)
+        {
+            throw new FormatException($"{path}.children[{plain}]: A branch of '{name}' needs a case or a default.");
+        }
+
+        if (defaults > 1)
+        {
+            throw new FormatException($"{path}: State '{name}' has more than one default.");
+        }
+
+        if (cases == 0)
+        {
+            throw new FormatException($"{path}: State '{name}' has a default and no case.");
+        }
+
+        if (defaults > 0 && lastDefault != count - 1)
+        {
+            throw new FormatException($"{path}: The default of '{name}' is not last.");
+        }
+    }
+
+    internal static bool IsSwitch(ComponentNode node)
+    {
+        if (!string.Equals(node.Name, SwitchName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (node.Value is not null || node.Items is not null || node.Key is not null)
+        {
+            return true;
+        }
+
+        if (node.Properties is { Count: > 0 } || node.Custom is { Count: > 0 })
+        {
+            return true;
+        }
+
+        var children = node.Children;
+        for (var index = 0; index < children.Count; index++)
+        {
+            if (children[index].Case is not null || children[index].Default)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void Remember(string childPath, string owner, string name, Expr expression, List<Formula> cases)
     {
         var formula = LowerCase(childPath, expression);
         for (var seen = 0; seen < cases.Count; seen++)
         {
             if (Same(cases[seen], formula))
             {
-                throw new FormatException($"{childPath}: Collection '{items}' repeats a case.");
+                throw new FormatException($"{childPath}: {owner} '{name}' repeats a case.");
             }
         }
 

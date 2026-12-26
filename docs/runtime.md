@@ -183,6 +183,8 @@ ForgeDsl.Label(ForgeDsl.Path("title"))
 
 `Check` and `Parse` also throw `FormatException` when a `state` key is not an identifier, or when those literals are over 4 KB. A `state` value that is not a string, a number, or a bool fails `Parse`. An expression there says `Screen state holds literals.`
 
+A node named `state` whose value is a path is a switch. `Check` rejects a missing case, a repeated case, a branch that sets `when`, and a default that is not last. `Parse` rewrites that node to a `vStack` of `when` nodes.
+
 `Render` throws `FormatException` for:
 
 - A row that matches no case, or a null item.

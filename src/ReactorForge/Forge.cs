@@ -218,38 +218,79 @@ public static class Forge
 
     private static ComponentNode Lower(ComponentNode node)
     {
-        ComponentNode[]? children = null;
-        if (node.Children.Count > 0)
+        var prepared = Prepare(node);
+        var properties = prepared.Properties;
+        return prepared with
         {
-            children = new ComponentNode[node.Children.Count];
-            for (var index = 0; index < node.Children.Count; index++)
+            Actions = Lower(prepared.Actions),
+            ValueFormula = prepared.Value is { } value ? Formula.Lower(value) : null,
+            CaseFormula = prepared.Case is { } choice ? Formula.Lower(choice) : null,
+            WhenFormula = prepared.When is { } condition ? Formula.Lower(condition) : null,
+            KeyFormula = prepared.Key is { } key ? Formula.Lower(key) : null,
+            ItemsFormula = prepared.Items is { } items ? Formula.Lower(items) : null,
+            Packed = properties is { Count: > 0 } && PropertyTables.IdOf(prepared.Name) != 0
+                ? Style.Pack(prepared.Name, properties)
+                : null,
+            PropertyFormulas = properties is { Count: > 0 } && PropertyTables.IdOf(prepared.Name) == 0
+                ? LowerProperties(properties)
+                : null,
+            CustomFormulas = prepared.Custom is { Count: > 0 } ? LowerProperties(prepared.Custom) : null,
+        };
+    }
+
+    private static ComponentNode Prepare(ComponentNode node)
+    {
+        // Rewrite the switch before its children so each branch when is the formula Render runs.
+        var current = DocumentCheck.IsSwitch(node) ? Rewrite(node) : node;
+        ComponentNode[]? children = null;
+        if (current.Children.Count > 0)
+        {
+            children = new ComponentNode[current.Children.Count];
+            for (var index = 0; index < current.Children.Count; index++)
             {
-                children[index] = Lower(node.Children[index]);
+                children[index] = Lower(current.Children[index]);
             }
         }
 
-        var properties = LowerComponents(node.Properties);
-        var custom = LowerComponents(node.Custom);
-        return node with
+        return current with
         {
-            Children = children ?? node.Children,
-            Properties = properties,
-            Custom = custom,
-            Actions = Lower(node.Actions),
-            ValueFormula = node.Value is { } value ? Formula.Lower(value) : null,
-            CaseFormula = node.Case is { } choice ? Formula.Lower(choice) : null,
-            WhenFormula = node.When is { } condition ? Formula.Lower(condition) : null,
-            KeyFormula = node.Key is { } key ? Formula.Lower(key) : null,
-            ItemsFormula = node.Items is { } items ? Formula.Lower(items) : null,
-            Packed = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) != 0
-                ? Style.Pack(node.Name, properties)
-                : null,
-            PropertyFormulas = properties is { Count: > 0 } && PropertyTables.IdOf(node.Name) == 0
-                ? LowerProperties(properties)
-                : null,
-            CustomFormulas = custom is { Count: > 0 } ? LowerProperties(custom) : null,
+            Children = children ?? current.Children,
+            Properties = LowerComponents(current.Properties),
+            Custom = LowerComponents(current.Custom),
         };
     }
+
+    private static ComponentNode Rewrite(ComponentNode node)
+    {
+        var children = node.Children;
+        var matches = new List<Expr>();
+        for (var index = 0; index < children.Count; index++)
+        {
+            if (children[index].Case is { } match)
+            {
+                matches.Add(match);
+            }
+        }
+
+        var arms = new ComponentNode[children.Count];
+        for (var index = 0; index < children.Count; index++)
+        {
+            var child = children[index];
+            arms[index] = child.Default
+                ? child with { Default = false, When = Exclude(matches) }
+                : child with { Case = null, When = child.Case };
+        }
+
+        return node with
+        {
+            Name = "vStack",
+            Value = null,
+            Children = arms,
+        };
+    }
+
+    private static Expr Exclude(List<Expr> matches) =>
+        matches.Count == 1 ? new Negate(matches[0]) : new Negate(new Any(matches));
 
     private static IReadOnlyDictionary<string, PropertyValue>? LowerComponents(IReadOnlyDictionary<string, PropertyValue>? properties)
     {
@@ -518,6 +559,7 @@ public static class Forge
     /// <summary>
     /// Renders <paramref name="page"/> from <paramref name="document"/> against <paramref name="data"/>.
     /// A false <c>when</c> skips that node and its children. A prototype uses <c>case</c> or <c>default</c> instead of <c>when</c>.
+    /// A node named <c>state</c> whose value is a path is a switch. <c>Parse</c> lowers it to a <c>vStack</c> of <c>when</c> nodes.
     /// A name in the document's components expands in place.
     /// A registered name is not replaced by a template. <c>items</c> is a path or an expression that evaluates to an array. It repeats the matching prototype per element.
     /// The first <c>case</c> that matches builds that row. <c>default</c> matches the rows that remain.

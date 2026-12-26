@@ -13,5 +13,7 @@ public static class GetWhenEndpoint
         When.HiddenStack.Map(routes);
         When.Matched.Map(routes);
         When.Default.Map(routes);
+        When.PageSwitch.Map(routes);
+        When.RowSwitch.Map(routes);
     }
 }
