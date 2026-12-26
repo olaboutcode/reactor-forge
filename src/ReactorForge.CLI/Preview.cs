@@ -25,7 +25,7 @@ internal static class Preview
         ArgumentNullException.ThrowIfNull(error);
         if (!TryRead(args, out var request, out var message))
         {
-            error.WriteLine(message);
+            await error.WriteLineAsync(message).ConfigureAwait(false);
             return 1;
         }
 
@@ -33,18 +33,20 @@ internal static class Preview
         {
             var document = await Load(request.Document).ConfigureAwait(false);
             ForgeDsl.Check(document);
-            output.Write(PreviewText.Json(document));
+            await output.WriteAsync(PreviewText.Json(document)).ConfigureAwait(false);
             if (request.Data is not null || request.Page is not null)
             {
                 var parsed = Forge.Parse(document.ToJson());
-                output.Write(PreviewReport.Values(parsed, Page(document, request.Page), Data(request.Data)));
+                var data = await Data(request.Data).ConfigureAwait(false);
+                var values = PreviewReport.Values(parsed, Page(document, request.Page), data);
+                await output.WriteAsync(values).ConfigureAwait(false);
             }
 
             return 0;
         }
         catch (Exception ex) when (IsReported(ex))
         {
-            error.WriteLine(ex.Message);
+            await error.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return 1;
         }
     }
@@ -67,8 +69,12 @@ internal static class Preview
                 : throw new InvalidOperationException("Name the page with --page.");
     }
 
-    private static JsonNode? Data(string? path) =>
-        path is null ? new JsonObject() : JsonNode.Parse(File.ReadAllText(path)) ?? new JsonObject();
+    private static async Task<JsonNode?> Data(string? path)
+    {
+        return path is null
+            ? new JsonObject()
+            : JsonNode.Parse(await File.ReadAllTextAsync(path).ConfigureAwait(false)) ?? new JsonObject();
+    }
 
     private static bool IsReported(Exception exception) =>
         exception is FormatException or JsonException or InvalidOperationException or IOException or ArgumentException;
@@ -129,7 +135,7 @@ internal static class Preview
 
     private static bool Take(string[] args, ref int index, string name, out string value, out string message)
     {
-        if (index + 1 < args.Length && !args[index + 1].StartsWith('-'))
+        if (index + 1 < args.Length && !args[index + 1].StartsWith('-', StringComparison.Ordinal))
         {
             index++;
             value = args[index];
