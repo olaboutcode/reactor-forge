@@ -53,8 +53,9 @@ The data document holds those domain values. The app passes it to `ForgeView` or
 
 Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
 
-- The bag starts from the page's initial `State` values. `Set` writes one key. An `entry` id stores what the user types.
-- A value is a string, a number, or a bool. A key is one identifier. The bag stays at or under 4 KB.
+- The bag starts from the page's initial `State` values. `Set` writes one key. `Toggle` flips a bool. `Increment` adds a number. An `entry` id stores what the user types.
+- A value is a string, a number, or a bool. A key is one identifier. `State` records the type from that value. The bag stays at or under 4 KB.
+- A trigger on a key runs one `set`, `toggle`, or `increment` when that key changes. It stays in the document.
 - A new page builds a new bag. Disposing the view drops it.
 - The bag is not the data document, and it is not part of the structure cache. Forge does not persist it. Domain values stay in the data document. A field can change while the structure stays put.
 

@@ -1,7 +1,7 @@
 namespace ClientApp.Components.State;
 
 /// <summary>
-/// Screen state stores a boolean, a number, and a text value. The three examples are on this page.
+/// Screen state stores a boolean, a number, a text value, and a typed counter. The four examples are on this page.
 /// </summary>
 internal sealed class StateHome : Component
 {
@@ -11,6 +11,7 @@ internal sealed class StateHome : Component
             "State",
             new BooleanExample(),
             new NumberExample(),
-            new PathExample());
+            new PathExample(),
+            new CounterExample());
     }
 }

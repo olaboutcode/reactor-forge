@@ -161,7 +161,7 @@ internal static partial class LoweredFile
         writer.Write((byte)'R');
         writer.Write((byte)'F');
         writer.Write((byte)'L');
-        writer.Write((byte)'3');
+        writer.Write((byte)'4');
         writer.Write(PropertyTables.CatalogId);
         writer.Write(document.Version);
         return WriteMap(writer, document.Components) && WriteMap(writer, document.Pages);
@@ -169,7 +169,7 @@ internal static partial class LoweredFile
 
     private static ForgeDocument ReadDocument(BinaryReader reader)
     {
-        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '3')
+        if (reader.ReadByte() != 'R' || reader.ReadByte() != 'F' || reader.ReadByte() != 'L' || reader.ReadByte() != '4')
         {
             throw new InvalidDataException("A lowered document has a bad header.");
         }
@@ -230,6 +230,8 @@ internal static partial class LoweredFile
         return WriteProperties(writer, node.Properties)
             && WriteProperties(writer, node.Custom)
             && WriteState(writer, node.State)
+            && WriteTypes(writer, node.StateTypes)
+            && WriteTriggers(writer, node.Triggers)
             && WritePacked(writer, node.Packed)
             && WriteFormulaMap(writer, node.PropertyFormulas)
             && WriteFormulaMap(writer, node.CustomFormulas);
@@ -269,6 +271,8 @@ internal static partial class LoweredFile
         var properties = ReadProperties(reader);
         var custom = ReadProperties(reader);
         var state = ReadState(reader);
+        var types = ReadTypes(reader);
+        var triggers = ReadTriggers(reader);
         var packed = ReadPacked(reader);
         var propertyFormulas = ReadFormulaMap(reader);
         var customFormulas = ReadFormulaMap(reader);
@@ -293,6 +297,8 @@ internal static partial class LoweredFile
             Properties = properties,
             Custom = custom,
             State = state,
+            StateTypes = types,
+            Triggers = triggers,
             Packed = packed,
             PropertyFormulas = propertyFormulas,
             CustomFormulas = customFormulas,

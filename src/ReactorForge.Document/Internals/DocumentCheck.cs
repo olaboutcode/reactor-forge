@@ -42,14 +42,16 @@ internal static class DocumentCheck
                 throw new FormatException($"{path}: {missing}");
             }
 
-            Walk(path, entry.Value, prototype: false);
+            Walk(path, entry.Value, prototype: false, entry.Value.StateTypes);
         }
     }
 
-    private static void Walk(string path, ComponentNode node, bool prototype)
+    private static void Walk(string path, ComponentNode node, bool prototype, IReadOnlyDictionary<string, string>? types)
     {
         CheckState(path, node);
-        CheckCustom(path, node);
+        CheckTriggers(path, node, types);
+        CheckActions(path, node, types);
+        CheckCustom(path, node, types);
         if (!prototype && (node.Case is not null || node.Default))
         {
             var field = node.Case is not null ? "case" : "default";
@@ -78,9 +80,14 @@ internal static class DocumentCheck
                 throw new FormatException($"{childPath}: {Named}");
             }
 
-            Walk(childPath, child, childIsPrototype);
+            Walk(childPath, child, childIsPrototype, types);
         }
 
+        CheckProperties(path, node, types);
+    }
+
+    private static void CheckProperties(string path, ComponentNode node, IReadOnlyDictionary<string, string>? types)
+    {
         if (node.Properties is not { } properties)
         {
             return;
@@ -105,7 +112,7 @@ internal static class DocumentCheck
                 throw new FormatException($"{propertyPath}: {Named}");
             }
 
-            Walk(propertyPath, nested, prototype: false);
+            Walk(propertyPath, nested, prototype: false, types);
         }
     }
 
@@ -146,9 +153,116 @@ internal static class DocumentCheck
                 throw new FormatException($"{path}.state: {LocalLiterals.OverBudget}");
             }
         }
+
+        if (node.StateTypes is not { } types)
+        {
+            return;
+        }
+
+        foreach (var tag in types)
+        {
+            var keyPath = $"{path}.state.{tag.Key}";
+            if (!LocalLiterals.IsType(tag.Value))
+            {
+                throw new FormatException($"{keyPath}: '{tag.Value}' is not a local literal type.");
+            }
+
+            if (!state.TryGetValue(tag.Key, out var literal))
+            {
+                throw new FormatException($"{keyPath}: '{tag.Key}' has a type and no value.");
+            }
+
+            if (!LocalLiterals.Matches(tag.Value, literal))
+            {
+                throw new FormatException($"{keyPath}: '{tag.Key}' is a {tag.Value}.");
+            }
+        }
     }
 
-    private static void CheckCustom(string path, ComponentNode node)
+    private static void CheckTriggers(string path, ComponentNode node, IReadOnlyDictionary<string, string>? types)
+    {
+        if (node.Triggers is not { } triggers)
+        {
+            return;
+        }
+
+        foreach (var entry in triggers)
+        {
+            var triggerPath = $"{path}.triggers.{entry.Key}";
+            if (!LocalLiterals.IsIdentifier(entry.Key))
+            {
+                throw new FormatException($"{triggerPath}: '{entry.Key}' is not an identifier.");
+            }
+
+            if (entry.Value is not (Store or Toggle or Increment))
+            {
+                throw new FormatException($"{triggerPath}: A trigger stays in the document.");
+            }
+
+            CheckOwned(triggerPath, entry.Value, types);
+        }
+    }
+
+    private static void CheckActions(string path, ComponentNode node, IReadOnlyDictionary<string, string>? types)
+    {
+        var actions = node.Actions;
+        for (var index = 0; index < actions.Count; index++)
+        {
+            CheckOwned($"{path}.actions[{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}]", actions[index].Command, types);
+        }
+    }
+
+    private static void CheckOwned(string path, Command command, IReadOnlyDictionary<string, string>? types)
+    {
+        switch (command)
+        {
+            case Store store:
+                CheckStore(path, store, types);
+                break;
+            case Toggle toggle:
+                CheckKind(path, toggle.Key, "bool", types);
+                break;
+            case Increment increment:
+                if (!double.IsFinite(increment.By))
+                {
+                    throw new FormatException($"{path}: increment by is a number.");
+                }
+
+                CheckKind(path, increment.Key, "number", types);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void CheckStore(string path, Store store, IReadOnlyDictionary<string, string>? types)
+    {
+        if (types is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < store.Assignments.Count; index++)
+        {
+            var assignment = store.Assignments[index];
+            if (assignment.Value is Literal literal
+                && types.TryGetValue(assignment.Key, out var kind)
+                && !LocalLiterals.Matches(kind, literal))
+            {
+                throw new FormatException($"{path}: '{assignment.Key}' is a {kind}.");
+            }
+        }
+    }
+
+    private static void CheckKind(string path, string key, string expected, IReadOnlyDictionary<string, string>? types)
+    {
+        if (types is not null && types.TryGetValue(key, out var kind) && !string.Equals(kind, expected, StringComparison.Ordinal))
+        {
+            throw new FormatException($"{path}: '{key}' is a {kind}.");
+        }
+    }
+
+    private static void CheckCustom(string path, ComponentNode node, IReadOnlyDictionary<string, string>? types)
     {
         if (node.Custom is not { } custom)
         {
@@ -185,7 +299,7 @@ internal static class DocumentCheck
                 throw new FormatException($"{propertyPath}: {Named}");
             }
 
-            Walk(propertyPath, nested, prototype: false);
+            Walk(propertyPath, nested, prototype: false, types);
         }
     }
 

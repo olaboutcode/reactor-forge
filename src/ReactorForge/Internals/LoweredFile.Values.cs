@@ -164,6 +164,76 @@ internal static partial class LoweredFile
         return map;
     }
 
+    private static bool WriteTypes(BinaryWriter writer, IReadOnlyDictionary<string, string>? types)
+    {
+        writer.Write(types is not null);
+        if (types is null)
+        {
+            return true;
+        }
+
+        writer.Write(types.Count);
+        foreach (var entry in types)
+        {
+            writer.Write(entry.Key);
+            writer.Write(entry.Value);
+        }
+
+        return true;
+    }
+
+    private static Dictionary<string, string>? ReadTypes(BinaryReader reader)
+    {
+        if (!reader.ReadBoolean())
+        {
+            return null;
+        }
+
+        var count = reader.ReadInt32();
+        var map = new Dictionary<string, string>(count, StringComparer.Ordinal);
+        for (var index = 0; index < count; index++)
+        {
+            map.Add(reader.ReadString(), reader.ReadString());
+        }
+
+        return map;
+    }
+
+    private static bool WriteTriggers(BinaryWriter writer, IReadOnlyDictionary<string, Document.Command>? triggers)
+    {
+        writer.Write(triggers is not null);
+        if (triggers is null)
+        {
+            return true;
+        }
+
+        writer.Write(triggers.Count);
+        foreach (var entry in triggers)
+        {
+            writer.Write(entry.Key);
+            WriteCommand(writer, entry.Value);
+        }
+
+        return true;
+    }
+
+    private static Dictionary<string, Document.Command>? ReadTriggers(BinaryReader reader)
+    {
+        if (!reader.ReadBoolean())
+        {
+            return null;
+        }
+
+        var count = reader.ReadInt32();
+        var map = new Dictionary<string, Document.Command>(count, StringComparer.Ordinal);
+        for (var index = 0; index < count; index++)
+        {
+            map.Add(reader.ReadString(), ReadCommand(reader));
+        }
+
+        return map;
+    }
+
     private static void WriteActions(BinaryWriter writer, IReadOnlyList<Document.Action> actions)
     {
         writer.Write(actions.Count);
@@ -212,16 +282,7 @@ internal static partial class LoweredFile
                 WriteOptionalFormula(writer, intent.Formula);
                 break;
             case Store store:
-                writer.Write((byte)4);
-                writer.Write(store.Assignments.Count);
-                for (var index = 0; index < store.Assignments.Count; index++)
-                {
-                    var assignment = store.Assignments[index];
-                    writer.Write(assignment.Key);
-                    WriteExpr(writer, assignment.Value);
-                    WriteOptionalFormula(writer, assignment.Formula);
-                }
-
+                WriteStore(writer, store);
                 break;
             case Submit submit:
                 writer.Write((byte)5);
@@ -240,8 +301,30 @@ internal static partial class LoweredFile
             case Back:
                 writer.Write((byte)6);
                 break;
+            case Toggle toggle:
+                writer.Write((byte)7);
+                writer.Write(toggle.Key);
+                break;
+            case Increment increment:
+                writer.Write((byte)8);
+                writer.Write(increment.Key);
+                writer.Write(increment.By);
+                break;
             default:
                 throw new InvalidDataException("A command cannot be stored.");
+        }
+    }
+
+    private static void WriteStore(BinaryWriter writer, Store store)
+    {
+        writer.Write((byte)4);
+        writer.Write(store.Assignments.Count);
+        for (var index = 0; index < store.Assignments.Count; index++)
+        {
+            var assignment = store.Assignments[index];
+            writer.Write(assignment.Key);
+            WriteExpr(writer, assignment.Value);
+            WriteOptionalFormula(writer, assignment.Formula);
         }
     }
 
@@ -255,6 +338,8 @@ internal static partial class LoweredFile
             4 => ReadStore(reader),
             5 => ReadSubmit(reader),
             6 => new Back(),
+            7 => new Toggle(reader.ReadString()),
+            8 => new Increment(reader.ReadString(), reader.ReadDouble()),
             _ => throw new InvalidDataException("A command cannot be read."),
         };
     }

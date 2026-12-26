@@ -245,6 +245,8 @@ public sealed class ComponentDslTests
 
         Assert.True(node.State?["filter"] is Text { Value: "all" });
         Assert.True(node.State?["expanded"] is Flag { Value: false });
+        Assert.Equal("string", node.StateTypes?["filter"]);
+        Assert.Equal("bool", node.StateTypes?["expanded"]);
     }
 
     [Fact]

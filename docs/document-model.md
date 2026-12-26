@@ -8,9 +8,9 @@ The writer sets `version` to the ordinal SHA-256 hex of the components and pages
 
 One node shape. Fields the node does not use are omitted. There is no `kind` field.
 
-A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `case`, `default`, `when`, `children`, `actions`, `properties`, and `state`. Layout and lists are fields on that node. Motion is not one of them. The motion packages add a `motions` array when the server writes the document with `ForgeMotionDsl.Write`.
+A node has a `name`, and it can set `title`, `id`, `value`, `items`, `key`, `case`, `default`, `when`, `children`, `actions`, `properties`, `state`, and `triggers`. Layout and lists are fields on that node. Motion is not one of them. The motion packages add a `motions` array when the server writes the document with `ForgeMotionDsl.Write`.
 
-`value` and `when` are expressions. `properties` are property values. `state` values are literals. An action pairs a source with a command.
+`value` and `when` are expressions. `properties` are property values. `state` values are literals. A typed key is an object with `type` and `value`. `triggers` maps a key to one `set`, `toggle`, or `increment`. An action pairs a source with a command.
 
 `Check` walks the document on the server and throws `FormatException` before the host writes the response. `Parse` uses the same messages. The message starts with the node path. The rules and the path steps are in the [reference](reference.md#document).
 
@@ -138,8 +138,10 @@ A color, a size, and a radius are presentation. A string passed to a property me
 Screen state is the other local store. Forge keeps only a small per-page bag of literals for purely local values. It is not a state manager.
 
 - A value is a string, a number, or a bool. An object, an array, or null is rejected. A key is one identifier. The bag stays at or under 4 KB. Every entry id counts.
-- `State` on the page root sets the initial literal. `Set` writes one key. An `entry` id uses that id as a key.
-- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set` or an entry write that breaks them fails at render.
+- `State` records the type from the value. A string is `string`, a bool is `bool`, and an int or a double is `number`. JSON can omit `type`, and that key keeps any literal. `Check` rejects a value of another type.
+- `State` on the page root sets the initial literal. `Set` writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds a number, and `by` defaults to 1. A missing key starts at 0. An `entry` id uses that id as a key.
+- `Trigger` on the page root runs one `set`, `toggle`, or `increment` when that key changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action is rejected.
+- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set`, a `toggle`, an `increment`, or an entry write that breaks them fails at render.
 - A missing entry value stores nothing. An empty string is a literal.
 - Those values live with the render. A new page builds a new bag. Disposing the view drops it. Forge does not cache or persist the bag.
 - They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them. Domain values stay in the data document.
@@ -149,9 +151,17 @@ ForgeDsl.Button(ForgeDsl.Lit("Open"))
     .On("tap", ForgeDsl.Navigate("detail", Presentation.Push));
 
 ForgeDsl.Label(ForgeDsl.Path("title"));
+
+ForgeDsl.VStack(
+        ForgeDsl.Label(ForgeDsl.Path("state.count")),
+        ForgeDsl.Button(ForgeDsl.Lit("Toggle"))
+            .On("tap", ForgeDsl.Toggle("open")))
+    .State("count", 0)
+    .State("open", false)
+    .Trigger("open", ForgeDsl.Increment("count"));
 ```
 
-The button caption is a literal. The label text is data. The [form](examples/form.md) example keeps typed fields in the screen bag.
+The button caption is a literal. The label text is data. `count` is a number and `open` is a bool. Toggling `open` adds 1 to `count`. The [form](examples/form.md) example keeps typed fields in the screen bag.
 
 ## Custom properties
 

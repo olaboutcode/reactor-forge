@@ -30,6 +30,22 @@ internal static class LocalLiterals
         return true;
     }
 
+    internal static bool IsType(string kind) => kind is "string" or "number" or "bool";
+
+    internal static string Kind(Literal literal)
+    {
+        return literal switch
+        {
+            Text => "string",
+            Number => "number",
+            Flag => "bool",
+            _ => "",
+        };
+    }
+
+    internal static bool Matches(string kind, Literal literal) =>
+        string.Equals(kind, Kind(literal), StringComparison.Ordinal);
+
     internal static int Size(string key, Literal literal)
     {
         var bytes = Encoding.UTF8.GetByteCount(key);

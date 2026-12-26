@@ -39,7 +39,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         WriteActions(writer, value.Actions);
         WriteProperties(writer, "properties", value.Properties, options);
         WriteProperties(writer, "custom", value.Custom, options);
-        WriteState(writer, value.State);
+        WriteState(writer, value.State, value.StateTypes);
+        WriteTriggers(writer, value.Triggers);
         writer.WriteEndObject();
     }
 
@@ -211,6 +212,12 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
                 writer.WriteEndObject();
                 break;
+            case Toggle toggle:
+                writer.WriteString("toggle", toggle.Key);
+                break;
+            case Increment increment:
+                WriteIncrement(writer, increment);
+                break;
             case Submit submit:
                 writer.WriteString("form", submit.Form);
                 WriteFields(writer, submit.Fields);
@@ -305,7 +312,25 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         writer.WriteEndObject();
     }
 
-    private static void WriteState(Utf8JsonWriter writer, IReadOnlyDictionary<string, Literal>? state)
+    private static void WriteIncrement(Utf8JsonWriter writer, Increment increment)
+    {
+        if (increment.By == 1)
+        {
+            writer.WriteString("increment", increment.Key);
+            return;
+        }
+
+        writer.WritePropertyName("increment");
+        writer.WriteStartObject();
+        writer.WriteString("key", increment.Key);
+        writer.WriteNumber("by", increment.By);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteState(
+        Utf8JsonWriter writer,
+        IReadOnlyDictionary<string, Literal>? state,
+        IReadOnlyDictionary<string, string>? types)
     {
         if (state is null || state.Count is 0)
         {
@@ -317,7 +342,36 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         foreach (var entry in state)
         {
             writer.WritePropertyName(entry.Key);
-            ExprJson.Write(writer, entry.Value);
+            if (types is not null && types.TryGetValue(entry.Key, out var kind))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("type", kind);
+                writer.WritePropertyName("value");
+                ExprJson.Write(writer, entry.Value);
+                writer.WriteEndObject();
+            }
+            else
+            {
+                ExprJson.Write(writer, entry.Value);
+            }
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteTriggers(Utf8JsonWriter writer, IReadOnlyDictionary<string, Command>? triggers)
+    {
+        if (triggers is null || triggers.Count is 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("triggers");
+        writer.WriteStartObject();
+        foreach (var entry in triggers)
+        {
+            writer.WritePropertyName(entry.Key);
+            WriteAction(writer, new Action(null, entry.Value));
         }
 
         writer.WriteEndObject();
@@ -468,6 +522,12 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 break;
             case "set":
                 command = One(command, ReadSet(property.Value));
+                break;
+            case "toggle":
+                command = One(command, new Toggle(RequiredString(property.Value)));
+                break;
+            case "increment":
+                command = One(command, ReadIncrement(property.Value));
                 break;
             case "form":
                 command = One(command, new Submit(RequiredString(property.Value), null));
@@ -641,6 +701,42 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
             : new Store(assignments);
     }
 
+    private static Increment ReadIncrement(JsonElement element)
+    {
+        if (element.ValueKind is JsonValueKind.String)
+        {
+            return new Increment(RequiredString(element), 1);
+        }
+
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("increment is a key or an object.");
+        }
+
+        string? key = null;
+        double by = 1;
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "key":
+                    key = RequiredString(property.Value);
+                    break;
+                case "by":
+                    by = property.Value.ValueKind is JsonValueKind.Number
+                        ? property.Value.GetDouble()
+                        : throw new JsonException("increment by is a number.");
+                    break;
+                default:
+                    throw new JsonException($"Unknown increment field '{property.Name}'.");
+            }
+        }
+
+        return string.IsNullOrEmpty(key)
+            ? throw new JsonException("increment needs a key.")
+            : new Increment(key, by);
+    }
+
     private static List<string> ReadStrings(JsonElement element)
     {
         if (element.ValueKind is not JsonValueKind.Array)
@@ -767,7 +863,7 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         return true;
     }
 
-    private static Dictionary<string, Literal>? ReadState(JsonElement element)
+    private static (Dictionary<string, Literal>? Values, Dictionary<string, string>? Types) ReadState(JsonElement element)
     {
         if (element.ValueKind is not JsonValueKind.Object)
         {
@@ -775,17 +871,97 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
         }
 
         var state = new Dictionary<string, Literal>(StringComparer.Ordinal);
+        Dictionary<string, string>? types = null;
         foreach (var property in element.EnumerateObject())
         {
-            if (ExprJson.Read(property.Value) is not Literal literal)
+            var (literal, kind) = ReadStateLiteral(property.Value);
+            state[property.Name] = literal;
+            if (kind is null)
             {
-                throw new JsonException("Screen state holds literals.");
+                continue;
             }
 
-            state[property.Name] = literal;
+            types ??= [with(StringComparer.Ordinal)];
+            types[property.Name] = kind;
         }
 
-        return state.Count is 0 ? null : state;
+        return (state.Count is 0 ? null : state, types);
+    }
+
+    private static (Literal Literal, string? Kind) ReadStateLiteral(JsonElement element)
+    {
+        if (!IsTagged(element))
+        {
+            return ExprJson.Read(element) is Literal plain
+                ? (plain, null)
+                : throw new JsonException("Screen state holds literals.");
+        }
+
+        Literal? literal = null;
+        string? kind = null;
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "value":
+                    literal = ExprJson.Read(property.Value) is Literal value
+                        ? value
+                        : throw new JsonException("Screen state holds literals.");
+                    break;
+                case "type":
+                    kind = RequiredString(property.Value);
+                    break;
+                default:
+                    throw new JsonException($"Unknown state field '{property.Name}'.");
+            }
+        }
+
+        return literal is { } stored
+            ? (stored, kind)
+            : throw new JsonException("A typed state key needs a value.");
+    }
+
+    private static bool IsTagged(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        var tagged = false;
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name is not ("type" or "value"))
+            {
+                return false;
+            }
+
+            tagged = true;
+        }
+
+        return tagged;
+    }
+
+    private static Dictionary<string, Command>? ReadTriggers(JsonElement element)
+    {
+        if (element.ValueKind is not JsonValueKind.Object)
+        {
+            throw new JsonException("triggers must be a JSON object.");
+        }
+
+        var triggers = new Dictionary<string, Command>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            var action = ReadAction(property.Value);
+            if (!string.IsNullOrEmpty(action.Source))
+            {
+                throw new JsonException("A trigger has no source.");
+            }
+
+            triggers[property.Name] = action.Command;
+        }
+
+        return triggers.Count is 0 ? null : triggers;
     }
 
     private static bool ReadDefault(JsonElement element)
@@ -853,6 +1029,10 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
 
         public IReadOnlyDictionary<string, Literal>? State { get; set; }
 
+        public IReadOnlyDictionary<string, string>? StateTypes { get; set; }
+
+        public IReadOnlyDictionary<string, Command>? Triggers { get; set; }
+
         public void Read(JsonProperty property)
         {
             switch (property.Name)
@@ -897,7 +1077,12 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                     Custom = ReadCustom(property.Value);
                     break;
                 case "state":
-                    State = DocumentPath.Read("state", () => ReadState(property.Value));
+                    var bag = DocumentPath.Read("state", () => ReadState(property.Value));
+                    State = bag.Values;
+                    StateTypes = bag.Types;
+                    break;
+                case "triggers":
+                    Triggers = DocumentPath.Read("triggers", () => ReadTriggers(property.Value));
                     break;
             }
         }
@@ -920,6 +1105,8 @@ internal sealed class ComponentNodeJsonConverter : JsonConverter<ComponentNode>
                 Properties = Properties,
                 Custom = Custom,
                 State = State,
+                StateTypes = StateTypes,
+                Triggers = Triggers,
             };
         }
     }

@@ -27,6 +27,7 @@ internal static class EntryField
         MauiReactor.Entry entry,
         ComponentNode node,
         ComponentNode screen,
+        JsonNode scope,
         IReadOnlyDictionary<string, ComponentNode> templates,
         ScreenState state,
         Func<string, bool> isFactory)
@@ -40,8 +41,10 @@ internal static class EntryField
         entry.OnTextChanged((TextChangedEventArgs args) =>
         {
             // A cleared field can report null. An empty string is the stored literal.
+            state.Fired = false;
+            state.Scope = scope;
             state.Write(id, JsonValue.Create(args.NewTextValue ?? ""));
-            if (OtherReads(screen, templates, id, node, isFactory))
+            if (state.Fired || OtherReads(screen, templates, id, node, isFactory))
             {
                 var container = ((IVisualNode)entry).GetContainerComponent();
                 if (container is ForgeView view)

@@ -181,7 +181,7 @@ ForgeDsl.Label(ForgeDsl.Path("title"))
 - A payload that is not a JSON object throws `JsonException`.
 - A custom name that is not camelCase, or that collides with a generated property, throws `FormatException`. The path starts with `custom`, for example `pages.home.custom.fontSize`.
 
-`Check` and `Parse` also throw `FormatException` when a `state` key is not an identifier, or when those literals are over 4 KB. A `state` value that is not a string, a number, or a bool fails `Parse`. An expression there says `Screen state holds literals.`
+`Check` and `Parse` also throw `FormatException` when a `state` key is not an identifier, or when those literals are over 4 KB. A `state` value that is not a string, a number, or a bool fails `Parse`. An expression there says `Screen state holds literals.` A declared type that is not `string`, `number`, or `bool` fails, and so does a value of another type. The message is `'count' is a number.` A trigger that is not `set`, `toggle`, or `increment` fails with `A trigger stays in the document.`
 
 A node named `state` whose value is a path is a switch. `Check` rejects a missing case, a repeated case, a branch that sets `when`, and a default that is not last. `Parse` rewrites that node to a `vStack` of `when` nodes.
 
@@ -190,8 +190,11 @@ A node named `state` whose value is a path is a switch. `Check` rejects a missin
 - A row that matches no case, or a null item.
 - A key that is not a string, or a duplicate key.
 - A missing token.
-- A `set` or an entry write whose value is not a string, a number, or a bool.
+- A `set`, a `toggle`, an `increment`, or an entry write whose value is not a string, a number, or a bool.
 - A `set` key or an entry id that is not an identifier.
+- A write that does not match the key's type. The message is `'count' is a number.`
+- A `toggle` of a value that is not a bool. The message is `'open' is not a bool.`
+- An `increment` of a value that is not a number. The message is `'count' is not a number.`
 - Local literals over 4 KB. The message is `The local literals are over 4 KB.`
 
 The case and key messages name the items path, or `items` when the list walks an expression.
@@ -210,4 +213,4 @@ These throw `InvalidOperationException` when the action runs:
 - A popup or a named intent with no `OnIntent` handler.
 - A submit with no `Forge.Submit` handler.
 
-`set` still writes the screen state.
+`set`, `toggle`, and `increment` still write the screen state.

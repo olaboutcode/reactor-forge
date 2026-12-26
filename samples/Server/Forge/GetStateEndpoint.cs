@@ -11,5 +11,6 @@ public static class GetStateEndpoint
         State.Boolean.Map(routes);
         State.Number.Map(routes);
         State.Path.Map(routes);
+        State.Counter.Map(routes);
     }
 }

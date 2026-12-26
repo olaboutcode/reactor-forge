@@ -325,6 +325,31 @@ public static partial class ForgeDsl
     }
 
     /// <summary>
+    /// Flips a bool in the screen state. A missing key starts at false.
+    /// </summary>
+    public static Command Toggle(string key)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        return new Toggle(key);
+    }
+
+    /// <summary>
+    /// Adds 1 to a number in the screen state. A missing key starts at 0.
+    /// </summary>
+    public static Command Increment(string key) => Increment(key, 1);
+
+    /// <summary>
+    /// Adds <paramref name="by"/> to a number in the screen state. A missing key starts at 0.
+    /// </summary>
+    public static Command Increment(string key, double by)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        return double.IsFinite(by)
+            ? new Increment(key, by)
+            : throw new ArgumentException("The step is a number.", nameof(by));
+    }
+
+    /// <summary>
     /// Submits <paramref name="form"/>. The field list is omitted, so the snapshot is every entry id.
     /// </summary>
     public static Command Submit(string form)
@@ -478,25 +503,53 @@ public static partial class ForgeDsl
     public static StateSwitch State(string key) => StateSwitch.Start(key);
 
     /// <summary>
-    /// Sets an initial screen state literal. It does not render.
+    /// Sets a string in the screen state. The key's type is string.
     /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return State(component, key, new Literal(new Text(value)));
+        return State(component, key, new Literal(new Text(value)), "string");
     }
 
     /// <summary>
-    /// Sets an initial screen state literal. It does not render.
+    /// Sets a bool in the screen state. The key's type is bool.
     /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, bool value) =>
-        State(component, key, new Literal(new Flag(value)));
+        State(component, key, new Literal(new Flag(value)), "bool");
 
     /// <summary>
-    /// Sets an initial screen state literal. It does not render.
+    /// Sets a number in the screen state. An int is a number.
+    /// </summary>
+    public static ComponentNode State(this ComponentNode component, string key, int value) =>
+        State(component, key, new Literal(new Number(value)), "number");
+
+    /// <summary>
+    /// Sets a number in the screen state. A double is a number.
     /// </summary>
     public static ComponentNode State(this ComponentNode component, string key, double value) =>
-        State(component, key, new Literal(new Number(value)));
+        State(component, key, new Literal(new Number(value)), "number");
+
+    /// <summary>
+    /// Runs <paramref name="command"/> when <paramref name="key"/> changes. The command is set, toggle, or increment.
+    /// </summary>
+    public static ComponentNode Trigger(this ComponentNode component, string key, Command command)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        if (command is not (Store or ReactorForge.Document.Toggle or ReactorForge.Document.Increment))
+        {
+            throw new ArgumentException("A trigger stays in the document.", nameof(command));
+        }
+
+        var triggers = component.Triggers is null
+            ? [with(StringComparer.Ordinal)]
+            : new Dictionary<string, Command>(component.Triggers, StringComparer.Ordinal);
+        triggers[key] = command;
+        return component with
+        {
+            Triggers = triggers,
+        };
+    }
 
     public static ComponentNode On(this ComponentNode component, string source, Command command)
     {
@@ -525,7 +578,7 @@ public static partial class ForgeDsl
         };
     }
 
-    private static ComponentNode State(ComponentNode component, string key, Literal value)
+    private static ComponentNode State(ComponentNode component, string key, Literal value, string kind)
     {
         ArgumentNullException.ThrowIfNull(component);
         ArgumentException.ThrowIfNullOrEmpty(key);
@@ -533,9 +586,14 @@ public static partial class ForgeDsl
             ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, Literal>(component.State, StringComparer.Ordinal);
         state[key] = value;
+        var types = component.StateTypes is null
+            ? [with(StringComparer.Ordinal)]
+            : new Dictionary<string, string>(component.StateTypes, StringComparer.Ordinal);
+        types[key] = kind;
         return component with
         {
             State = state,
+            StateTypes = types,
         };
     }
 

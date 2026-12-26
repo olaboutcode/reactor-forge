@@ -93,6 +93,16 @@ public sealed record class ComponentNode
     public IReadOnlyDictionary<string, Literal>? State { get; init; }
 
     /// <summary>
+    /// Optional type of a state key: <c>string</c>, <c>number</c>, or <c>bool</c>. A key with no entry keeps any literal.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? StateTypes { get; init; }
+
+    /// <summary>
+    /// One document action run when that state key changes. The command is <c>set</c>, <c>toggle</c>, or <c>increment</c>.
+    /// </summary>
+    public IReadOnlyDictionary<string, Command>? Triggers { get; init; }
+
+    /// <summary>
     /// Packed property records. <c>Forge.Parse</c> fills this. JSON does not carry it.
     /// </summary>
     [JsonIgnore]

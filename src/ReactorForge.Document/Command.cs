@@ -7,7 +7,7 @@ namespace ReactorForge.Document;
 /// <summary>
 /// What an action does.
 /// </summary>
-public readonly union Command(Navigate, Popup, Intent, Store, Submit, Back);
+public readonly union Command(Navigate, Popup, Intent, Store, Submit, Back, Toggle, Increment);
 
 /// <summary>
 /// Opens a screen in this document, or loads the document at <see cref="Url"/>. 
@@ -64,3 +64,13 @@ public sealed record class Submit(string Form, IReadOnlyList<string>? Fields);
 /// Goes back. The document does not name a screen.
 /// </summary>
 public sealed record class Back;
+
+/// <summary>
+/// Flips a bool in the screen state. A missing key starts at false.
+/// </summary>
+public sealed record class Toggle(string Key);
+
+/// <summary>
+/// Adds <see cref="By"/> to a number in the screen state. A missing key starts at 0.
+/// </summary>
+public sealed record class Increment(string Key, double By);

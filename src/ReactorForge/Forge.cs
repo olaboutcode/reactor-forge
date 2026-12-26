@@ -223,6 +223,7 @@ public static class Forge
         return prepared with
         {
             Actions = Lower(prepared.Actions),
+            Triggers = Lower(prepared.Triggers),
             ValueFormula = prepared.Value is { } value ? Formula.Lower(value) : null,
             CaseFormula = prepared.Case is { } choice ? Formula.Lower(choice) : null,
             WhenFormula = prepared.When is { } condition ? Formula.Lower(condition) : null,
@@ -646,7 +647,7 @@ public static class Forge
     }
 
     /// <summary>
-    /// Evaluates a <c>set</c> command into <paramref name="state"/> and renders <paramref name="page"/> again.
+    /// Evaluates a <c>set</c>, <c>toggle</c>, or <c>increment</c> into <paramref name="state"/> and renders <paramref name="page"/> again.
     /// The document is not changed.
     /// </summary>
     public static VisualNode? Apply(
@@ -660,19 +661,30 @@ public static class Forge
         ArgumentException.ThrowIfNullOrEmpty(page);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(state);
-        if (command is not Store store)
+        if (command is not (Store or Toggle or Increment))
         {
-            throw new InvalidOperationException("Only a set action updates screen state.");
+            throw new InvalidOperationException("Only a set, toggle, or increment updates screen state.");
         }
 
-        for (var index = 0; index < store.Assignments.Count; index++)
-        {
-            var assignment = store.Assignments[index];
-            var formula = assignment.Formula ?? Formula.Lower(assignment.Value);
-            state.Write(assignment.Key, Evaluation.Run(formula, data, state));
-        }
-
+        state.Scope = data;
+        Internals.BagActions.Run(command, data, state);
         return Render(document, page, data, state);
+    }
+
+    private static Dictionary<string, Document.Command>? Lower(IReadOnlyDictionary<string, Document.Command>? triggers)
+    {
+        if (triggers is null)
+        {
+            return null;
+        }
+
+        var map = new Dictionary<string, Document.Command>(triggers.Count, StringComparer.Ordinal);
+        foreach (var entry in triggers)
+        {
+            map.Add(entry.Key, entry.Value is Store store ? new Store(Lower(store.Assignments)) : entry.Value);
+        }
+
+        return map;
     }
 
     internal static string PageName(ForgeDocument document, string? page)
@@ -828,7 +840,7 @@ public static class Forge
         visual = AttachIndicator(node, visual, screen, scope, templates, state, inputs, link, Below(own, pending), row, hold);
         if (IsField(node) && visual is MauiReactor.Entry entry)
         {
-            EntryField.Listen(entry, node, screen, templates, state, HasFactory);
+            EntryField.Listen(entry, node, screen, scope, templates, state, HasFactory);
         }
 
         Navigation.Listen(visual, node.Actions, hold, link);

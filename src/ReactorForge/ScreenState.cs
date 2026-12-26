@@ -10,7 +10,17 @@ public sealed class ScreenState
 {
     readonly Dictionary<string, JsonNode?> bag = [with(StringComparer.Ordinal)];
 
+    readonly Dictionary<string, string> types = [with(StringComparer.Ordinal)];
+
+    readonly Dictionary<string, Document.Command> triggers = [with(StringComparer.Ordinal)];
+
     int used;
+
+    bool quiet;
+
+    internal JsonNode? Scope { get; set; }
+
+    internal bool Fired { get; set; }
 
     internal Internals.RenderFrame Frame { get; } = new();
 
@@ -29,16 +39,34 @@ public sealed class ScreenState
         }
 
         var state = new ScreenState();
+        if (root.StateTypes is { } declared)
+        {
+            foreach (var entry in declared)
+            {
+                state.types[entry.Key] = entry.Value;
+            }
+        }
+
+        if (root.Triggers is { } hooks)
+        {
+            foreach (var entry in hooks)
+            {
+                state.triggers[entry.Key] = entry.Value;
+            }
+        }
+
         if (root.State is null)
         {
             return state;
         }
 
+        state.quiet = true;
         foreach (var entry in root.State)
         {
             state.Write(entry.Key, FromLiteral(entry.Value));
         }
 
+        state.quiet = false;
         return state;
     }
 
@@ -49,24 +77,49 @@ public sealed class ScreenState
     internal void Write(string key, JsonNode? value)
     {
         var literal = Require(key, value);
-        var next = used - Current(key) + Document.Internals.LocalLiterals.Size(key, literal);
-        if (next > Document.Internals.LocalLiterals.Budget)
+        var next = used - Current(key) + LocalLiterals.Size(key, literal);
+        if (next > LocalLiterals.Budget)
         {
-            throw new FormatException(Document.Internals.LocalLiterals.OverBudget);
+            throw new FormatException(LocalLiterals.OverBudget);
         }
 
+        var previous = bag.TryGetValue(key, out var old) ? old : null;
+        var changed = !JsonNode.DeepEquals(previous, value);
         bag[key] = value;
         used = next;
+        if (changed && !quiet)
+        {
+            Fire(key);
+        }
+    }
+
+    private void Fire(string key)
+    {
+        if (!triggers.TryGetValue(key, out var command))
+        {
+            return;
+        }
+
+        quiet = true;
+        Fired = true;
+        try
+        {
+            Internals.BagActions.Run(command, Scope, this);
+        }
+        finally
+        {
+            quiet = false;
+        }
     }
 
     private int Current(string key) =>
         bag.TryGetValue(key, out var value) && value is not null
-            ? Document.Internals.LocalLiterals.Size(key, Require(key, value))
+            ? LocalLiterals.Size(key, Require(key, value))
             : 0;
 
-    private static Literal Require(string key, JsonNode? value)
+    private Literal Require(string key, JsonNode? value)
     {
-        if (!Document.Internals.LocalLiterals.IsIdentifier(key))
+        if (!LocalLiterals.IsIdentifier(key))
         {
             throw new FormatException($"'{key}' is not an identifier.");
         }
@@ -76,21 +129,28 @@ public sealed class ScreenState
             var kind = json.GetValueKind();
             if (kind is JsonValueKind.String && json.TryGetValue<string>(out var text) && text is not null)
             {
-                return new Literal(new Text(text));
+                return Typed(key, new Literal(new Text(text)));
             }
 
             if ((kind is JsonValueKind.True or JsonValueKind.False) && json.TryGetValue<bool>(out var flag))
             {
-                return new Literal(new Flag(flag));
+                return Typed(key, new Literal(new Flag(flag)));
             }
 
             if (kind is JsonValueKind.Number && json.TryGetValue<double>(out var number))
             {
-                return new Literal(new Number(number));
+                return Typed(key, new Literal(new Number(number)));
             }
         }
 
         throw new FormatException($"'{key}' is not a local literal.");
+    }
+
+    private Literal Typed(string key, Literal literal)
+    {
+        return !types.TryGetValue(key, out var kind) || LocalLiterals.Matches(kind, literal)
+            ? literal
+            : throw new FormatException($"'{key}' is a {kind}.");
     }
 
     private static JsonValue FromLiteral(Literal literal)

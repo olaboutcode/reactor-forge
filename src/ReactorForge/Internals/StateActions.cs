@@ -4,7 +4,7 @@ using MauiReactor;
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Runs a set action on tap. It writes the screen state and asks the mounted component to render again.
+/// Runs a set, toggle, or increment on tap. It writes the screen state and asks the mounted component to render again.
 /// </summary>
 internal static class StateActions
 {
@@ -47,7 +47,7 @@ internal static class StateActions
     {
         for (var index = 0; index < actions.Count; index++)
         {
-            if (IsSet(actions[index]))
+            if (IsBag(actions[index]))
             {
                 return true;
             }
@@ -56,9 +56,9 @@ internal static class StateActions
         return false;
     }
 
-    private static bool IsSet(Document.Action action)
+    private static bool IsBag(Document.Action action)
     {
-        return action.Command is Store
+        return action.Command is Store or Toggle or Increment
             && (string.IsNullOrEmpty(action.Source)
                 || string.Equals(action.Source, "tap", StringComparison.Ordinal));
     }
@@ -74,23 +74,36 @@ internal static class StateActions
         for (var index = 0; index < actions.Count; index++)
         {
             var action = actions[index];
-            if (IsSet(action) && action.Command is Store store)
+            if (IsBag(action))
             {
-                Write(store, scope, state, container as ForgeView);
+                state.Scope = scope;
+                BagActions.Run(action.Command, scope, state);
+                Note(action.Command, container as ForgeView);
             }
         }
 
         container?.InvalidateComponent();
     }
 
-    private static void Write(Store store, JsonNode scope, ScreenState state, ForgeView? view)
+    private static void Note(Document.Command command, ForgeView? view)
     {
-        for (var index = 0; index < store.Assignments.Count; index++)
+        switch (command)
         {
-            var assignment = store.Assignments[index];
-            var formula = assignment.Formula ?? Formula.Lower(assignment.Value);
-            state.Write(assignment.Key, Evaluation.Run(formula, scope, state));
-            view?.NoteLiteral(assignment.Key);
+            case Store store:
+                for (var index = 0; index < store.Assignments.Count; index++)
+                {
+                    view?.NoteLiteral(store.Assignments[index].Key);
+                }
+
+                break;
+            case Toggle toggle:
+                view?.NoteLiteral(toggle.Key);
+                break;
+            case Increment increment:
+                view?.NoteLiteral(increment.Key);
+                break;
+            default:
+                break;
         }
     }
 }

@@ -574,7 +574,7 @@ new ForgeView()
 
 ### Actions
 
-`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Submit`, `Popup`, or `Intent`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
+`On` attaches a command to a source. The command is `Navigate`, `Back`, `Set`, `Toggle`, `Increment`, `Submit`, `Popup`, or `Intent`. `OnNavigation` receives a request to show a page, open a url, or go back. The app owns every page and the back stack. The host chooses the transition.
 
 - A source of `tap` is a tap. A missing source is a tap.
 - A button and an image button use their click. Any other view uses a tap.
@@ -713,13 +713,15 @@ A page can hold initial literals under `state`. `State(key, value)` on the page 
 
 - A value is a string, a number, or a bool. An object, an array, or null is rejected.
 - A key is one identifier. A dot is rejected. The bag stays at or under 4 KB. The count is the UTF-8 size of each key and its value. Every entry id counts.
-- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set` or an entry write that breaks them fails at render.
+- `State(key, value)` records the type from the value. A string is `string`, a bool is `bool`, and an int or a double is `number`. JSON writes `{ "type": "number", "value": 0 }`. A JSON literal with no `type` stays untyped. `Check` rejects a value of another type, including a `set` whose value is already a literal.
+- `Check` and `Parse` reject a `state` entry that breaks these rules. A `set`, a `toggle`, an `increment`, or an entry write that breaks them fails at render.
 - A path that starts with `state` reads that bag.
-- A `set` action writes one key. An `entry` with an `id` uses that id as a key.
+- A `set` action writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds `by`, which defaults to 1. A missing key starts at 0. JSON writes `"increment": "count"` for 1, and `{ "key": "count", "by": 2 }` otherwise. An `entry` with an `id` uses that id as a key.
+- `triggers` on the page root maps a key to one `set`, `toggle`, or `increment`. It runs when that key's value changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action fails `Check` with `A trigger stays in the document.`
 - An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal.
 - Keystrokes write the key and render again only when another node reads that key.
 - The lowered document stays cached while something holds it. The bag lives with the render, so a counter or a field can change while the structure stays put.
-- `Set` writes the bag on tap, and the mounted view renders again.
+- `Set`, `Toggle`, and `Increment` write the bag on tap, and the mounted view renders again.
 - `Forge.Apply` writes that same command and returns the rendered tree when the caller renders by hand. An unchanged node is the same `VisualNode`.
 - An editor id is the node id. Replacing `entry` on that builder skips the seed and the keystrokes.
 - Changing the page builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist the bag. Domain values stay in the data document.
@@ -738,6 +740,19 @@ ForgeDsl.ScrollView(
                     "count",
                     ForgeDsl.Add(ForgeDsl.Path("state.count"), ForgeDsl.Lit(1))))))
     .State("count", 1);
+
+ForgeDsl.VStack(
+        ForgeDsl.Label(ForgeDsl.Path("state.count")),
+        ForgeDsl.Button(ForgeDsl.Lit("Toggle"))
+            .On("tap", ForgeDsl.Toggle("open")))
+    .State("count", 0)
+    .State("open", false)
+    .Trigger("open", ForgeDsl.Increment("count"));
+```
+
+```json
+"state": { "count": { "type": "number", "value": 0 }, "open": { "type": "bool", "value": false } },
+"triggers": { "open": { "increment": "count" } }
 ```
 
 ```csharp
