@@ -23,7 +23,7 @@ internal static class ImageButton
                     .Margin(24)
                     .HStart()
                     .VStart()
-                    .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked"))),
+                    .OnTap(ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked"))),
                 ForgeDsl
                     .Label(ForgeDsl.Path("state.pressed"))
                     .FontSize(22)
@@ -68,6 +68,6 @@ internal static class ImageButton
             .Margin(24)
             .HStart()
             .VStart()
-            .On("tap", ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked")));
+            .OnTap(ForgeDsl.Set("pressed", ForgeDsl.Lit("Clicked")));
     }
 }

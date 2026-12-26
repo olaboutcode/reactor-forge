@@ -59,8 +59,7 @@ internal static class StateActions
     private static bool IsSet(Document.Action action)
     {
         return action.Command is Store
-            && (string.IsNullOrEmpty(action.Source)
-                || string.Equals(action.Source, "tap", StringComparison.Ordinal));
+            && action.Source is null or "tap";
     }
 
     private static void Run(

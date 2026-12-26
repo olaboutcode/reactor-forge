@@ -16,7 +16,7 @@ internal static class Completed
             .Entry(ForgeDsl.Path("note"))
             .Id("note")
             .Placeholder("Note")
-            .On("submit", ForgeDsl.Submit("note", "note"));
+            .OnSubmit(ForgeDsl.Submit("note", "note"));
         """;
 
     internal const string App = """
@@ -36,6 +36,6 @@ internal static class Completed
                 .Entry(ForgeDsl.Path("note"))
                 .Id("note")
                 .Placeholder("Note")
-                .On("submit", ForgeDsl.Submit("note", "note")));
+                .OnSubmit(ForgeDsl.Submit("note", "note")));
     }
 }

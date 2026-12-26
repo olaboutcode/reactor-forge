@@ -16,7 +16,7 @@ var document = ForgeDsl.Document().Page(
         ForgeDsl.Entry(ForgeDsl.Path("name")).Id("name").Placeholder("Name"),
         ForgeDsl.Entry(ForgeDsl.Path("city")).Id("city").Placeholder("City"),
         ForgeDsl.Button(ForgeDsl.Lit("Save"))
-            .On("submit", ForgeDsl.Submit("profile", "name", "city")))
+            .OnSubmit(ForgeDsl.Submit("profile", "name", "city")))
         .Spacing(12)
         .Padding(24)
         .State("name", "")

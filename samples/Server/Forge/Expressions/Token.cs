@@ -54,8 +54,8 @@ internal static class Token
                     .HeightRequest(72)
                     .HFill(),
                 ForgeDsl.HStack(
-                        ExampleViews.Button("Light").On("tap", ForgeDsl.Popup("light")),
-                        ExampleViews.Button("Dark").On("tap", ForgeDsl.Popup("dark")))
+                        ExampleViews.Button("Light").OnTap(ForgeDsl.Popup("light")),
+                        ExampleViews.Button("Dark").OnTap(ForgeDsl.Popup("dark")))
                     .Spacing(12))
             .Spacing(16);
     }

@@ -19,8 +19,7 @@ internal static class Path
                     .FontSize(22),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Copy source"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "copied",
                             ForgeDsl.Path("source"))))
@@ -48,7 +47,7 @@ internal static class Path
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App, Data),
                 ExampleViews.Value("state.copied"),
-                ExampleViews.Button("Copy source").On("tap", ForgeDsl.Set("copied", ForgeDsl.Path("source"))))
+                ExampleViews.Button("Copy source").OnTap(ForgeDsl.Set("copied", ForgeDsl.Path("source"))))
             .State("copied", "Empty");
         return ExamplePage.Show(Title, page);
     }

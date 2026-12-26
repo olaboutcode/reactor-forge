@@ -73,6 +73,7 @@ The structure can change on the server without an app build. The words stay in t
 Add the page on the server. A button calls `Navigate`. `Back` asks the host to pop. The view reports both and keeps no history.
 
 ```csharp
+using ReactorForge.Document;
 using ReactorForge.DSL;
 
 app.MapGet("/forge", () =>
@@ -82,7 +83,7 @@ app.MapGet("/forge", () =>
             ForgeDsl.VStack(
                 ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22),
                 ForgeDsl.Button(ForgeDsl.Lit("Open"))
-                    .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
+                    .OnTap(ForgeDsl.Navigate("detail", Presentation.Push)))
                 .Spacing(12)
                 .Padding(24),
             "Home")
@@ -91,7 +92,7 @@ app.MapGet("/forge", () =>
             ForgeDsl.VStack(
                 ForgeDsl.Label(ForgeDsl.Path("body")),
                 ForgeDsl.Button(ForgeDsl.Lit("Back"))
-                    .On("tap", ForgeDsl.Back()))
+                    .OnTap(ForgeDsl.Back()))
                 .Spacing(12)
                 .Padding(24),
             "Detail"));

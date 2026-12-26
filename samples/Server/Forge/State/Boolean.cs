@@ -19,8 +19,7 @@ internal static class Boolean
                     .FontSize(22),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Flip ready"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "ready",
                             ForgeDsl.Not(ForgeDsl.Path("state.ready")))))
@@ -41,7 +40,7 @@ internal static class Boolean
                 ExampleViews.Note(Note),
                 ExampleViews.Code(Dsl, App),
                 ExampleViews.Value("state.ready"),
-                ExampleViews.Button("Flip ready").On("tap", ForgeDsl.Set("ready", ForgeDsl.Not(ForgeDsl.Path("state.ready")))))
+                ExampleViews.Button("Flip ready").OnTap(ForgeDsl.Set("ready", ForgeDsl.Not(ForgeDsl.Path("state.ready")))))
             .State("ready", value: false);
         return ExamplePage.Show(Title, page);
     }

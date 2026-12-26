@@ -21,22 +21,19 @@ internal static class PageSwitch
                     .Default(ForgeDsl.Label(ForgeDsl.Lit("Other")).FontSize(22)),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("One"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "mode",
                             ForgeDsl.Lit("one"))),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Two"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "mode",
                             ForgeDsl.Lit("two"))),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Other"))
-                    .On(
-                        "tap",
+                    .OnTap(
                         ForgeDsl.Set(
                             "mode",
                             ForgeDsl.Lit("other"))))
@@ -61,9 +58,9 @@ internal static class PageSwitch
                     .Case("one", ExampleViews.Literal("One"))
                     .Case("two", ExampleViews.Literal("Two"))
                     .Default(ExampleViews.Literal("Other")),
-                ExampleViews.Button("One").On("tap", ForgeDsl.Set("mode", ForgeDsl.Lit("one"))),
-                ExampleViews.Button("Two").On("tap", ForgeDsl.Set("mode", ForgeDsl.Lit("two"))),
-                ExampleViews.Button("Other").On("tap", ForgeDsl.Set("mode", ForgeDsl.Lit("other"))))
+                ExampleViews.Button("One").OnTap(ForgeDsl.Set("mode", ForgeDsl.Lit("one"))),
+                ExampleViews.Button("Two").OnTap(ForgeDsl.Set("mode", ForgeDsl.Lit("two"))),
+                ExampleViews.Button("Other").OnTap(ForgeDsl.Set("mode", ForgeDsl.Lit("other"))))
             .State("mode", "one");
         return ExamplePage.Show(Title, page);
     }

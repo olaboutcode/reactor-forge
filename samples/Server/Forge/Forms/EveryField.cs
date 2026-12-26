@@ -26,7 +26,7 @@ internal static class EveryField
                 .Id("mark"),
             ForgeDsl
                 .Button(ForgeDsl.Lit("Submit profile"))
-                .On("submit", ForgeDsl.Submit("profile")));
+                .OnSubmit(ForgeDsl.Submit("profile")));
         """;
 
     internal const string App = """
@@ -49,7 +49,7 @@ internal static class EveryField
                     .FontSize(16)
                     .TextColor(ExampleViews.Muted)
                     .Id("mark"),
-                ExampleViews.Button("Submit profile").On("submit", ForgeDsl.Submit("profile")))
+                ExampleViews.Button("Submit profile").OnSubmit(ForgeDsl.Submit("profile")))
             .Spacing(16);
     }
 

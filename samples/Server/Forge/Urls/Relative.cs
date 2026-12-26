@@ -14,7 +14,7 @@ internal static class Relative
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Open next"))
-            .On("tap", ForgeDsl.Navigate(ForgeDsl.Lit("next")));
+            .OnTap(ForgeDsl.Navigate(ForgeDsl.Lit("next")));
         """;
 
     internal const string App = """
@@ -31,5 +31,5 @@ internal static class Relative
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/relative", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetUrlsRelative");
 
-    private static ComponentNode Body() => ExampleViews.Button("Open next").On("tap", ForgeDsl.Navigate(ForgeDsl.Lit("next")));
+    private static ComponentNode Body() => ExampleViews.Button("Open next").OnTap(ForgeDsl.Navigate(ForgeDsl.Lit("next")));
 }

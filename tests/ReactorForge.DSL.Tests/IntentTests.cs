@@ -8,7 +8,7 @@ public sealed class IntentTests
     public void Intent_round_trips_with_a_value()
     {
         var button = ForgeDsl.Button(ForgeDsl.Lit("Share"))
-            .On("tap", ForgeDsl.Intent("share", ForgeDsl.Path("url")));
+            .OnTap(ForgeDsl.Intent("share", ForgeDsl.Path("url")));
 
         var json = JsonSerializer.Serialize(button, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);
@@ -25,7 +25,7 @@ public sealed class IntentTests
     [Fact]
     public void Intent_round_trips_without_a_value()
     {
-        var button = ForgeDsl.Button(ForgeDsl.Lit("Copy")).On("tap", ForgeDsl.Intent("copy"));
+        var button = ForgeDsl.Button(ForgeDsl.Lit("Copy")).OnTap(ForgeDsl.Intent("copy"));
 
         var json = JsonSerializer.Serialize(button, JsonSerializerOptions.Web);
         var restored = JsonSerializer.Deserialize<ComponentNode>(json, JsonSerializerOptions.Web);

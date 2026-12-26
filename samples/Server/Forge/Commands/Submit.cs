@@ -23,7 +23,7 @@ internal static class Submit
                     .Placeholder("Greeting"),
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Submit"))
-                    .On("submit", ForgeDsl.Submit("greeting", "greeting")))
+                    .OnSubmit(ForgeDsl.Submit("greeting", "greeting")))
             .State("greeting", "");
         """;
 
@@ -55,7 +55,7 @@ internal static class Submit
                         .Entry(ForgeDsl.Path("greeting"))
                         .Id("greeting")
                         .Placeholder("Greeting")),
-                ExampleViews.Button("Submit").On("submit", ForgeDsl.Submit("greeting", "greeting")))
+                ExampleViews.Button("Submit").OnSubmit(ForgeDsl.Submit("greeting", "greeting")))
             .State("greeting", "");
         return ExamplePage.Show(Title, page);
     }

@@ -5,6 +5,7 @@ Two pages in one document. Open pushes `detail`. Back asks the host to pop. The 
 ## Server
 
 ```csharp
+using ReactorForge.Document;
 using ReactorForge.DSL;
 
 var document = ForgeDsl.Document()
@@ -13,7 +14,7 @@ var document = ForgeDsl.Document()
         ForgeDsl.VStack(
             ForgeDsl.Label(ForgeDsl.Path("title")).FontSize(22),
             ForgeDsl.Button(ForgeDsl.Lit("Open"))
-                .On("tap", ForgeDsl.Navigate("detail", Presentation.Push)))
+                .OnTap(ForgeDsl.Navigate("detail", Presentation.Push)))
             .Spacing(12)
             .Padding(24),
         "Home")
@@ -22,7 +23,7 @@ var document = ForgeDsl.Document()
         ForgeDsl.VStack(
             ForgeDsl.Label(ForgeDsl.Path("body")),
             ForgeDsl.Button(ForgeDsl.Lit("Back"))
-                .On("tap", ForgeDsl.Back()))
+                .OnTap(ForgeDsl.Back()))
             .Spacing(12)
             .Padding(24),
         "Detail");

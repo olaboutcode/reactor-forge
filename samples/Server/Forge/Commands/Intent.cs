@@ -16,11 +16,11 @@ internal static class Intent
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Share"))
-            .On("tap", ForgeDsl.Intent("share", ForgeDsl.Path("url")));
+            .OnTap(ForgeDsl.Intent("share", ForgeDsl.Path("url")));
 
         ForgeDsl
             .Button(ForgeDsl.Lit("Copy"))
-            .On("tap", ForgeDsl.Intent("copy"));
+            .OnTap(ForgeDsl.Intent("copy"));
         """;
 
     internal const string App = """
@@ -49,8 +49,8 @@ internal static class Intent
     {
         return ForgeDsl.VStack(
                 ExampleViews.Value("url"),
-                ExampleViews.Button("Share").On("tap", ForgeDsl.Intent("share", ForgeDsl.Path("url"))),
-                ExampleViews.Button("Copy").On("tap", ForgeDsl.Intent("copy")))
+                ExampleViews.Button("Share").OnTap(ForgeDsl.Intent("share", ForgeDsl.Path("url"))),
+                ExampleViews.Button("Copy").OnTap(ForgeDsl.Intent("copy")))
             .Spacing(12);
     }
 }

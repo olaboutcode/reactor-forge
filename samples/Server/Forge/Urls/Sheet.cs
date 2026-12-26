@@ -14,8 +14,7 @@ internal static class Sheet
     internal const string Dsl = """
         ForgeDsl
             .Button(ForgeDsl.Lit("Open as a sheet"))
-            .On(
-                "tap",
+            .OnTap(
                 ForgeDsl.Navigate(
                     ForgeDsl.Lit("https://example.com/sheet"),
                     Presentation.Sheet));
@@ -35,5 +34,5 @@ internal static class Sheet
 
     internal static void Map(IEndpointRouteBuilder routes) => routes.MapGet("/urls/sheet", () => ExamplePage.Stack(Title, Note, Dsl, App, Body())).WithName("GetUrlsSheet");
 
-    private static ComponentNode Body() => ExampleViews.Button("Open as a sheet").On("tap", ForgeDsl.Navigate(ForgeDsl.Lit("https://example.com/sheet"), Presentation.Sheet));
+    private static ComponentNode Body() => ExampleViews.Button("Open as a sheet").OnTap(ForgeDsl.Navigate(ForgeDsl.Lit("https://example.com/sheet"), Presentation.Sheet));
 }

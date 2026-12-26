@@ -14,7 +14,7 @@ internal static class Push
                 "show",
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Push"))
-                    .On("tap", ForgeDsl.Navigate(
+                    .OnTap(ForgeDsl.Navigate(
                         "pushed",
                         Presentation.Push)),
                 "Push")
@@ -22,7 +22,7 @@ internal static class Push
                 "pushed",
                 ForgeDsl
                     .Button(ForgeDsl.Lit("Back"))
-                    .On("tap", ForgeDsl.Back()),
+                    .OnTap(ForgeDsl.Back()),
                 "Pushed");
         """;
 
@@ -59,13 +59,13 @@ internal static class Push
         return ExampleViews.Stack(
             ExampleViews.Note("A tap names a page. The host pushes it."),
             ExampleViews.Code(Dsl, App),
-            ExampleViews.Button("Push").On("tap", ForgeDsl.Navigate("pushed", Presentation.Push)));
+            ExampleViews.Button("Push").OnTap(ForgeDsl.Navigate("pushed", Presentation.Push)));
     }
 
     private static ComponentNode Arrived(string text)
     {
         return ExampleViews.Stack(
             ExampleViews.Note(text),
-            ExampleViews.Button("Back").On("tap", ForgeDsl.Back()));
+            ExampleViews.Button("Back").OnTap(ForgeDsl.Back()));
     }
 }
