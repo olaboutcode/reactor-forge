@@ -65,26 +65,22 @@ internal static class Evaluation
         ScreenState? state)
     {
         var code = step.Code;
-        if (code == Opcode.Path)
-        {
-            return Read(scope, formula.Paths[step.Arg], state);
-        }
+        return code == Opcode.Path ? Read(scope, formula.Paths[step.Arg], state)
+            : code == Opcode.Lit ? FromLiteral(formula.Literals[step.Arg])
+            : code == Opcode.Token ? TokenValue(formula.Literals[step.Arg])
+            : code == Opcode.Not ? Not(Pop(stack, ref top))
+            : TryScalar(step, stack, ref top, out var scalar) ? scalar
+            : Rest(formula, step, stack, ref top, state);
+    }
 
-        if (code == Opcode.Lit)
-        {
-            return FromLiteral(formula.Literals[step.Arg]);
-        }
-
-        if (code == Opcode.Token)
-        {
-            return TokenValue(formula.Literals[step.Arg]);
-        }
-
-        if (code == Opcode.Not)
-        {
-            return Not(Pop(stack, ref top));
-        }
-
+    private static JsonNode? Rest(
+        Formula formula,
+        Instruction step,
+        JsonNode?[] stack,
+        ref int top,
+        ScreenState? state)
+    {
+        var code = step.Code;
         if (code == Opcode.If)
         {
             var whenFalse = Pop(stack, ref top);
@@ -494,5 +490,201 @@ internal static class Evaluation
 
         value = false;
         return false;
+    }
+
+    private static bool TryScalar(Instruction step, JsonNode?[] stack, ref int top, out JsonNode? value)
+    {
+        var code = step.Code;
+        if (code == Opcode.ToLower || code == Opcode.ToUpper || code == Opcode.Trim || code == Opcode.Length)
+        {
+            value = TextCall(code, Pop(stack, ref top));
+            return true;
+        }
+
+        if (code == Opcode.Abs || code == Opcode.Round)
+        {
+            value = NumberCall(code, Pop(stack, ref top));
+            return true;
+        }
+
+        if (code == Opcode.First || code == Opcode.Last)
+        {
+            value = Edge(code.Name, Pop(stack, ref top), code == Opcode.First);
+            return true;
+        }
+
+        if (code == Opcode.IndexOf)
+        {
+            var sought = Pop(stack, ref top);
+            value = Find(Pop(stack, ref top), sought);
+            return true;
+        }
+
+        if (code == Opcode.Substring || code == Opcode.Replace || code == Opcode.Slice || code == Opcode.Clamp)
+        {
+            value = Span(code, Take(stack, ref top, step.Arg));
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    private static JsonValue TextCall(Opcode code, JsonNode? operand) =>
+        TryText(operand, out var text)
+            ? code == Opcode.Length
+                ? JsonValue.Create(text.Length)
+                : JsonValue.Create(Mapped(code, text)) ?? throw new FormatException($"{code.Name} needs text.")
+            : throw new FormatException($"{code.Name} needs text.");
+
+    private static string Mapped(Opcode code, string text)
+    {
+        return code == Opcode.ToLower ? text.ToLowerInvariant()
+            : code == Opcode.ToUpper ? text.ToUpperInvariant()
+            : code == Opcode.Trim ? text.Trim()
+            : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
+    }
+
+    private static JsonValue NumberCall(Opcode code, JsonNode? operand)
+    {
+        if (!TryNumber(operand, out var number) || !double.IsFinite(number))
+        {
+            throw new FormatException($"{code.Name} needs numbers.");
+        }
+
+        var result = code == Opcode.Abs ? Math.Abs(number) : Math.Round(number, MidpointRounding.AwayFromZero);
+        return JsonValue.Create(result);
+    }
+
+    private static JsonNode? Edge(string name, JsonNode? items, bool first)
+    {
+        var array = Items(name, items);
+        return array.Count == 0
+            ? throw new FormatException($"{name} needs an element.")
+            : Clone(first ? array[0] : array[^1]);
+    }
+
+    private static JsonNode? Clone(JsonNode? value) => value?.DeepClone();
+
+    private static JsonValue Find(JsonNode? items, JsonNode? sought)
+    {
+        var array = Items("indexOf", items);
+        for (var index = 0; index < array.Count; index++)
+        {
+            if (Same(array[index], sought))
+            {
+                return JsonValue.Create(index);
+            }
+        }
+
+        return JsonValue.Create(-1);
+    }
+
+    private static JsonNode? Span(Opcode code, JsonNode?[] terms)
+    {
+        return code == Opcode.Substring ? Cut(terms)
+            : code == Opcode.Replace ? Swap(terms)
+            : code == Opcode.Slice ? Window(terms)
+            : code == Opcode.Clamp ? Bound(terms)
+            : throw new InvalidOperationException($"No evaluator is registered for '{code.Name}'.");
+    }
+
+    private static JsonValue Cut(JsonNode?[] terms)
+    {
+        if (!TryText(terms[0], out var text))
+        {
+            throw new FormatException("substring needs text.");
+        }
+
+        if (!Whole(terms[1], out var start))
+        {
+            throw new FormatException("substring needs a whole number.");
+        }
+
+        var count = terms.Length == 3 ? Piece(terms[2]) : text.Length - start;
+        return start > text.Length || count < 0 || (long)start + count > text.Length
+            ? throw new FormatException("substring is outside the text.")
+            : JsonValue.Create(text.Substring(start, count)) ?? throw new FormatException("substring needs text.");
+    }
+
+    private static int Piece(JsonNode? node)
+    {
+        return Whole(node, out var count)
+            ? count
+            : throw new FormatException("substring needs a whole number.");
+    }
+
+    private static JsonValue Swap(JsonNode?[] terms) =>
+        !TryText(terms[0], out var text) || !TryText(terms[1], out var part) || !TryText(terms[2], out var next)
+            ? throw new FormatException("replace needs text.")
+            : part.Length == 0
+                ? throw new FormatException("replace needs a part.")
+                : JsonValue.Create(text.Replace(part, next, StringComparison.Ordinal))
+                    ?? throw new FormatException("replace needs text.");
+
+    private static JsonArray Window(JsonNode?[] terms)
+    {
+        var array = Items("slice", terms[0]);
+        if (!Whole(terms[1], out var start))
+        {
+            throw new FormatException("slice needs a whole number.");
+        }
+
+        var count = terms.Length == 3 ? Taken(terms[2]) : start >= array.Count ? 0 : array.Count - start;
+        if (start >= array.Count || count == 0)
+        {
+            return [];
+        }
+
+        var result = new JsonArray();
+        var end = Math.Min(array.Count, start + count);
+        for (var index = start; index < end; index++)
+        {
+            Copy(result, array[index]);
+        }
+
+        return result;
+    }
+
+    private static int Taken(JsonNode? node) =>
+        !Whole(node, out var count)
+            ? throw new FormatException("slice needs a whole number.")
+            : count <= Limit
+                ? count
+                : throw new FormatException($"slice accepts at most {Limit} elements.");
+
+    private static JsonValue Bound(JsonNode?[] terms)
+    {
+        if (!Finite(terms[0], out var number) || !Finite(terms[1], out var low) || !Finite(terms[2], out var high))
+        {
+            throw new FormatException("clamp needs numbers.");
+        }
+
+        if (low > high)
+        {
+            throw new FormatException("clamp needs a range.");
+        }
+
+        var bounded = number < low ? low : number > high ? high : number;
+        return JsonValue.Create(bounded);
+    }
+
+    private static bool Finite(JsonNode? node, out double value) =>
+        TryNumber(node, out value) && double.IsFinite(value);
+
+    private static bool Whole(JsonNode? node, out int value)
+    {
+        value = 0;
+        if (!TryNumber(node, out var number)
+            || !double.IsFinite(number)
+            || number != Math.Truncate(number)
+            || number < 0
+            || number > int.MaxValue)
+        {
+            return false;
+        }
+
+        value = (int)number;
+        return true;
     }
 }

@@ -118,6 +118,19 @@ internal sealed record class Formula(
             Contains contains => MatchText(contains.Text, contains.Part, Opcode.Contains, static (text, part) => text.Contains(part, StringComparison.Ordinal)),
             StartsWith startsWith => MatchText(startsWith.Text, startsWith.Prefix, Opcode.StartsWith, static (text, part) => text.StartsWith(part, StringComparison.Ordinal)),
             EndsWith endsWith => MatchText(endsWith.Text, endsWith.Suffix, Opcode.EndsWith, static (text, part) => text.EndsWith(part, StringComparison.Ordinal)),
+            ToLower lower => FoldUnary(lower.Text, Opcode.ToLower, LowerText),
+            ToUpper upper => FoldUnary(upper.Text, Opcode.ToUpper, UpperText),
+            Trim trim => FoldUnary(trim.Text, Opcode.Trim, TrimText),
+            Length length => FoldUnary(length.Text, Opcode.Length, LengthText),
+            Substring substring => FoldSubstring(substring),
+            Replace replace => FoldReplace(replace),
+            First first => FoldEdge(first.Items, Opcode.First),
+            Last last => FoldEdge(last.Items, Opcode.Last),
+            Slice slice => FoldSlice(slice),
+            IndexOf index => FoldIndex(index),
+            Abs abs => FoldUnary(abs.Value, Opcode.Abs, AbsNumber),
+            Round round => FoldUnary(round.Value, Opcode.Round, RoundNumber),
+            Clamp clamp => FoldClamp(clamp),
             null => throw new FormatException("An expression has no value."),
         };
     }
@@ -184,6 +197,222 @@ internal sealed record class Formula(
         code.Add(rightCompiled);
         code.Op(opcode, 0);
         return Compiled.FromProgram(code);
+    }
+
+    private const int Limit = 1000;
+
+    private static Compiled FoldUnary(Expr operand, Opcode opcode, Func<Literal, Literal> fold)
+    {
+        var compiled = Compile(operand);
+        if (compiled.Constant is { } literal)
+        {
+            return Compiled.FromConstant(fold(literal));
+        }
+
+        var code = new Builder();
+        code.Add(compiled);
+        code.Op(opcode, 0);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Literal LowerText(Literal literal) =>
+        literal is Text text
+            ? new Literal(new Text(text.Value.ToLowerInvariant()))
+            : throw new FormatException("toLower needs text.");
+
+    private static Literal UpperText(Literal literal) =>
+        literal is Text text
+            ? new Literal(new Text(text.Value.ToUpperInvariant()))
+            : throw new FormatException("toUpper needs text.");
+
+    private static Literal TrimText(Literal literal) =>
+        literal is Text text
+            ? new Literal(new Text(text.Value.Trim()))
+            : throw new FormatException("trim needs text.");
+
+    private static Literal LengthText(Literal literal) =>
+        literal is Text text
+            ? new Literal(new Number(text.Value.Length))
+            : throw new FormatException("length needs text.");
+
+    private static Literal AbsNumber(Literal literal) =>
+        literal is Number number && double.IsFinite(number.Value)
+            ? new Literal(new Number(Math.Abs(number.Value)))
+            : throw new FormatException("abs needs numbers.");
+
+    private static Literal RoundNumber(Literal literal) =>
+        literal is Number number && double.IsFinite(number.Value)
+            ? new Literal(new Number(Math.Round(number.Value, MidpointRounding.AwayFromZero)))
+            : throw new FormatException("round needs numbers.");
+
+    private static Compiled FoldSubstring(Substring call)
+    {
+        var text = Compile(call.Text);
+        var start = Compile(call.Start);
+        var length = call.Length is { } extra ? Compile(extra) : (Compiled?)null;
+        var textValue = Characters(text.Constant, "substring");
+        var startValue = WholeOrNull(start.Constant, "substring");
+        var lengthValue = length is { } span ? WholeOrNull(span.Constant, "substring") : null;
+        if (textValue is { } value && startValue is { } origin && (length is null || lengthValue is { }))
+        {
+            var count = lengthValue ?? value.Length - origin;
+            return Compiled.FromConstant(new Literal(new Text(Cut(value, origin, count))));
+        }
+
+        var code = new Builder();
+        code.Add(text);
+        code.Add(start);
+        if (length is { } compiled)
+        {
+            code.Add(compiled);
+        }
+
+        code.Op(Opcode.Substring, length is null ? 2 : 3);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled FoldReplace(Replace call)
+    {
+        var text = Compile(call.Text);
+        var part = Compile(call.Part);
+        var replacement = Compile(call.Replacement);
+        var textValue = Characters(text.Constant, "replace");
+        var partValue = Characters(part.Constant, "replace");
+        var nextValue = Characters(replacement.Constant, "replace");
+        if (partValue is { Length: 0 })
+        {
+            throw new FormatException("replace needs a part.");
+        }
+
+        if (textValue is { } value && partValue is { } sought && nextValue is { } next)
+        {
+            return Compiled.FromConstant(new Literal(new Text(value.Replace(sought, next, StringComparison.Ordinal))));
+        }
+
+        var code = new Builder();
+        code.Add(text);
+        code.Add(part);
+        code.Add(replacement);
+        code.Op(Opcode.Replace, 3);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled FoldEdge(Expr items, Opcode opcode)
+    {
+        var compiled = Compile(items);
+        if (compiled.Constant is not null)
+        {
+            throw new FormatException($"{opcode.Name} needs an array.");
+        }
+
+        var code = new Builder();
+        code.Add(compiled);
+        code.Op(opcode, 0);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled FoldSlice(Slice call)
+    {
+        var items = Compile(call.Items);
+        if (items.Constant is not null)
+        {
+            throw new FormatException("slice needs an array.");
+        }
+
+        var start = Compile(call.Start);
+        _ = WholeOrNull(start.Constant, "slice");
+        Compiled? count = null;
+        if (call.Count is { } extra)
+        {
+            count = Compile(extra);
+            var size = WholeOrNull(count.Value.Constant, "slice");
+            if (size > Limit)
+            {
+                throw new FormatException($"slice accepts at most {Limit} elements.");
+            }
+        }
+
+        var code = new Builder();
+        code.Add(items);
+        code.Add(start);
+        if (count is { } compiled)
+        {
+            code.Add(compiled);
+        }
+
+        code.Op(Opcode.Slice, count is null ? 2 : 3);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled FoldIndex(IndexOf call)
+    {
+        var items = Compile(call.Items);
+        if (items.Constant is not null)
+        {
+            throw new FormatException("indexOf needs an array.");
+        }
+
+        var code = new Builder();
+        code.Add(items);
+        code.Add(Compile(call.Value));
+        code.Op(Opcode.IndexOf, 0);
+        return Compiled.FromProgram(code);
+    }
+
+    private static Compiled FoldClamp(Clamp call)
+    {
+        var value = Compile(call.Value);
+        var low = Compile(call.Low);
+        var high = Compile(call.High);
+        var valueNumber = Finite(value.Constant, "clamp");
+        var lowNumber = Finite(low.Constant, "clamp");
+        var highNumber = Finite(high.Constant, "clamp");
+        if (lowNumber is { } floor && highNumber is { } ceiling && floor > ceiling)
+        {
+            throw new FormatException("clamp needs a range.");
+        }
+
+        if (valueNumber is { } number && lowNumber is { } least && highNumber is { } most)
+        {
+            var bounded = number < least ? least : number > most ? most : number;
+            return Compiled.FromConstant(new Literal(new Number(bounded)));
+        }
+
+        var code = new Builder();
+        code.Add(value);
+        code.Add(low);
+        code.Add(high);
+        code.Op(Opcode.Clamp, 3);
+        return Compiled.FromProgram(code);
+    }
+
+    private static string? Characters(Literal? literal, string name) =>
+        literal is null ? null
+        : literal is Text text ? text.Value
+        : throw new FormatException($"{name} needs text.");
+
+    private static double? Finite(Literal? literal, string name) =>
+        literal is null ? null
+        : literal is Number number && double.IsFinite(number.Value) ? number.Value
+        : throw new FormatException($"{name} needs numbers.");
+
+    private static int? WholeOrNull(Literal? literal, string name) =>
+        literal is { } value ? Whole(value, name) : null;
+
+    private static int Whole(Literal literal, string name) =>
+        literal is Number number
+            && double.IsFinite(number.Value)
+            && number.Value == Math.Truncate(number.Value)
+            && number.Value >= 0
+            && number.Value <= int.MaxValue
+            ? (int)number.Value
+            : throw new FormatException($"{name} needs a whole number.");
+
+    private static string Cut(string text, int start, int count)
+    {
+        return start > text.Length || count < 0 || (long)start + count > text.Length
+            ? throw new FormatException("substring is outside the text.")
+            : text.Substring(start, count);
     }
 
     private static Compiled MatchText(Expr left, Expr right, Opcode opcode, Func<string, string, bool> test)

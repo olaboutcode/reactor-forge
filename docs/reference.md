@@ -157,6 +157,7 @@ The check fails for:
 
 - An unknown property on a catalog primitive, or a property value of the wrong shape.
 - An unknown opcode, a missing component name, or a blank version.
+- A bad operand on `value`, `items`, `key`, or `when`. The message names the opcode.
 - A collection with no row. One child is the row. Several children are cases and one last `default`.
 - A prototype that sets `when`.
 - `case` or `default` on any node that is not a collection child.
@@ -210,7 +211,7 @@ A registered name is left as that primitive. `RegisterComponent` on the `UseReac
 
 In the document, a string `value` is a key path. `author.city` is the segment `author`, then `city`. An object is one of these opcodes:
 
-`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`, `min`, `max`, `contains`, `startsWith`, `endsWith`.
+`path`, `lit`, `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`, `add`, `sub`, `mul`, `div`, `concat`, `if`, `coalesce`, `format`, `token`, `filter`, `map`, `count`, `sum`, `min`, `max`, `contains`, `startsWith`, `endsWith`, `toLower`, `toUpper`, `trim`, `substring`, `replace`, `length`, `first`, `last`, `slice`, `indexOf`, `abs`, `round`, `clamp`.
 
 `If` chooses one of two values. `When` and `Case` are separate calls. See [If, When, and Case](#if-when-and-case).
 
@@ -221,6 +222,10 @@ In the document, a string `value` is a key path. `author.city` is the segment `a
 - A path that starts with `state` reads the screen state bag. `Parse` records the state keys each expression reads, including a key read only inside `filter`, `map`, or `count`.
 - `filter` keeps the elements whose predicate is true. `map` returns one value per element. The element is the scope, and `path` reads it. `count` returns how many elements there are, or how many match a predicate. A predicate can use `and`, `or`, and `not`. `sum` totals an array of numbers. `min` returns the smallest. `max` returns the largest. A non-number fails `Render`. An empty `min` or `max` fails `Render`.
 - `contains` is true when the text contains the part. `startsWith` is true when the text starts with the prefix. `endsWith` is true when the text ends with the suffix. The check is ordinal and case-sensitive. An empty part matches. A value that is not text fails `Render`.
+- `toLower` and `toUpper` map text with the invariant culture. `trim` removes whitespace from both ends. `length` returns how many characters the text has. A constant that is not text fails `Check`. Data that is not text fails `Render`. A call with no path folds to a literal.
+- `substring` takes text, a start, and an optional length. Both numbers are whole and start at 0. An omitted length reads through the end. A start at the end and a length of 0 is empty. A range past the end fails `Render`. `replace` replaces every ordinal match. An empty part fails. The replacement may be empty.
+- `first` and `last` return one element. An empty array fails `Render`. `slice` takes an array, a start, and an optional count. Both numbers are whole and start at 0. An omitted count reads through the end. A start past the end is empty. A count above 1000 fails. `indexOf` returns the first index that matches, with the same check as `eq`, or -1. Each of these walks stops at 1000 elements.
+- `abs` returns the distance from zero. `round` returns the nearest integer, and a tie rounds away from zero. `clamp` keeps a number between a low and a high. A low above the high fails. A value that is not a finite number fails. A call with no path folds to a number.
 - Each walk stops at 1000 elements. One more fails `Render`, and the message names the opcode and the cap. The result is the value of that render. It is not stored in the page bag. `items` on a list is a path or an expression that evaluates to an array. A string is the path.
 
 ```csharp
@@ -1241,7 +1246,7 @@ The routes:
 - Catalog: `v-stack`, `h-stack`, `grid`, `scroll-view`, `v-scroll-view`, `h-scroll-view`, `border`, `content-view`, `absolute-layout`, `flex-layout`, `refresh-view`, `collection-view`, `key`, `carousel-view`, `label`, `button`, `image`, `image-button`, `entry`, `editor`, `search-bar`, `check-box`, `switch`, `slider`, `stepper`, `date-picker`, `time-picker`, `picker`, `radio-button`, `progress-bar`, `box-view`, `activity-indicator`, `indicator-view`.
 - Navigation: `push`, `sheet`.
 - Commands: `navigate`, `set`, `submit`, `popup`, `intent`, `back`.
-- Expressions: the opcodes from `eq` through `token`, then `filter`, `map`, `count`, `sum`, `min`, and `max`, plus `filter-and`, `filter-or`, and `filter-not`, then `contains`, `starts-with`, `ends-with`, `match`, and `search`.
+- Expressions: the opcodes from `eq` through `div`, then `bounds`, then `concat`, `contains`, `starts-with`, `ends-with`, `text`, `match`, and `search`, then `if`, `coalesce`, `format`, and `token`, then `filter`, `map`, `count`, `sum`, `min`, `max`, and `slice`, plus `filter-and`, `filter-or`, and `filter-not`.
 - When: `shown`, `hidden`, `hidden-stack`, `matched`, `default`.
 - Templates: `rows`, `primitive`.
 - State: `boolean`, `number`, `path`.
@@ -1250,7 +1255,7 @@ The routes:
 - Forms: `every-field`, `completed`.
 - Layout: `no-cells`, `column-span`, `row-span`, `flags`.
 
-`filter` keeps the rows whose `kind` is `article`. A `collectionView` walks that filter and draws each title. `map` reads `title` on every row. The result is the strings One, Two, and Three, and the app registers `lines` to draw each string. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true. A `collectionView` walks that filter, then the screen counts the rows and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. Each of those screens walks its filter the same way. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. A `collectionView` walks each filter. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`. A `collectionView` walks the `filter` of titles that contain that text, and `count` uses the same check. An empty query matches every title.
+`filter` keeps the rows whose `kind` is `article`. A `collectionView` walks that filter and draws each title. `map` reads `title` on every row. The result is the strings One, Two, and Three, and the app registers `lines` to draw each string. `count` shows every row, the article rows, and the rows whose `kind` matches `state.query`. The entry writes that key. `sum` totals `amounts`. `min` of `amounts` reads 1. `max` reads 3. `filter-and` keeps rows whose `kind` is `article` and whose `posted` flag is true. A `collectionView` walks that filter, then the screen counts the rows and reads the min and max `score`. `filter-or` keeps `audio` or a `score` above 30. `filter-not` keeps the rows that are not posted. Each of those screens walks its filter the same way. `contains` is true when `title` contains `n`. `starts-with` is true when `title` starts with `On`. `ends-with` is true when `title` ends with `ne`. `title` is `One`. `match` keeps titles with `and`, `or`, and `not`. A `collectionView` walks each filter. Three starts with `T` and contains `h`. One and Two end with `o` or start with `O`. Two does not contain `e`. `search` is an entry. It writes `state.query`. A `collectionView` walks the `filter` of titles that contain that text, and `count` uses the same check. An empty query matches every title. `text` reads `title` as two spaces, Hello, and two spaces. `toLower` reads `  hello  `. `toUpper` reads `  HELLO  `. `trim` reads Hello. `length` reads 9. `substring` from 2 for 5 reads Hello. `replace` of `l` with `L` reads `  HeLLo  `. `slice` reads `amounts` and `rows`. `first` is 1. `last` is 3. `indexOf` of 2 is 1. The collection draws Two and Three. `bounds` reads `delta` -2.5 and `score` 7. `abs` is 2.5. `round` is -3. `clamp` from 0 to 5 is 5.
 
 `badge` and `indicator` live under `samples/Server/Forge/CustomComponents` and `samples/ClientApp/Components/CustomComponents`.
 

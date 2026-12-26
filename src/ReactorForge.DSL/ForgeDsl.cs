@@ -120,6 +120,81 @@ public static partial class ForgeDsl
     /// </summary>
     public static Expr EndsWith(Expr text, Expr suffix) => new EndsWith(text, suffix);
 
+    /// <summary>
+    /// Lowercase text. The mapping uses the invariant culture.
+    /// </summary>
+    public static Expr ToLower(Expr text) => new ToLower(text);
+
+    /// <summary>
+    /// Uppercase text. The mapping uses the invariant culture.
+    /// </summary>
+    public static Expr ToUpper(Expr text) => new ToUpper(text);
+
+    /// <summary>
+    /// Removes whitespace from both ends.
+    /// </summary>
+    public static Expr Trim(Expr text) => new Trim(text);
+
+    /// <summary>
+    /// The rest of <paramref name="text"/> from <paramref name="start"/>. The start is a whole number from 0.
+    /// </summary>
+    public static Expr Substring(Expr text, Expr start) => new Substring(text, start, null);
+
+    /// <summary>
+    /// <paramref name="length"/> characters of <paramref name="text"/> from <paramref name="start"/>. Both are whole numbers from 0.
+    /// </summary>
+    public static Expr Substring(Expr text, Expr start, Expr length) => new Substring(text, start, length);
+
+    /// <summary>
+    /// Replaces every ordinal match of <paramref name="part"/>. An empty part fails.
+    /// </summary>
+    public static Expr Replace(Expr text, Expr part, Expr replacement) => new Replace(text, part, replacement);
+
+    /// <summary>
+    /// How many characters <paramref name="text"/> has.
+    /// </summary>
+    public static Expr Length(Expr text) => new Length(text);
+
+    /// <summary>
+    /// The first element. The walk stops at 1000 elements.
+    /// </summary>
+    public static Expr First(Expr items) => new First(items);
+
+    /// <summary>
+    /// The last element. The walk stops at 1000 elements.
+    /// </summary>
+    public static Expr Last(Expr items) => new Last(items);
+
+    /// <summary>
+    /// The rest of <paramref name="items"/> from <paramref name="start"/>. The start is a whole number from 0.
+    /// </summary>
+    public static Expr Slice(Expr items, Expr start) => new Slice(items, start, null);
+
+    /// <summary>
+    /// <paramref name="count"/> elements of <paramref name="items"/> from <paramref name="start"/>. A count above 1000 fails.
+    /// </summary>
+    public static Expr Slice(Expr items, Expr start, Expr count) => new Slice(items, start, count);
+
+    /// <summary>
+    /// The first index whose value matches <paramref name="value"/>, or -1. The match is the same as <c>eq</c>.
+    /// </summary>
+    public static Expr IndexOf(Expr items, Expr value) => new IndexOf(items, value);
+
+    /// <summary>
+    /// The distance from zero.
+    /// </summary>
+    public static Expr Abs(Expr value) => new Abs(value);
+
+    /// <summary>
+    /// The nearest integer. A tie rounds away from zero.
+    /// </summary>
+    public static Expr Round(Expr value) => new Round(value);
+
+    /// <summary>
+    /// Keeps <paramref name="value"/> between <paramref name="low"/> and <paramref name="high"/>.
+    /// </summary>
+    public static Expr Clamp(Expr value, Expr low, Expr high) => new Clamp(value, low, high);
+
     public static Expr And(params Expr[] terms)
     {
         ArgumentNullException.ThrowIfNull(terms);

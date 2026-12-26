@@ -634,6 +634,174 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Render_reads_text_functions()
+    {
+        Forge.ClearComponents();
+        var document = ParseLabel("scalar-text", """
+            {
+              "name": "vStack",
+              "children": [
+                { "name": "label", "value": { "toLower": [ { "path": "title" } ] } },
+                { "name": "label", "value": { "toUpper": [ { "path": "title" } ] } },
+                { "name": "label", "value": { "trim": [ { "path": "title" } ] } },
+                { "name": "label", "value": { "length": [ { "path": "title" } ] } },
+                { "name": "label", "value": { "substring": [ { "path": "title" }, 2, 5 ] } },
+                { "name": "label", "value": { "substring": [ { "path": "title" }, 9, 0 ] } },
+                { "name": "label", "value": { "replace": [ { "path": "title" }, "l", "L" ] } },
+                { "name": "label", "value": { "replace": [ { "path": "title" }, "l", "" ] } }
+              ]
+            }
+            """);
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "title": "  Hello  " }"""))));
+
+        Assert.Equal("  hello  ", Value(shown[0]));
+        Assert.Equal("  HELLO  ", Value(shown[1]));
+        Assert.Equal("Hello", Value(shown[2]));
+        Assert.Equal("9", Value(shown[3]));
+        Assert.Equal("Hello", Value(shown[4]));
+        Assert.Equal("", Value(shown[5]));
+        Assert.Equal("  HeLLo  ", Value(shown[6]));
+        Assert.Equal("  Heo  ", Value(shown[7]));
+    }
+
+    [Fact]
+    public void Render_reads_math_functions()
+    {
+        Forge.ClearComponents();
+        var document = ParseLabel("scalar-math", """
+            {
+              "name": "vStack",
+              "children": [
+                { "name": "label", "value": { "abs": [ { "path": "delta" } ] } },
+                { "name": "label", "value": { "round": [ { "path": "delta" } ] } },
+                { "name": "label", "value": { "round": [ { "path": "half" } ] } },
+                { "name": "label", "value": { "round": [ { "path": "tie" } ] } },
+                { "name": "label", "value": { "clamp": [ { "path": "score" }, 0, 5 ] } },
+                { "name": "label", "value": { "clamp": [ { "path": "score" }, 7, 7 ] } }
+              ]
+            }
+            """);
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "delta": -2.5, "half": 1.5, "tie": -1.5, "score": 7 }"""))));
+
+        Assert.Equal("2.5", Value(shown[0]));
+        Assert.Equal("-3", Value(shown[1]));
+        Assert.Equal("2", Value(shown[2]));
+        Assert.Equal("-2", Value(shown[3]));
+        Assert.Equal("5", Value(shown[4]));
+        Assert.Equal("7", Value(shown[5]));
+    }
+
+    [Fact]
+    public void Parse_folds_constant_scalar_opcodes()
+    {
+        Assert.Equal(new Literal(new Text("hello")), Folded(ParseLabel("scalar-fold-lower", """{"name":"label","value":{"toLower":["Hello"]}}""")));
+        Assert.Equal(new Literal(new Text("Hello")), Folded(ParseLabel("scalar-fold-trim", """{"name":"label","value":{"trim":["  Hello  "]}}""")));
+        Assert.Equal(new Literal(new Number(9)), Folded(ParseLabel("scalar-fold-length", """{"name":"label","value":{"length":["  Hello  "]}}""")));
+        Assert.Equal(new Literal(new Text("Hello")), Folded(ParseLabel("scalar-fold-cut", """{"name":"label","value":{"substring":["  Hello  ",2,5]}}""")));
+        Assert.Equal(new Literal(new Text("")), Folded(ParseLabel("scalar-fold-empty", """{"name":"label","value":{"substring":["ab",2,0]}}""")));
+        Assert.Equal(new Literal(new Text("Heo")), Folded(ParseLabel("scalar-fold-replace", """{"name":"label","value":{"replace":["Hello","l",""]}}""")));
+        Assert.Equal(new Literal(new Number(2.5)), Folded(ParseLabel("scalar-fold-abs", """{"name":"label","value":{"abs":[-2.5]}}""")));
+        Assert.Equal(new Literal(new Number(-3)), Folded(ParseLabel("scalar-fold-round", """{"name":"label","value":{"round":[-2.5]}}""")));
+        Assert.Equal(new Literal(new Number(2)), Folded(ParseLabel("scalar-fold-half", """{"name":"label","value":{"round":[1.5]}}""")));
+        Assert.Equal(new Literal(new Number(-2)), Folded(ParseLabel("scalar-fold-tie", """{"name":"label","value":{"round":[-1.5]}}""")));
+        Assert.Equal(new Literal(new Number(5)), Folded(ParseLabel("scalar-fold-clamp", """{"name":"label","value":{"clamp":[7,0,5]}}""")));
+
+        var error = Assert.Throws<FormatException>(() => ParseLabel("scalar-fold-bad", """{"name":"label","value":{"toLower":[1]}}"""));
+        Assert.Contains("toLower needs text.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_reads_first_last_and_index()
+    {
+        Forge.ClearComponents();
+        var document = ParseLabel("scalar-ends", """
+            {
+              "name": "vStack",
+              "children": [
+                { "name": "label", "value": { "first": [ { "path": "amounts" } ] } },
+                { "name": "label", "value": { "last": [ { "path": "amounts" } ] } },
+                { "name": "label", "value": { "indexOf": [ { "path": "amounts" }, 2 ] } },
+                { "name": "label", "value": { "indexOf": [ { "path": "amounts" }, 9 ] } }
+              ]
+            }
+            """);
+        var shown = Nodes(Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "amounts": [ 1, 2, 3 ] }"""))));
+
+        Assert.Equal("1", Value(shown[0]));
+        Assert.Equal("3", Value(shown[1]));
+        Assert.Equal("1", Value(shown[2]));
+        Assert.Equal("-1", Value(shown[3]));
+    }
+
+    [Fact]
+    public void Render_slices_rows_and_copies_them()
+    {
+        Forge.ClearComponents();
+        var document = ParseLabel("scalar-slice", """
+            {
+              "name": "collectionView",
+              "items": { "slice": [ { "path": "rows" }, 1 ] },
+              "children": [ { "name": "label", "value": "title" } ]
+            }
+            """);
+        var data = Data("""
+            { "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" } ] }
+            """);
+        var list = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data));
+        Assert.Equal(["Two", "Three"], Titles(list));
+
+        var items = document.Pages["home"].ItemsFormula;
+        Assert.NotNull(items);
+        var copied = Assert.IsType<JsonArray>(Evaluation.Run(items, data, null));
+        data["rows"]![1]!["title"] = "Changed";
+        Assert.Equal("Two", copied[0]!["title"]!.GetValue<string>());
+        Assert.NotSame(data["rows"]![1], copied[0]);
+
+        var past = ParseLabel("scalar-slice-past", """{"name":"label","value":{"slice":[{"path":"amounts"},10]}}""");
+        var emptyFormula = past.Pages["home"].ValueFormula;
+        Assert.NotNull(emptyFormula);
+        var empty = Assert.IsType<JsonArray>(Evaluation.Run(emptyFormula, Data("""{"amounts":[1,2,3]}"""), null));
+        Assert.Empty(empty);
+
+        var hole = ParseLabel("scalar-slice-null", """{"name":"label","value":{"slice":[{"path":"rows"},1]}}""");
+        var holeFormula = hole.Pages["home"].ValueFormula;
+        Assert.NotNull(holeFormula);
+        var kept = Assert.IsType<JsonArray>(Evaluation.Run(
+            holeFormula,
+            Data("""{"rows":[{"title":"One"},null,{"title":"Three"}]}"""),
+            null));
+        Assert.Null(kept[0]);
+        Assert.Equal("Three", kept[1]!["title"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Render_rejects_a_scalar_operand()
+    {
+        RejectScalar("scalar-bad-text", """{"toLower":[{"path":"count"}]}""", """{"count":4}""", "toLower needs text.");
+        RejectScalar("scalar-bad-range", """{"substring":[{"path":"title"},3]}""", """{"title":"ab"}""", "substring is outside the text.");
+        RejectScalar("scalar-bad-part", """{"replace":[{"path":"title"},{"path":"part"},"x"]}""", """{"title":"ab","part":""}""", "replace needs a part.");
+        RejectScalar("scalar-bad-clamp", """{"clamp":[{"path":"score"},{"path":"low"},{"path":"high"}]}""", """{"score":1,"low":3,"high":2}""", "clamp needs a range.");
+        RejectScalar("scalar-bad-empty", """{"first":[{"path":"amounts"}]}""", """{"amounts":[]}""", "first needs an element.");
+        RejectScalar("scalar-bad-array", """{"slice":[{"path":"title"},0]}""", """{"title":"ab"}""", "slice needs an array.");
+        RejectScalar("scalar-bad-number", """{"abs":[{"path":"title"}]}""", """{"title":"ab"}""", "abs needs numbers.");
+        RejectScalar("scalar-bad-whole", """{"substring":[{"path":"title"},{"path":"start"}]}""", """{"title":"ab","start":1.5}""", "substring needs a whole number.");
+        RejectScalar("scalar-bad-slice-count", """{"slice":[{"path":"amounts"},0,{"path":"count"}]}""", """{"amounts":[1],"count":1001}""", "slice accepts at most 1000 elements.");
+
+        var document = ParseLabel("scalar-bad-cap", """{"name":"label","value":{"first":[{"path":"amounts"}]}}""");
+        var error = Assert.Throws<FormatException>(() => Forge.Render(document, "home", Amounts(1001)));
+        Assert.Contains("first accepts at most 1000 elements.", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Parse_stores_path_segments_in_the_opcodes()
     {
         var document = Forge.Parse("""
@@ -3377,6 +3545,27 @@ public sealed class ForgeTests
             CultureInfo.CurrentCulture = previous;
             CultureInfo.CurrentUICulture = ui;
         }
+    }
+
+    private static ForgeDocument ParseLabel(string version, string body) =>
+        Forge.Parse("{\"version\":\"" + version + "\",\"pages\":{\"home\":" + body + "}}");
+
+    private static Literal Folded(ForgeDocument document)
+    {
+        var formula = document.Pages["home"].ValueFormula;
+        Assert.NotNull(formula);
+        var step = Assert.Single(formula.Steps);
+        Assert.Equal(Opcode.Lit, step.Code);
+        return formula.Literals[step.Arg];
+    }
+
+    private static void RejectScalar(string version, string value, string data, string message)
+    {
+        var error = Assert.Throws<FormatException>(() => Forge.Render(
+            ParseLabel(version, "{\"name\":\"label\",\"value\":" + value + "}"),
+            "home",
+            Data(data)));
+        Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
 
     private static JsonObject Amounts(int count)

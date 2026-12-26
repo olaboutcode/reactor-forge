@@ -206,6 +206,54 @@ public sealed class ForgeFileCacheStoreTests
     }
 
     [Fact]
+    public void A_lowered_file_round_trips_a_scalar()
+    {
+        const string url = "http://localhost/scalar";
+        const string payload = """
+            {
+              "version": "file-scalar",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "label", "value": { "toLower": [ { "path": "title" } ] } },
+                    { "name": "label", "value": { "substring": [ { "path": "title" }, 1, 3 ] } },
+                    { "name": "label", "value": { "clamp": [ { "path": "score" }, 0, 5 ] } },
+                    { "name": "label", "value": { "slice": [ { "path": "rows" }, 1 ] } }
+                  ]
+                }
+              }
+            }
+            """;
+        Forge.ClearComponents();
+        var document = Forge.Parse(payload);
+        using var directory = new TempDirectorySync();
+        var store = new ForgeFileCacheStore(directory.Path);
+        Assert.True(store.TryWriteLowered("", url, document));
+        Forge.ClearDocuments();
+
+        var restored = store.TryReadLowered("", url, payload);
+        Assert.NotNull(restored);
+        var data = JsonNode.Parse("""
+            {
+              "title": "Hello",
+              "score": 7,
+              "rows": [ { "title": "One" }, { "title": "Two" }, { "title": "Three" } ]
+            }
+            """)!;
+        var shown = Assert.IsType<MauiReactor.VStack>(Forge.Render(restored, "home", data));
+        Assert.Equal("hello", Text(Child(shown, 0)));
+        Assert.Equal("ell", Text(Child(shown, 1)));
+        Assert.Equal("5", Text(Child(shown, 2)));
+        var slice = restored.Pages["home"].Children[3].ValueFormula;
+        Assert.NotNull(slice);
+        var sliced = Assert.IsType<JsonArray>(Evaluation.Run(slice, data, null));
+        Assert.Equal("Two", sliced[0]?["title"]?.GetValue<string>());
+        Assert.Equal("Three", sliced[1]?["title"]?.GetValue<string>());
+        Forge.ClearDocuments();
+    }
+
+    [Fact]
     public void A_bad_catalog_stamp_deletes_the_lowered_file()
     {
         const string url = "http://localhost/one";
@@ -254,6 +302,32 @@ public sealed class ForgeFileCacheStoreTests
         var error = Assert.Throws<ArgumentException>(() => new ForgeFileCacheStore(" "));
 
         Assert.Equal("directory", error.ParamName);
+    }
+
+    private static VisualNode Child(VisualNode node, int index)
+    {
+        var type = node.GetType();
+        while (type is not null)
+        {
+            var field = type.GetField("_internalChildren", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (field?.GetValue(node) is System.Collections.IEnumerable children)
+            {
+                var found = 0;
+                foreach (var child in children)
+                {
+                    if (found == index)
+                    {
+                        return (VisualNode)child;
+                    }
+
+                    found++;
+                }
+            }
+
+            type = type.BaseType;
+        }
+
+        throw new InvalidOperationException("MauiReactor did not keep the child list.");
     }
 
     private static string Text(VisualNode label)

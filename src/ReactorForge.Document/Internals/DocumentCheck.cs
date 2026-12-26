@@ -59,6 +59,7 @@ internal static class DocumentCheck
             CheckPrototypes(path, node);
         }
 
+        CheckExprs(path, node);
         var children = node.Children;
         var childIsPrototype = node.IsCollection;
         for (var index = 0; index < children.Count; index++)
@@ -98,6 +99,22 @@ internal static class DocumentCheck
             }
 
             Walk(propertyPath, nested, prototype: false);
+        }
+    }
+
+    private static void CheckExprs(string path, ComponentNode node)
+    {
+        CheckExpr(path, "value", node.Value);
+        CheckExpr(path, "items", node.Items);
+        CheckExpr(path, "key", node.Key);
+        CheckExpr(path, "when", node.When);
+    }
+
+    private static void CheckExpr(string path, string field, Expr? expression)
+    {
+        if (expression is { } value)
+        {
+            _ = LowerCase($"{path}.{field}", value);
         }
     }
 

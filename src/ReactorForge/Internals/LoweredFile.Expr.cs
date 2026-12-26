@@ -145,13 +145,100 @@ internal static partial class LoweredFile
                 WriteItem(writer, 26, max.Items);
                 break;
             default:
+                WriteScalar(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteScalar(BinaryWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case ToLower lower:
+                WriteItem(writer, 30, lower.Text);
+                break;
+            case ToUpper upper:
+                WriteItem(writer, 31, upper.Text);
+                break;
+            case Trim trim:
+                WriteItem(writer, 32, trim.Text);
+                break;
+            case Length length:
+                WriteItem(writer, 33, length.Text);
+                break;
+            case Abs abs:
+                WriteItem(writer, 34, abs.Value);
+                break;
+            case Round round:
+                WriteItem(writer, 35, round.Value);
+                break;
+            case First first:
+                WriteItem(writer, 36, first.Items);
+                break;
+            case Last last:
+                WriteItem(writer, 37, last.Items);
+                break;
+            default:
+                WriteSpan(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteSpan(BinaryWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case Substring substring:
+                writer.Write((byte)38);
+                WriteExpr(writer, substring.Text);
+                WriteExpr(writer, substring.Start);
+                writer.Write(substring.Length is not null);
+                if (substring.Length is { } length)
+                {
+                    WriteExpr(writer, length);
+                }
+
+                break;
+            case Replace replace:
+                writer.Write((byte)39);
+                WriteExpr(writer, replace.Text);
+                WriteExpr(writer, replace.Part);
+                WriteExpr(writer, replace.Replacement);
+                break;
+            case Slice slice:
+                writer.Write((byte)40);
+                WriteExpr(writer, slice.Items);
+                WriteExpr(writer, slice.Start);
+                writer.Write(slice.Count is not null);
+                if (slice.Count is { } count)
+                {
+                    WriteExpr(writer, count);
+                }
+
+                break;
+            case IndexOf index:
+                WritePair(writer, 41, index.Items, index.Value);
+                break;
+            case Clamp clamp:
+                writer.Write((byte)42);
+                WriteExpr(writer, clamp.Value);
+                WriteExpr(writer, clamp.Low);
+                WriteExpr(writer, clamp.High);
+                break;
+            default:
                 throw new InvalidDataException("An expression cannot be stored.");
         }
     }
 
     private static Expr ReadExpr(BinaryReader reader)
     {
-        return reader.ReadByte() switch
+        var tag = reader.ReadByte();
+        return tag < 30 ? ReadKnown(reader, tag) : ReadScalar(reader, tag);
+    }
+
+    private static Expr ReadKnown(BinaryReader reader, byte tag)
+    {
+        return tag switch
         {
             1 => new Document.Path(reader.ReadString()),
             2 => new Literal(new Text(reader.ReadString())),
@@ -184,6 +271,45 @@ internal static partial class LoweredFile
             29 => new EndsWith(ReadExpr(reader), ReadExpr(reader)),
             _ => throw new InvalidDataException("An expression cannot be read."),
         };
+    }
+
+    private static Expr ReadScalar(BinaryReader reader, byte tag)
+    {
+        return tag switch
+        {
+            30 => new ToLower(ReadExpr(reader)),
+            31 => new ToUpper(ReadExpr(reader)),
+            32 => new Trim(ReadExpr(reader)),
+            33 => new Length(ReadExpr(reader)),
+            34 => new Abs(ReadExpr(reader)),
+            35 => new Round(ReadExpr(reader)),
+            36 => new First(ReadExpr(reader)),
+            37 => new Last(ReadExpr(reader)),
+            38 => ReadSubstring(reader),
+            39 => new Replace(ReadExpr(reader), ReadExpr(reader), ReadExpr(reader)),
+            40 => ReadSlice(reader),
+            41 => new IndexOf(ReadExpr(reader), ReadExpr(reader)),
+            42 => new Clamp(ReadExpr(reader), ReadExpr(reader), ReadExpr(reader)),
+            _ => throw new InvalidDataException("An expression cannot be read."),
+        };
+    }
+
+    private static Substring ReadSubstring(BinaryReader reader)
+    {
+        var text = ReadExpr(reader);
+        var start = ReadExpr(reader);
+        return reader.ReadBoolean()
+            ? new Substring(text, start, ReadExpr(reader))
+            : new Substring(text, start, null);
+    }
+
+    private static Slice ReadSlice(BinaryReader reader)
+    {
+        var items = ReadExpr(reader);
+        var start = ReadExpr(reader);
+        return reader.ReadBoolean()
+            ? new Slice(items, start, ReadExpr(reader))
+            : new Slice(items, start, null);
     }
 
     private static Count ReadCount(BinaryReader reader)

@@ -154,6 +154,61 @@ internal static class ExprJson
                 WriteBinary(writer, Opcode.EndsWith, endsWith.Text, endsWith.Suffix);
                 break;
             default:
+                WriteScalar(writer, expr);
+                break;
+        }
+    }
+
+    private static void WriteScalar(Utf8JsonWriter writer, Expr expr)
+    {
+        switch (expr)
+        {
+            case ToLower lower:
+                WriteList(writer, Opcode.ToLower, [lower.Text]);
+                break;
+            case ToUpper upper:
+                WriteList(writer, Opcode.ToUpper, [upper.Text]);
+                break;
+            case Trim trim:
+                WriteList(writer, Opcode.Trim, [trim.Text]);
+                break;
+            case Length length:
+                WriteList(writer, Opcode.Length, [length.Text]);
+                break;
+            case Substring substring:
+                WriteList(
+                    writer,
+                    Opcode.Substring,
+                    substring.Length is { } span ? [substring.Text, substring.Start, span] : [substring.Text, substring.Start]);
+                break;
+            case Replace replace:
+                WriteList(writer, Opcode.Replace, [replace.Text, replace.Part, replace.Replacement]);
+                break;
+            case First first:
+                WriteList(writer, Opcode.First, [first.Items]);
+                break;
+            case Last last:
+                WriteList(writer, Opcode.Last, [last.Items]);
+                break;
+            case Slice slice:
+                WriteList(
+                    writer,
+                    Opcode.Slice,
+                    slice.Count is { } taken ? [slice.Items, slice.Start, taken] : [slice.Items, slice.Start]);
+                break;
+            case IndexOf index:
+                WriteBinary(writer, Opcode.IndexOf, index.Items, index.Value);
+                break;
+            case Abs abs:
+                WriteList(writer, Opcode.Abs, [abs.Value]);
+                break;
+            case Round round:
+                WriteList(writer, Opcode.Round, [round.Value]);
+                break;
+            case Clamp clamp:
+                WriteList(writer, Opcode.Clamp, [clamp.Value, clamp.Low, clamp.High]);
+                break;
+            default:
                 throw new JsonException("An expression has no value.");
         }
     }
@@ -205,8 +260,56 @@ internal static class ExprJson
             _ when opcode == Opcode.Contains => ReadBinary(element, static (text, part) => new Contains(text, part)),
             _ when opcode == Opcode.StartsWith => ReadBinary(element, static (text, prefix) => new StartsWith(text, prefix)),
             _ when opcode == Opcode.EndsWith => ReadBinary(element, static (text, suffix) => new EndsWith(text, suffix)),
-            _ => throw new JsonException($"Unknown opcode '{opcode?.Name}'."),
+            _ => ReadScalar(opcode, element),
         };
+    }
+
+    private static Expr ReadScalar(Opcode? opcode, JsonElement element)
+    {
+        return opcode == Opcode.ToLower ? ReadSingle(element, "toLower", static text => new ToLower(text))
+            : opcode == Opcode.ToUpper ? ReadSingle(element, "toUpper", static text => new ToUpper(text))
+            : opcode == Opcode.Trim ? ReadSingle(element, "trim", static text => new Trim(text))
+            : opcode == Opcode.Length ? ReadSingle(element, "length", static text => new Length(text))
+            : opcode == Opcode.Substring ? ReadSubstring(element)
+            : opcode == Opcode.Replace ? ReadTriple(element, "replace", static (text, part, next) => new Replace(text, part, next))
+            : opcode == Opcode.First ? ReadSingle(element, "first", static items => new First(items))
+            : opcode == Opcode.Last ? ReadSingle(element, "last", static items => new Last(items))
+            : opcode == Opcode.Slice ? ReadSlice(element)
+            : opcode == Opcode.IndexOf ? ReadBinary(element, static (items, value) => new IndexOf(items, value))
+            : opcode == Opcode.Abs ? ReadSingle(element, "abs", static value => new Abs(value))
+            : opcode == Opcode.Round ? ReadSingle(element, "round", static value => new Round(value))
+            : opcode == Opcode.Clamp ? ReadTriple(element, "clamp", static (value, low, high) => new Clamp(value, low, high))
+            : throw new JsonException($"Unknown opcode '{opcode?.Name}'.");
+    }
+
+    private static Substring ReadSubstring(JsonElement element)
+    {
+        var terms = ReadList(element, 2);
+        return terms.Count switch
+        {
+            2 => new Substring(terms[0], terms[1], null),
+            3 => new Substring(terms[0], terms[1], terms[2]),
+            _ => throw new JsonException("substring takes text, a start, and an optional length."),
+        };
+    }
+
+    private static Slice ReadSlice(JsonElement element)
+    {
+        var terms = ReadList(element, 2);
+        return terms.Count switch
+        {
+            2 => new Slice(terms[0], terms[1], null),
+            3 => new Slice(terms[0], terms[1], terms[2]),
+            _ => throw new JsonException("slice takes an array, a start, and an optional count."),
+        };
+    }
+
+    private static Expr ReadTriple(JsonElement element, string name, Func<Expr, Expr, Expr, Expr> create)
+    {
+        var terms = ReadList(element, 3);
+        return terms.Count is 3
+            ? create(terms[0], terms[1], terms[2])
+            : throw new JsonException($"{name} takes three operands.");
     }
 
     private static Count ReadCount(JsonElement element)

@@ -19,10 +19,12 @@ public static class GetExpressionsEndpoint
         Expressions.Sub.Map(routes);
         Expressions.Mul.Map(routes);
         Expressions.Div.Map(routes);
+        Expressions.Bounds.Map(routes);
         Expressions.Concat.Map(routes);
         Expressions.Contains.Map(routes);
         Expressions.StartsWith.Map(routes);
         Expressions.EndsWith.Map(routes);
+        Expressions.Text.Map(routes);
         Expressions.Match.Map(routes);
         Expressions.Search.Map(routes);
         Expressions.If.Map(routes);
@@ -35,6 +37,7 @@ public static class GetExpressionsEndpoint
         Expressions.Sum.Map(routes);
         Expressions.Min.Map(routes);
         Expressions.Max.Map(routes);
+        Expressions.Slice.Map(routes);
         Expressions.FilterAnd.Map(routes);
         Expressions.FilterOr.Map(routes);
         Expressions.FilterNot.Map(routes);

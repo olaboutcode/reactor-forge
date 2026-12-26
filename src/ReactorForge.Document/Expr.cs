@@ -34,7 +34,20 @@ public readonly union Expr(
     Max,
     Contains,
     StartsWith,
-    EndsWith);
+    EndsWith,
+    ToLower,
+    ToUpper,
+    Trim,
+    Substring,
+    Replace,
+    Length,
+    First,
+    Last,
+    Slice,
+    IndexOf,
+    Abs,
+    Round,
+    Clamp);
 
 /// <summary>
 /// A key path such as <c>author.city</c>. <see cref="Segments"/> is split once.
@@ -205,3 +218,68 @@ public sealed record class StartsWith(Expr Text, Expr Prefix);
 /// True when <see cref="Text"/> ends with <see cref="Suffix"/>. The check is ordinal.
 /// </summary>
 public sealed record class EndsWith(Expr Text, Expr Suffix);
+
+/// <summary>
+/// Lowercase text. The mapping uses the invariant culture.
+/// </summary>
+public sealed record class ToLower(Expr Text);
+
+/// <summary>
+/// Uppercase text. The mapping uses the invariant culture.
+/// </summary>
+public sealed record class ToUpper(Expr Text);
+
+/// <summary>
+/// Text with whitespace removed from both ends.
+/// </summary>
+public sealed record class Trim(Expr Text);
+
+/// <summary>
+/// A piece of <see cref="Text"/> from <see cref="Start"/>. <see cref="Length"/> is the piece length, or the rest of the text.
+/// </summary>
+public sealed record class Substring(Expr Text, Expr Start, Expr? Length);
+
+/// <summary>
+/// <see cref="Text"/> with every ordinal match of <see cref="Part"/> replaced by <see cref="Replacement"/>.
+/// </summary>
+public sealed record class Replace(Expr Text, Expr Part, Expr Replacement);
+
+/// <summary>
+/// How many characters <see cref="Text"/> has.
+/// </summary>
+public sealed record class Length(Expr Text);
+
+/// <summary>
+/// The first element. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class First(Expr Items);
+
+/// <summary>
+/// The last element. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Last(Expr Items);
+
+/// <summary>
+/// Elements from <see cref="Start"/>. <see cref="Count"/> is how many, or the rest. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class Slice(Expr Items, Expr Start, Expr? Count);
+
+/// <summary>
+/// The first index whose value matches <see cref="Value"/>, or -1. The match is the same as <c>eq</c>. The walk stops at 1000 elements.
+/// </summary>
+public sealed record class IndexOf(Expr Items, Expr Value);
+
+/// <summary>
+/// The distance from zero.
+/// </summary>
+public sealed record class Abs(Expr Value);
+
+/// <summary>
+/// The nearest integer. A tie rounds away from zero.
+/// </summary>
+public sealed record class Round(Expr Value);
+
+/// <summary>
+/// <see cref="Value"/> kept between <see cref="Low"/> and <see cref="High"/>.
+/// </summary>
+public sealed record class Clamp(Expr Value, Expr Low, Expr High);

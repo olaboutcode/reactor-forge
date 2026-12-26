@@ -59,6 +59,32 @@ internal sealed record class Opcode(string Name)
 
     public static Opcode EndsWith { get; } = new("endsWith");
 
+    public static Opcode ToLower { get; } = new("toLower");
+
+    public static Opcode ToUpper { get; } = new("toUpper");
+
+    public static Opcode Trim { get; } = new("trim");
+
+    public static Opcode Substring { get; } = new("substring");
+
+    public static Opcode Replace { get; } = new("replace");
+
+    public static Opcode Length { get; } = new("length");
+
+    public static Opcode First { get; } = new("first");
+
+    public static Opcode Last { get; } = new("last");
+
+    public static Opcode Slice { get; } = new("slice");
+
+    public static Opcode IndexOf { get; } = new("indexOf");
+
+    public static Opcode Abs { get; } = new("abs");
+
+    public static Opcode Round { get; } = new("round");
+
+    public static Opcode Clamp { get; } = new("clamp");
+
     internal static IReadOnlyList<Opcode> Known { get; } =
     [
         Path,
@@ -88,5 +114,18 @@ internal sealed record class Opcode(string Name)
         Contains,
         StartsWith,
         EndsWith,
+        ToLower,
+        ToUpper,
+        Trim,
+        Substring,
+        Replace,
+        Length,
+        First,
+        Last,
+        Slice,
+        IndexOf,
+        Abs,
+        Round,
+        Clamp,
     ];
 }
