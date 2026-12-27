@@ -7,6 +7,7 @@
     <Project Path="src/ReactorForge.Motion/ReactorForge.Motion.csproj" />
     <Project Path="src/ReactorForge.CLI/ReactorForge.CLI.csproj" />
     <Project Path="src/ReactorForge.WebPlayground/ReactorForge.WebPlayground.csproj" />
+    <Project Path="src/ReactorForge.MauiPlayground/ReactorForge.MauiPlayground.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/ClientApp/ClientApp.csproj">

@@ -1361,7 +1361,7 @@ The app owns the page and the back stack.
 
 ## Layout
 
-The repository has five packable libraries, a generator, a preview tool, a playground host, a `dotnet new` template, two samples, and six test projects.
+The repository has five packable libraries, a generator, a preview tool, a playground host, a playground preview, a `dotnet new` template, two samples, and six test projects.
 
 - The document package holds the shared shape.
 - The DSL builds documents without MAUI.
@@ -1380,6 +1380,7 @@ The repository has five packable libraries, a generator, a preview tool, a playg
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
 | `src/ReactorForge.CLI` | Preview tool. Assembly `Reactor.Forge.CLI`. Checks a document and evaluates it. Not a package. |
 | `src/ReactorForge.WebPlayground` | Playground host. Stores a document in memory and shares it. Not a package. |
+| `src/ReactorForge.MauiPlayground` | Playground preview. Renders a shared document in `ForgeView`. Not a package. |
 | `samples/ClientApp` | MauiReactor sample app. |
 | `samples/Server` | ASP.NET Core host. Uses the DSL. Not a package. |
 | `tests/ReactorForge.DSL.Tests` | xUnit tests for the DSL. `net11.0`. |
@@ -1399,6 +1400,7 @@ The libraries target `net11.0`.
 - Client tests also need the MAUI workload.
 - The preview tool tests build `Reactor.Forge`, so they need the MAUI workload.
 - The playground host tests do not need the MAUI workload.
+- The playground preview builds with the MAUI workload. It has no test project.
 - `Reactor.Forge.Document`, `Reactor.Forge.DSL`, and `Reactor.Forge.Motion.DSL` do not reference MAUI, so the DSL test projects run without the workload.
 - `Reactor.Forge.Motion` references the `Reactor.Motion` package.
 

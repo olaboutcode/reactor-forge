@@ -44,7 +44,7 @@ dotnet run --project src/ReactorForge.CLI -- home.cs --data data.json
 
 ## Playground
 
-The web host stores a document in memory and returns a share URL. [Playground](docs/playground.md) says how to run it.
+The host stores a document in memory and returns a share URL. The MAUI app renders it. [Playground](docs/playground.md) says how to run them.
 
 ## Docs
 
