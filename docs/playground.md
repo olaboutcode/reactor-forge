@@ -8,11 +8,14 @@ The host stores a document in memory. The MAUI app renders that document with `F
 dotnet run --project src/ReactorForge.WebPlayground
 ```
 
-The page is [http://localhost:5090](http://localhost:5090). The document text area and the optional data text area are JSON.
+The page is [http://localhost:5090](http://localhost:5090). The document text area is a C# snippet that returns a document. The data text area is JSON.
 
-- Validate posts the document to `POST /playground/check`. That runs `ForgeDsl.Check` and stores nothing. A valid document returns 200, and the page says the document is valid. An invalid document returns 400 and the check message. The page shows that message.
-- A document that fails the check can still be saved. The preview shows the parse error.
-- The first Save sends `POST /playground` and shows the share URL and a QR code for it. A later Save sends `PUT /playground/{id}` for that same id, and the host pushes `changed`.
+The document field starts as `ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Lit("Hello")));`.
+
+- Validate posts the snippet as `text/plain` to `POST /playground/compile`. That compiles it the way the CLI compiles a `.cs` snippet and stores nothing. A snippet that does not compile returns 400 and the compiler message. A snippet that returns no document returns 400 and `The snippet did not return a document.`
+- Validate then posts the compiled document to `POST /playground/check`. That runs `ForgeDsl.Check` and stores nothing. A valid document returns 200, and the page says the document is valid. An invalid document returns 400 and the check message. The page shows that message.
+- A snippet that does not compile is not saved. A document that fails the check can still be saved. The preview shows the parse error.
+- The first Save compiles the snippet and sends `POST /playground` with the document JSON. The page shows the share URL and a QR code for it. A later Save sends `PUT /playground/{id}` for that same id, and the host pushes `changed`. The store keeps the document, not the source.
 
 `GET /playground/{id}` returns the document and the data when one was stored. An unknown id is 404. A successful replace pushes this event on `GET /playground/{id}/events`:
 
@@ -52,4 +55,4 @@ dotnet run --project src/ReactorForge.WebPlayground --urls http://0.0.0.0:5090
 
 The share URL then looks like `http://192.168.1.10:5090/playground/<id>`. The app allows cleartext HTTP so that address loads.
 
-The sample document uses `"version": "playground"`. `Forge.Parse` returns the document it already parsed while the preview still holds that version. A save that keeps the same `version` draws that page again. Change `version` when the structure should change. Stored data still updates.
+`ForgeDsl.Document()` sets `version` to the hash of the components and pages. `Forge.Parse` returns the document it already parsed while the preview still holds that version. A save that keeps the same structure draws that page again. Stored data still updates.

@@ -88,6 +88,58 @@ public sealed class PlaygroundTests : IClassFixture<WebApplicationFactory<Playgr
     }
 
     [Fact]
+    public async Task Compile_returns_the_document_and_stores_nothing()
+    {
+        var store = factory.Services.GetRequiredService<PlaygroundStore>();
+        var before = store.Count;
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync(
+            new Uri("/playground/compile", UriKind.Relative),
+            Text(ValidSnippet));
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("label", body?["pages"]?["home"]?["name"]?.GetValue<string>());
+        Assert.Equal("Hello", body?["pages"]?["home"]?["value"]?["lit"]?.GetValue<string>());
+        Assert.Equal(before, store.Count);
+    }
+
+    [Fact]
+    public async Task Compile_returns_the_message_and_stores_nothing()
+    {
+        var store = factory.Services.GetRequiredService<PlaygroundStore>();
+        var before = store.Count;
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync(
+            new Uri("/playground/compile", UriKind.Relative),
+            Text("ForgeDsl.Missing();"));
+        var message = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Missing", message, StringComparison.Ordinal);
+        Assert.Equal(before, store.Count);
+    }
+
+    [Fact]
+    public async Task Compile_rejects_a_snippet_that_returns_nothing()
+    {
+        var store = factory.Services.GetRequiredService<PlaygroundStore>();
+        var before = store.Count;
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync(
+            new Uri("/playground/compile", UriKind.Relative),
+            Text("null"));
+        var message = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("The snippet did not return a document.", message);
+        Assert.Equal(before, store.Count);
+    }
+
+    [Fact]
     public async Task Check_accepts_a_valid_document()
     {
         var store = factory.Services.GetRequiredService<PlaygroundStore>();
@@ -206,6 +258,10 @@ public sealed class PlaygroundTests : IClassFixture<WebApplicationFactory<Playgr
         return builder.ToString();
     }
 
+    private const string ValidSnippet = """
+        ForgeDsl.Document().Page("home", ForgeDsl.Label(ForgeDsl.Lit("Hello")));
+        """;
+
     private const string ValidDocument = """
         {
           "version": "playground",
@@ -219,6 +275,8 @@ public sealed class PlaygroundTests : IClassFixture<WebApplicationFactory<Playgr
         """;
 
     private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
+
+    private static StringContent Text(string text) => new(text, Encoding.UTF8, "text/plain");
 
     private sealed record Created(string Id, string Url);
 }

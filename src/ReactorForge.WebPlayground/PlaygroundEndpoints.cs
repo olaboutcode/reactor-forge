@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
@@ -8,7 +9,7 @@ using ReactorForge.DSL;
 namespace ReactorForge.WebPlayground;
 
 /// <summary>
-/// Checks, creates, reads, and replaces a playground document, and streams a change event.
+/// Compiles, checks, creates, reads, and replaces a playground document, and streams a change event.
 /// </summary>
 internal static class PlaygroundEndpoints
 {
@@ -16,12 +17,38 @@ internal static class PlaygroundEndpoints
 
     internal static void Map(WebApplication app)
     {
+        app.MapPost("/playground/compile", Compile);
         app.MapPost("/playground/check", Check);
         app.MapPost("/playground", Create);
         app.MapGet("/playground/{id}", Read);
         app.MapPut("/playground/{id}", Replace);
         app.MapGet("/playground/{id}/qr", Qr);
         app.MapGet("/playground/{id}/events", Events);
+    }
+
+    private static async Task<IResult> Compile(HttpRequest request)
+    {
+        try
+        {
+            var document = await PlaygroundSnippet.Compile(await ReadText(request).ConfigureAwait(false))
+                .ConfigureAwait(false);
+            return Results.Json(document);
+        }
+        catch (FormatException error)
+        {
+            return Rejected(error);
+        }
+    }
+
+    private static async Task<string> ReadText(HttpRequest request)
+    {
+        using var reader = new StreamReader(
+            request.Body,
+            Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: false,
+            bufferSize: 1024,
+            leaveOpen: true);
+        return await reader.ReadToEndAsync().ConfigureAwait(false);
     }
 
     private static async Task<IResult> Check(HttpRequest request)
