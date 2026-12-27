@@ -2,11 +2,13 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Http.Features;
+using ReactorForge.Document;
+using ReactorForge.DSL;
 
 namespace ReactorForge.WebPlayground;
 
 /// <summary>
-/// Creates, reads, and replaces a playground document, and streams a change event.
+/// Checks, creates, reads, and replaces a playground document, and streams a change event.
 /// </summary>
 internal static class PlaygroundEndpoints
 {
@@ -14,10 +16,43 @@ internal static class PlaygroundEndpoints
 
     internal static void Map(WebApplication app)
     {
+        app.MapPost("/playground/check", Check);
         app.MapPost("/playground", Create);
         app.MapGet("/playground/{id}", Read);
         app.MapPut("/playground/{id}", Replace);
+        app.MapGet("/playground/{id}/qr", Qr);
         app.MapGet("/playground/{id}/events", Events);
+    }
+
+    private static async Task<IResult> Check(HttpRequest request)
+    {
+        try
+        {
+            var document = await JsonSerializer.DeserializeAsync<ForgeDocument>(
+                request.Body,
+                JsonSerializerOptions.Web).ConfigureAwait(false);
+            if (document is null)
+            {
+                return Rejected(new JsonException("A Reactor.Forge document must be a JSON object."));
+            }
+
+            ForgeDsl.Check(document);
+            return Results.Ok();
+        }
+        catch (Exception error) when (error is JsonException or FormatException)
+        {
+            return Rejected(error);
+        }
+    }
+
+    private static IResult Rejected(Exception error) =>
+        Results.Text(error.Message, "text/plain", statusCode: StatusCodes.Status400BadRequest);
+
+    private static IResult Qr(string id, HttpRequest request, PlaygroundStore store)
+    {
+        return store.TryGet(id, out _)
+            ? Results.Text(PlaygroundQr.Draw(ShareUrl(request, id)), "image/svg+xml")
+            : Results.NotFound();
     }
 
     private static async Task<IResult> Create(HttpRequest request, PlaygroundStore store)

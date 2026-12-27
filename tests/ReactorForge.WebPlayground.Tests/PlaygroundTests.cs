@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ReactorForge.WebPlayground.Tests;
 
@@ -78,10 +79,58 @@ public sealed class PlaygroundTests : IClassFixture<WebApplicationFactory<Playgr
             new Uri("/playground/missing-id", UriKind.Relative),
             Json("""{"document":{"version":"one"}}"""));
         var events = await client.GetAsync(new Uri("/playground/missing-id/events", UriKind.Relative));
+        var qr = await client.GetAsync(new Uri("/playground/missing-id/qr", UriKind.Relative));
 
         Assert.Equal(HttpStatusCode.NotFound, document.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, replace.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, events.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, qr.StatusCode);
+    }
+
+    [Fact]
+    public async Task Check_accepts_a_valid_document()
+    {
+        var store = factory.Services.GetRequiredService<PlaygroundStore>();
+        var before = store.Count;
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync(
+            new Uri("/playground/check", UriKind.Relative),
+            Json(ValidDocument));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(before, store.Count);
+    }
+
+    [Fact]
+    public async Task Check_returns_the_message_and_stores_nothing()
+    {
+        var store = factory.Services.GetRequiredService<PlaygroundStore>();
+        var before = store.Count;
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync(
+            new Uri("/playground/check", UriKind.Relative),
+            Json("""{"version":"one"}"""));
+        var message = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("A Reactor.Forge document needs a page.", message, StringComparison.Ordinal);
+        Assert.Equal(before, store.Count);
+    }
+
+    [Fact]
+    public async Task Qr_draws_the_share_url()
+    {
+        var client = factory.CreateClient();
+        var created = await Post(client, """{"document":{"version":"one"}}""");
+
+        var response = await client.GetAsync(new Uri($"/playground/{created.Id}/qr", UriKind.Relative));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
+        Assert.StartsWith("<svg", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -156,6 +205,18 @@ public sealed class PlaygroundTests : IClassFixture<WebApplicationFactory<Playgr
 
         return builder.ToString();
     }
+
+    private const string ValidDocument = """
+        {
+          "version": "playground",
+          "pages": {
+            "home": {
+              "name": "label",
+              "value": { "lit": "Hello" }
+            }
+          }
+        }
+        """;
 
     private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
 

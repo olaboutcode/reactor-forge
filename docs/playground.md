@@ -8,7 +8,11 @@ The host stores a document in memory. The MAUI app renders that document with `F
 dotnet run --project src/ReactorForge.WebPlayground
 ```
 
-The page is [http://localhost:5090](http://localhost:5090). The document text area and the optional data text area are JSON. The first Save sends `POST /playground` and shows the share URL. A later Save sends `PUT /playground/{id}` for that same id.
+The page is [http://localhost:5090](http://localhost:5090). The document text area and the optional data text area are JSON.
+
+- Validate posts the document to `POST /playground/check`. That runs `ForgeDsl.Check` and stores nothing. A valid document returns 200, and the page says the document is valid. An invalid document returns 400 and the check message. The page shows that message.
+- A document that fails the check can still be saved. The preview shows the parse error.
+- The first Save sends `POST /playground` and shows the share URL and a QR code for it. A later Save sends `PUT /playground/{id}` for that same id, and the host pushes `changed`.
 
 `GET /playground/{id}` returns the document and the data when one was stored. An unknown id is 404. A successful replace pushes this event on `GET /playground/{id}/events`:
 

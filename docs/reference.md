@@ -1379,7 +1379,7 @@ The repository has five packable libraries, a generator, a preview tool, a playg
 | `templates` | `dotnet new reactor-forge`. `ForgeClient` and `ForgeServer`. Not a package. |
 | `src/ReactorForge.Generators` | Build tool. Emits property ids when the client compiles. Not a package. |
 | `src/ReactorForge.CLI` | Preview tool. Assembly `Reactor.Forge.CLI`. Checks a document and evaluates it. Not a package. |
-| `src/ReactorForge.WebPlayground` | Playground host. Stores a document in memory and shares it. Not a package. |
+| `src/ReactorForge.WebPlayground` | Playground host. Checks a document, stores one in memory, and shares it. Not a package. |
 | `src/ReactorForge.MauiPlayground` | Playground preview. Renders a shared document in `ForgeView`. Not a package. |
 | `samples/ClientApp` | MauiReactor sample app. |
 | `samples/Server` | ASP.NET Core host. Uses the DSL. Not a package. |

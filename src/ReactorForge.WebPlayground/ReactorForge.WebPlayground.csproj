@@ -8,6 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ReactorForge.WebPlayground.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ZXing.Net" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ReactorForge.Document\ReactorForge.Document.csproj" />
     <ProjectReference Include="..\ReactorForge.DSL\ReactorForge.DSL.csproj" />
   </ItemGroup>

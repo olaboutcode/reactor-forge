@@ -12,6 +12,17 @@ internal sealed class PlaygroundStore
     private readonly Lock gate = new();
     private readonly Dictionary<string, Entry> entries = [with(StringComparer.Ordinal)];
 
+    internal int Count
+    {
+        get
+        {
+            lock (gate)
+            {
+                return entries.Count;
+            }
+        }
+    }
+
     internal string Add(JsonNode document, JsonNode? data)
     {
         var entry = Entry.Copy(document, data);

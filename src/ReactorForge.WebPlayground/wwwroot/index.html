@@ -9,6 +9,8 @@
     #document { min-height: 16rem; }
     #data { min-height: 8rem; }
     #status { white-space: pre-wrap; }
+    #qr { width: 12rem; height: 12rem; }
+    button { margin-right: 0.5rem; }
   </style>
 </head>
 <body>
@@ -25,19 +27,46 @@
 }</textarea>
   <p><label for="data">Data</label></p>
   <textarea id="data" spellcheck="false"></textarea>
-  <p><button id="save" type="button">Save</button></p>
+  <p>
+    <button id="validate" type="button">Validate</button>
+    <button id="save" type="button">Save</button>
+  </p>
   <p id="status"></p>
+  <p><img id="qr" alt="QR code for the share URL" hidden></p>
   <script>
     let id = null;
     let shareUrl = "";
+    document.getElementById("validate").addEventListener("click", validate);
     document.getElementById("save").addEventListener("click", save);
+
+    function readJson(field) {
+      return JSON.parse(document.getElementById(field).value);
+    }
+
+    async function validate() {
+      const status = document.getElementById("status");
+      let documentJson;
+      try {
+        documentJson = readJson("document");
+      } catch {
+        status.textContent = "The text is not JSON.";
+        return;
+      }
+
+      const response = await fetch("/playground/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(documentJson)
+      });
+      status.textContent = response.ok ? "The document is valid." : await response.text();
+    }
 
     async function save() {
       const status = document.getElementById("status");
       let documentJson;
       let dataJson = null;
       try {
-        documentJson = JSON.parse(document.getElementById("document").value);
+        documentJson = readJson("document");
         const data = document.getElementById("data").value.trim();
         if (data.length > 0) {
           dataJson = JSON.parse(data);
@@ -68,6 +97,9 @@
         shareUrl = created.url;
       }
 
+      const qr = document.getElementById("qr");
+      qr.src = "/playground/" + id + "/qr";
+      qr.hidden = false;
       status.textContent = shareUrl;
     }
   </script>
