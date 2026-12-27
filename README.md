@@ -42,6 +42,10 @@ dotnet run --project src/ReactorForge.CLI -- home.cs --data data.json
 
 `--help` and `-h` print what the tool can do. `home.cs` is a snippet that returns a `ForgeDocument`. A failed check prints the message and exits with code 1. A path reads the data document. A path that starts with `state` reads the page bag. A collection child is evaluated once per row.
 
+## Playground
+
+The web host stores a document in memory and returns a share URL. [Playground](docs/playground.md) says how to run it.
+
 ## Docs
 
 - [Architecture](docs/architecture.md) is the packages, the three JSON values, and what the host owns.

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Reactor.Forge playground</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; max-width: 48rem; }
+    textarea { width: 100%; font-family: ui-monospace, monospace; }
+    #document { min-height: 16rem; }
+    #data { min-height: 8rem; }
+    #status { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Reactor.Forge playground</h1>
+  <p><label for="document">Document</label></p>
+  <textarea id="document" spellcheck="false">{
+  "version": "playground",
+  "pages": {
+    "home": {
+      "name": "label",
+      "value": { "lit": "Hello" }
+    }
+  }
+}</textarea>
+  <p><label for="data">Data</label></p>
+  <textarea id="data" spellcheck="false"></textarea>
+  <p><button id="save" type="button">Save</button></p>
+  <p id="status"></p>
+  <script>
+    let id = null;
+    let shareUrl = "";
+    document.getElementById("save").addEventListener("click", save);
+
+    async function save() {
+      const status = document.getElementById("status");
+      let documentJson;
+      let dataJson = null;
+      try {
+        documentJson = JSON.parse(document.getElementById("document").value);
+        const data = document.getElementById("data").value.trim();
+        if (data.length > 0) {
+          dataJson = JSON.parse(data);
+        }
+      } catch {
+        status.textContent = "The text is not JSON.";
+        return;
+      }
+
+      const body = { document: documentJson };
+      if (dataJson !== null) {
+        body.data = dataJson;
+      }
+
+      const response = await fetch(id === null ? "/playground" : "/playground/" + id, {
+        method: id === null ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        status.textContent = "Save failed.";
+        return;
+      }
+
+      if (id === null) {
+        const created = await response.json();
+        id = created.id;
+        shareUrl = created.url;
+      }
+
+      status.textContent = shareUrl;
+    }
+  </script>
+</body>
+</html>
