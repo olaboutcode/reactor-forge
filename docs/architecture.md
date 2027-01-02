@@ -56,7 +56,7 @@ Forge keeps only a small per-page bag of literals for purely local values. It is
 - The bag starts from the page's initial `State` values. `Set` writes one key. `Toggle` flips a bool. `Increment` adds a number. An `entry` id stores what the user types.
 - A value is a string, a number, or a bool. A key is one identifier. `State` records the type from that value. The bag stays at or under 4 KB.
 - A trigger on a key runs one `set`, `toggle`, or `increment` when that key changes. It stays in the document.
-- A new page builds a new bag. Disposing the view drops it.
+- A new page builds a new bag. A new version of that page merges the bag and does not run triggers. Disposing the view drops it.
 - The bag is not the data document, and it is not part of the structure cache. Forge does not persist it. Domain values stay in the data document. A field can change while the structure stays put.
 
 ## Request, cache, parse, render
@@ -112,7 +112,7 @@ That picture is the short form. A data-only update reuses each unchanged node. A
 
 `ConfigureDocumentValidator` runs after `Parse` and before anything is drawn. `false` fails the load and draws nothing.
 
-`ConfigureCache` stores the structure JSON. `ForgeFileCacheStore` also keeps one lowered file per URL. A custom store keeps only the JSON it writes. `Forge.Parse` returns the lowered document while something still holds that `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page and keeps the scroll offset, focus, and carousel index of a node that still has the same id. The page bag stays with the page name.
+`ConfigureCache` stores the structure JSON. `ForgeFileCacheStore` also keeps one lowered file per URL. A custom store keeps only the JSON it writes. `Forge.Parse` returns the lowered document while something still holds that `version`. The data document and the screen state stay out of both stores. A new `version` replaces the open page, merges the page bag, and keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 
 The cache policies, the validator, and the errors are in [runtime](runtime.md). `ConfigureDebug` reads a re-render from `RenderStarted` and a failure from `RenderFailed`.
 

@@ -8,7 +8,7 @@
 
 The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClient` replaces that client, or sets the base address and the default headers. The service does not dispose the client.
 
-The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
+The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. A new version of that page merges into the bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
 
 Set `Url`, `Data`, `Page`, and `Cache`.
 
@@ -87,7 +87,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 - A fetch returns a new `version`. `Parse` is a `ParseCacheMiss`. The validator runs. `Show` is `VersionChanged`. The new version builds a new tree.
 - The same `id` gets its scroll, focus, or carousel index back (`PositionRestored`). A changed `id` does not.
 - The [policy](#caching) stores the body when that policy stores one. The user sees the new layout with those places restored.
-- The bag follows the page name, not the `version`. Keys the user already wrote stay, even when the new initial `state` differs. An entry `id` the bag does not hold is seeded. A new page name, a new url, and disposing the view drop the bag.
+- A new version of the same page merges into the bag. The merge does not run triggers. The type map and the trigger map become the new page. A key in the new `state` keeps the value already in the bag when the new type is absent or the held value matches that type, even when the new initial value differs. A held value that does not match the new type is replaced with the new initial value, and so is a key the bag does not hold. A key the previous page declared and the new page omits is removed. A key the page never declared stays. An entry `id` is one of those keys, and seeding still fills an id the bag does not hold. A trigger added by the new page runs on the next write of its key. A new page name, a new url, and disposing the view drop the bag.
 - A new version binds motion again and leaves it stopped. `OnBind` receives the new player. A data change binds only the nodes that were built again. A reused node keeps the player that is already running. `VersionUnchanged` does not bind again. See [Motion](motion.md).
 
 ### 4. Local literal update

@@ -14,6 +14,9 @@ public sealed class ScreenState
 
     readonly Dictionary<string, Document.Command> triggers = [with(StringComparer.Ordinal)];
 
+    // Keys named by the page state object. An entry id is not one of these.
+    readonly HashSet<string> declared = [with(StringComparer.Ordinal)];
+
     static readonly HashSet<string> None = [with(StringComparer.Ordinal)];
 
     readonly HashSet<string> changed = [with(StringComparer.Ordinal)];
@@ -21,6 +24,8 @@ public sealed class ScreenState
     int used;
 
     bool quiet;
+
+    string mergedVersion = "";
 
     internal JsonNode? Scope { get; set; }
 
@@ -43,36 +48,131 @@ public sealed class ScreenState
         }
 
         var state = new ScreenState();
-        if (root.StateTypes is { } declared)
-        {
-            foreach (var entry in declared)
-            {
-                state.types[entry.Key] = entry.Value;
-            }
-        }
-
-        if (root.Triggers is { } hooks)
-        {
-            foreach (var entry in hooks)
-            {
-                state.triggers[entry.Key] = entry.Value;
-            }
-        }
-
-        if (root.State is null)
-        {
-            return state;
-        }
-
+        state.mergedVersion = document.Version;
         state.quiet = true;
-        foreach (var entry in root.State)
-        {
-            state.Write(entry.Key, FromLiteral(entry.Value));
-        }
-
+        state.Adopt(root);
         state.quiet = false;
         state.changed.Clear();
         return state;
+    }
+
+    /// <summary>
+    /// Merges <paramref name="page"/> when <paramref name="version"/> differs from the last merge.
+    /// The type map and the trigger map become that page. A stored value stays when the new type is absent or the value matches it.
+    /// A key the previous page declared and this page omits is removed. The merge does not run triggers.
+    /// </summary>
+    internal void Merge(ComponentNode page, string version)
+    {
+        if (string.Equals(mergedVersion, version, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        quiet = true;
+        try
+        {
+            Retire(page);
+            Adopt(page);
+            mergedVersion = version;
+        }
+        finally
+        {
+            quiet = false;
+            changed.Clear();
+        }
+    }
+
+    private void Retire(ComponentNode page)
+    {
+        foreach (var key in Leaving(page))
+        {
+            Remove(key);
+        }
+    }
+
+    private HashSet<string> Leaving(ComponentNode page)
+    {
+        HashSet<string> drop = [with(StringComparer.Ordinal)];
+        var next = page.State;
+        foreach (var key in declared)
+        {
+            if (next is null || !next.ContainsKey(key))
+            {
+                drop.Add(key);
+            }
+        }
+
+        if (next is null)
+        {
+            return drop;
+        }
+
+        foreach (var entry in next)
+        {
+            if (Mismatched(entry.Key, page.StateTypes))
+            {
+                drop.Add(entry.Key);
+            }
+        }
+
+        return drop;
+    }
+
+    private bool Mismatched(string key, IReadOnlyDictionary<string, string>? nextTypes)
+    {
+        return bag.TryGetValue(key, out var held)
+            && nextTypes is not null
+            && nextTypes.TryGetValue(key, out var kind)
+            && (AsLiteral(held) is not { } literal || !LocalLiterals.Matches(kind, literal));
+    }
+
+    private void Adopt(ComponentNode page)
+    {
+        types.Clear();
+        if (page.StateTypes is { } nextTypes)
+        {
+            foreach (var entry in nextTypes)
+            {
+                types[entry.Key] = entry.Value;
+            }
+        }
+
+        triggers.Clear();
+        if (page.Triggers is { } hooks)
+        {
+            foreach (var entry in hooks)
+            {
+                triggers[entry.Key] = entry.Value;
+            }
+        }
+
+        HashSet<string> nextDeclared = [with(StringComparer.Ordinal)];
+        if (page.State is { } next)
+        {
+            foreach (var entry in next)
+            {
+                if (!bag.ContainsKey(entry.Key))
+                {
+                    Write(entry.Key, FromLiteral(entry.Value));
+                }
+
+                nextDeclared.Add(entry.Key);
+            }
+        }
+
+        declared.Clear();
+        declared.UnionWith(nextDeclared);
+    }
+
+    private void Remove(string key)
+    {
+        if (!bag.Remove(key, out var value) || value is null)
+        {
+            return;
+        }
+
+        var literal = AsLiteral(value) ?? throw new FormatException($"'{key}' is not a local literal.");
+        used -= LocalLiterals.Size(key, literal);
     }
 
     internal IReadOnlySet<string> DrainChanged()
@@ -144,31 +244,23 @@ public sealed class ScreenState
 
     private Literal Require(string key, JsonNode? value)
     {
-        if (!LocalLiterals.IsIdentifier(key))
-        {
-            throw new FormatException($"'{key}' is not an identifier.");
-        }
+        return !LocalLiterals.IsIdentifier(key)
+            ? throw new FormatException($"'{key}' is not an identifier.")
+            : Typed(key, AsLiteral(value) ?? throw new FormatException($"'{key}' is not a local literal."));
+    }
 
-        if (value is JsonValue json)
-        {
-            var kind = json.GetValueKind();
-            if (kind is JsonValueKind.String && json.TryGetValue<string>(out var text) && text is not null)
-            {
-                return Typed(key, new Literal(new Text(text)));
-            }
+    private static Literal? AsLiteral(JsonNode? value) => value is JsonValue json ? LiteralOf(json) : null;
 
-            if ((kind is JsonValueKind.True or JsonValueKind.False) && json.TryGetValue<bool>(out var flag))
-            {
-                return Typed(key, new Literal(new Flag(flag)));
-            }
-
-            if (kind is JsonValueKind.Number && json.TryGetValue<double>(out var number))
-            {
-                return Typed(key, new Literal(new Number(number)));
-            }
-        }
-
-        throw new FormatException($"'{key}' is not a local literal.");
+    private static Literal? LiteralOf(JsonValue json)
+    {
+        var kind = json.GetValueKind();
+        return kind is JsonValueKind.String && json.TryGetValue<string>(out var text) && text is not null
+            ? new Literal(new Text(text))
+            : (kind is JsonValueKind.True or JsonValueKind.False) && json.TryGetValue<bool>(out var flag)
+                ? new Literal(new Flag(flag))
+                : kind is JsonValueKind.Number && json.TryGetValue<double>(out var number)
+                    ? new Literal(new Number(number))
+                    : (Literal?)null;
     }
 
     private Literal Typed(string key, Literal literal)

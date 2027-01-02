@@ -143,7 +143,7 @@ Screen state is the other local store. Forge keeps only a small per-page bag of 
 - `Trigger` on the page root runs one `set`, `toggle`, or `increment` when that key changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action is rejected.
 - `Check` and `Parse` reject a `state` entry that breaks these rules. A `set`, a `toggle`, an `increment`, or an entry write that breaks them fails at render.
 - A missing entry value stores nothing. An empty string is a literal.
-- Those values live with the render. A new page builds a new bag. Disposing the view drops it. Forge does not cache or persist the bag.
+- Those values live with the render. A new page builds a new bag. A new version of that page merges the bag and does not run triggers. Disposing the view drops it. Forge does not cache or persist the bag.
 - They are not hashed into `version`, and they are not sent back unless an action such as `Submit` asks the host to read them. Domain values stay in the data document.
 
 ```csharp

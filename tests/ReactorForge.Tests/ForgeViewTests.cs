@@ -737,6 +737,230 @@ public sealed class ForgeViewTests
         Assert.Same(still, next[2]);
     }
 
+    [Fact]
+    public void A_new_string_key_renders_its_initial_text()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "116-caption-1",
+              "pages": { "home": { "name": "label", "value": { "lit": "Ready" } } }
+            }
+            """);
+        Assert.Equal("Ready", Text(view.Render()));
+        var bag = view.State.Bag;
+
+        var merged = Replace(view, """
+            {
+              "version": "116-caption-2",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "state": { "caption": { "type": "string", "value": "Hello" } },
+                  "value": { "toLower": [ { "path": "state.caption" } ] }
+                }
+              }
+            }
+            """);
+
+        Assert.Same(bag, view.State.Bag);
+        Assert.Equal("hello", Text(merged));
+    }
+
+    [Fact]
+    public void A_stored_string_survives_a_new_version()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "116-title-1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "title": { "type": "string", "value": "Draft" } },
+                  "children": [
+                    { "name": "label", "value": "state.title" },
+                    { "name": "button", "value": { "lit": "Save" }, "actions": [ { "set": { "title": "Kept" } } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var laid = Nodes(view.Render());
+        Assert.Equal("Draft", Value(laid[0]));
+        Own(laid[1], view);
+        Click(laid[1]);
+        Assert.Equal("Kept", Value(Nodes(view.Render())[0]));
+
+        var merged = Replace(view, """
+            {
+              "version": "116-title-2",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "state": { "title": { "type": "string", "value": "Fresh" } },
+                  "value": "state.title"
+                }
+              }
+            }
+            """);
+
+        Assert.Equal("Kept", Text(merged));
+    }
+
+    [Fact]
+    public void A_type_change_replaces_the_stored_number()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "116-count-1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "count": { "type": "number", "value": 0 } },
+                  "children": [
+                    { "name": "label", "value": "state.count" },
+                    { "name": "button", "value": { "lit": "Add" }, "actions": [ { "increment": "count" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var laid = Nodes(view.Render());
+        Assert.Equal("0", Value(laid[0]));
+        Own(laid[1], view);
+        Click(laid[1]);
+        Assert.Equal("1", Value(Nodes(view.Render())[0]));
+
+        var merged = Replace(view, """
+            {
+              "version": "116-count-2",
+              "pages": {
+                "home": {
+                  "name": "label",
+                  "state": { "count": { "type": "string", "value": "none" } },
+                  "value": "state.count"
+                }
+              }
+            }
+            """);
+
+        Assert.Equal("none", Text(merged));
+    }
+
+    [Fact]
+    public void A_new_trigger_runs_on_the_next_toggle()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "116-trigger-1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "count": { "type": "number", "value": 0 } },
+                  "children": [
+                    { "name": "label", "value": "state.count" },
+                    { "name": "button", "value": { "lit": "Toggle" }, "actions": [ { "toggle": "open" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        Assert.Equal("0", Value(Nodes(view.Render())[0]));
+
+        var merged = Nodes(Replace(view, """
+            {
+              "version": "116-trigger-2",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": {
+                    "count": { "type": "number", "value": 0 },
+                    "open": { "type": "bool", "value": false }
+                  },
+                  "triggers": { "open": { "increment": "count" } },
+                  "children": [
+                    { "name": "label", "value": "state.count" },
+                    { "name": "button", "value": { "lit": "Toggle" }, "actions": [ { "toggle": "open" } ] }
+                  ]
+                }
+              }
+            }
+            """));
+        Assert.Equal("0", Value(merged[0]));
+        Own(merged[1], view);
+
+        Click(merged[1]);
+
+        Assert.Equal("1", Value(Nodes(view.Render())[0]));
+    }
+
+    [Fact]
+    public void A_removed_state_key_leaves_the_entry_id()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "116-drop-1",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "gone": "Old" },
+                  "children": [
+                    { "name": "entry", "id": "note", "value": { "lit": "Ada" } }
+                  ]
+                }
+              }
+            }
+            """);
+        var entry = Assert.IsType<MauiReactor.Entry>(Assert.Single(Nodes(view.Render())));
+        var bag = view.State.Bag ?? throw new InvalidOperationException("Expected a screen state.");
+        Assert.True(bag.Holds("gone"));
+        Type(entry, "Kept");
+
+        var merged = Replace(view, """
+            {
+              "version": "116-drop-2",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    { "name": "entry", "id": "note", "value": { "lit": "Seed" } }
+                  ]
+                }
+              }
+            }
+            """);
+
+        Assert.Same(bag, view.State.Bag);
+        Assert.False(bag.Holds("gone"));
+        Assert.Equal("Kept", Assigned(Assert.Single(Nodes(merged)), Microsoft.Maui.Controls.InputView.TextProperty));
+        Assert.True(bag.Read("note") is JsonValue note && note.TryGetValue(out string? word) && string.Equals(word, "Kept", StringComparison.Ordinal));
+    }
+
+    private static VisualNode Replace(ForgeView view, string json)
+    {
+        view.State.Structure = json;
+        // Show keeps the held document while this string is already the view's structure.
+        view.State.Document = null;
+        view.State.Epoch++;
+        return view.Render();
+    }
+
+    private static void Type(VisualNode node, string text)
+    {
+        var command = ((IInputView)node).TextChangedEvent;
+        Assert.NotNull(command);
+        command.Execute(null, new Microsoft.Maui.Controls.TextChangedEventArgs(string.Empty, text));
+    }
+
     private static ForgeView Loaded(string json)
     {
         var view = new ForgeView();

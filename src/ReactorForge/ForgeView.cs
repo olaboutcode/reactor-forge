@@ -9,7 +9,7 @@ namespace ReactorForge;
 /// Loads a UI document and renders one page.
 /// The view stores the phase, the lowered document it is showing, and the screen state for the current page.
 /// A later render uses that bag. One update builds the tree once.
-/// Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
+/// Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it.
 /// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
 /// A <c>Data</c> callback stays on <see cref="Loading"/> until it completes, then renders with that node.
@@ -457,6 +457,7 @@ public partial class ForgeView : Component<ForgeViewState>
     {
         if (State.Bag is { } bag && string.Equals(State.BagPage, page, StringComparison.Ordinal))
         {
+            bag.Merge(document.Pages[page], document.Version);
             return bag;
         }
 

@@ -726,7 +726,7 @@ A page can hold initial literals under `state`. `State(stateKey, text)`, `State(
 - `Set`, `Toggle`, and `Increment` write the bag on tap, and the mounted view renders again.
 - `Forge.Apply` writes that same command and returns the rendered tree when the caller renders by hand. An unchanged node is the same `VisualNode`.
 - An editor id is the node id. Replacing `entry` on that builder skips the seed and the keystrokes.
-- Changing the page builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist the bag. Domain values stay in the data document.
+- Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it. Forge does not cache or persist the bag. Domain values stay in the data document.
 
 ```csharp
 // server
@@ -1217,7 +1217,7 @@ How to read a re-render or a failure is in [Runtime](runtime.md#reading-a-failur
 
 `ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.
 
-- It keeps the lowered document it is showing, and the screen state for the current page. A later render uses that bag. Changing the page builds a new bag. A new url drops it. Disposing the view drops it.
+- It keeps the lowered document it is showing, and the screen state for the current page. A later render uses that bag. Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it.
 - One update builds the tree once. A later render with no new input returns that tree.
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 - The view reports a navigation through `OnNavigation` and a popup or a named intent through `OnIntent`.
