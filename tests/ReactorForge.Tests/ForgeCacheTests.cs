@@ -56,8 +56,10 @@ public sealed class ForgeCacheTests
         var handler = new BodyHandler("{}");
         var service = Service(handler, store, ForgeCachePolicy.CacheOnly());
 
-        var first = Label(await service.Load(Url, Data("""{"title":"One"}""")));
-        var second = Label(await service.Load(Url, Data("""{"title":"Two"}""")));
+        var one = Data("""{"title":"One"}""");
+        var two = Data("""{"title":"Two"}""");
+        var first = Label(await service.Load(Url, one), one);
+        var second = Label(await service.Load(Url, two), two);
 
         Assert.Equal("One", first);
         Assert.Equal("Two", second);
@@ -318,16 +320,16 @@ public sealed class ForgeCacheTests
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
 
-    private static string Label(ForgePhase phase)
+    private static string Label(ForgePhase phase, JsonNode? data = null)
     {
-        var label = Assert.IsType<MauiReactor.Label>(RenderedOf(phase).Node);
+        var loaded = phase is ForgeLoaded document
+            ? document
+            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a loaded document.");
+        var node = Forge.Render(loaded.Document, null, data ?? new JsonObject())
+            ?? throw new InvalidOperationException("The page is empty.");
+        var label = Assert.IsType<MauiReactor.Label>(node);
         return Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
     }
-
-    private static Rendered RenderedOf(ForgePhase phase) =>
-        phase is Rendered rendered
-            ? rendered
-            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a rendered phase.");
 
     private static Failed FailedOf(ForgePhase phase) =>
         phase is Failed failed

@@ -764,7 +764,7 @@ new ForgeView()
     .Page("show");
 ```
 
-`ForgeView` keeps this bag for the current page. `IForgeService.Render` starts from the initial literals on each call.
+`ForgeView` keeps this bag for the current page and passes it when it renders. `Forge.Render` starts from the initial literals when the caller does not pass a bag.
 
 ## Rendering
 
@@ -1028,21 +1028,21 @@ var page = ForgeDsl.VStack(
 
 ## ForgeService
 
-`IForgeService` renders a structure document against a data document and returns a `ForgePhase`. `ForgeService` is the implementation.
+`IForgeService` returns one page of a structure document. `ForgeService` is the implementation. A call returns `ForgeLoaded` or `Failed`. `ForgeLoaded` carries the structure JSON, the lowered document, and the title. `ForgeView` renders that document. A host that wants a visual calls `Forge.Render` with the returned document and the data node.
 
 - `Render` uses JSON the caller already has.
-- It also accepts a callback that returns the data document, and that call returns a `Task`. The service awaits the callback, then renders against the node.
-- A callback that returns null renders against an empty object.
+- It also accepts a callback that returns the data document, and that call returns a `Task`. The service awaits the callback. The node is not drawn.
+- A callback that returns null still returns the document. `ForgeView` renders that page against an empty object.
 - A cancelled call throws `OperationCanceledException`. Any other exception from the callback becomes `Failed`.
-- `Load` fetches the structure from a URL and still takes the node the caller already has.
+- `Load` fetches the structure from a URL. The data node is not drawn.
 
 `UseReactorForge` registers one `IForgeService` singleton.
 
 - It creates the `HttpClient` with a timeout of 10 seconds and passes it to `ForgeService`.
 - `ConfigureClient` overrides that client, or sets the base address and the default headers.
 - The service does not dispose the client. A message handler is supplied by constructing `ForgeService` directly.
-- The service does not keep the data or the phase. A `ConfigureCache` configuration keeps the structure JSON.
-- Each `Render` starts from the page's initial literals. `Loading` is only a caller's starting phase. A render returns `Rendered` or `Failed`.
+- The service does not keep the data or the phase, and it does not build a visual. A `ConfigureCache` configuration keeps the structure JSON.
+- `Loading` is only a caller's starting phase. `Rendered` is the visual the view stores.
 
 ```csharp
 // app
@@ -1059,18 +1059,22 @@ ForgePhase phase = service.Render(
     json,
     data,
     page: "show",
-    documentUrl: "http://localhost:5257/home",
-    onNavigation: navigation =>
-    {
-        if (navigation is ShowPage page)
-        {
-        }
-    });
+    documentUrl: "http://localhost:5257/home");
 
-if (phase is Rendered rendered)
+if (phase is ForgeLoaded loaded)
 {
-    var body = rendered.Node;
-    var title = rendered.Title;
+    var body = Forge.Render(
+        loaded.Document,
+        "show",
+        data,
+        documentUrl: "http://localhost:5257/home",
+        onNavigation: navigation =>
+        {
+            if (navigation is ShowPage page)
+            {
+            }
+        });
+    var title = loaded.Title;
 }
 else if (phase is Failed failed)
 {
@@ -1093,16 +1097,15 @@ ForgePhase loaded = await service.Load(
     "http://localhost:5257/catalog/label",
     data,
     page: "show",
-    onNavigation: navigation => { },
     cancellation: cancellation);
 ```
 
-`Load` renders with an empty object when data is omitted. A relative url on a tap resolves against that load url.
+`ForgeView` renders with an empty object when data is omitted. A relative url on a tap resolves against that load url when the view renders.
 
 - A cancelled load throws `OperationCanceledException`.
 - `HttpRequestException` and `TaskCanceledException` become `Failed`.
-- `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`.
-- An empty page is `Failed` with the message `The page is empty.`
+- `JsonException`, `FormatException`, and `InvalidOperationException` become `Failed`. An unknown page is that failure, with `No page is named '<name>'.`
+- An empty page is `ForgeLoaded`. `ForgeView` turns it into `Failed` with `The page is empty.`
 
 ## Document cache
 
@@ -1138,7 +1141,7 @@ builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
 - The folder name is the ordinal SHA-256 of the scope. The file name is the ordinal SHA-256 of the URL.
 - The file is the timestamp the service passed, then the structure JSON.
 - The lowered sibling is `{hash}.lowered`. It is the document after `Parse`, stamped with this build's property catalog.
-- The lowered file is written after a render the validator accepted. A rejected body does not replace a good file.
+- The lowered file is written when the service returns a page the validator accepted. A rejected body does not replace a good file.
 - A new `version`, a catalog stamp from another build, or a value that cannot be restored deletes that sibling and lowers the JSON once.
 - `Remove` deletes the JSON and the sibling. `Clear` deletes the directory.
 - A body that fails `Parse` is removed.
@@ -1170,7 +1173,7 @@ The screen-state bag for a page that the user edits lives on `ForgeView`.
 
 ## Document validation
 
-`ConfigureDocumentValidator` on `UseReactorForge` runs after `Parse` and before the page is drawn.
+`ConfigureDocumentValidator` on `UseReactorForge` runs after `Parse` and before the page is returned.
 
 - The hook receives the raw JSON, the parsed document, and the call's cancellation token.
 - It returns `bool` or `ValueTask<bool>`.
@@ -1215,7 +1218,7 @@ How to read a re-render or a failure is in [Runtime](runtime.md#reading-a-failur
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase.
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. The service returns the document. The view renders it. A cache paint still renders the stored body. An empty page is `Failed` with `The page is empty.`
 
 - It keeps the lowered document it is showing, and the screen state for the current page. A later render uses that bag. Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it.
 - One update builds the tree once. A later render with no new input returns that tree.

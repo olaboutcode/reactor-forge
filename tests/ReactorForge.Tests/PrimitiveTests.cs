@@ -98,10 +98,11 @@ public sealed class PrimitiveTests
             }
             """, Data("{}"), "home");
 
-        var rendered = phase is Rendered body ? body : throw new InvalidOperationException("Expected a rendered page.");
-        var label = Assert.IsType<MauiReactor.Label>(rendered.Node);
+        var loaded = phase is ForgeLoaded body ? body : throw new InvalidOperationException("Expected a loaded document.");
+        var label = Assert.IsType<MauiReactor.Label>(Forge.Render(loaded.Document, "home", Data("{}")));
         Assert.Equal("Body", Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
-        Assert.Equal("Home", rendered.Title);
+        Assert.Equal("Home", loaded.Title);
+        Assert.False(phase is Rendered);
     }
 
     [Fact]

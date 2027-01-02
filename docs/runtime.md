@@ -4,11 +4,11 @@
 
 ## ForgeView and ForgeService
 
-`ForgeService` is the implementation. `Render` uses JSON the caller already has. It also accepts a callback that returns the data document. `Load` fetches the structure from a URL and still takes the data node the caller already has. `Load` renders with an empty object when data is omitted.
+`ForgeService` is the implementation. `Render` returns the page in JSON the caller already has. It also accepts a callback that returns the data document, and that node is not drawn. `Load` fetches the structure from a URL and returns the structure JSON, the lowered document, and the title. `ForgeView` renders that document. An omitted data node is an empty object on that render.
 
 The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClient` replaces that client, or sets the base address and the default headers. The service does not dispose the client.
 
-The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. A new version of that page merges into the bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
+The service does not keep the data or the phase, and it does not build a visual. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. A new version of that page merges into the bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
 
 Set `Url`, `Data`, `DataKey`, `Page`, and `Cache`.
 
@@ -205,8 +205,9 @@ The case and key messages name the items path, or `items` when the list walks an
 `Load` turns these into `Failed`:
 
 - `HttpRequestException` and `TaskCanceledException`.
-- `JsonException`, `FormatException`, and `InvalidOperationException`.
-- An empty page, with the message `The page is empty.`
+- `JsonException`, `FormatException`, and `InvalidOperationException`. An unknown page is that failure, with `No page is named '<name>'.`
+
+An empty page is `Failed` on the view, with the message `The page is empty.`
 
 A cancelled load throws `OperationCanceledException`.
 

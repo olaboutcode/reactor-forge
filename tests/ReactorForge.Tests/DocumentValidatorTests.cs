@@ -14,7 +14,7 @@ public sealed class DocumentValidatorTests
     {
         var phase = new ForgeService(new HttpClient()).Render(Document("89-none", "One"), Data());
 
-        Assert.True(phase is Rendered);
+        Assert.True(phase is ForgeLoaded);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class DocumentValidatorTests
 
         var phase = service.Render(json, Data());
 
-        Assert.True(phase is Rendered);
+        Assert.True(phase is ForgeLoaded);
         Assert.Equal(json, seen);
         Assert.Equal("89-accept", document?.Version);
     }
@@ -58,7 +58,7 @@ public sealed class DocumentValidatorTests
         Assert.False(pending.IsCompleted);
 
         gate.SetResult(true);
-        Assert.True(await pending is Rendered);
+        Assert.True(await pending is ForgeLoaded);
     }
 
     [Fact]

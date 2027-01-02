@@ -7,7 +7,7 @@ namespace ReactorForge;
 /// <summary>
 /// Implements <see cref="IForgeService"/> with the <see cref="HttpClient"/> from <c>UseReactorForge</c>.
 /// The service does not dispose that client or the store.
-/// It does not keep the data or the phase. A configured store keeps the structure JSON.
+/// It does not keep the data or the phase, and it does not build a visual. A configured store keeps the structure JSON.
 /// </summary>
 public sealed class ForgeService : IForgeService
 {
@@ -98,14 +98,7 @@ public sealed class ForgeService : IForgeService
         ArgumentNullException.ThrowIfNull(data);
         try
         {
-            return Complete(DrawAsync(
-                structure,
-                data,
-                page,
-                documentUrl,
-                onNavigation,
-                onIntent,
-                CancellationToken.None));
+            return Complete(DrawAsync(structure, page, documentUrl, CancellationToken.None));
         }
         catch (JsonException error)
         {
@@ -133,12 +126,10 @@ public sealed class ForgeService : IForgeService
     {
         ArgumentNullException.ThrowIfNull(structure);
         ArgumentNullException.ThrowIfNull(data);
-        JsonNode node;
         try
         {
-            var loaded = await data(cancellation).ConfigureAwait(false);
+            await data(cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested();
-            node = loaded ?? new JsonObject();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -151,15 +142,7 @@ public sealed class ForgeService : IForgeService
 
         try
         {
-            return await DrawAsync(
-                structure,
-                node,
-                page,
-                documentUrl,
-                onNavigation,
-                onIntent,
-                cancellation
-            ).ConfigureAwait(false);
+            return await DrawAsync(structure, page, documentUrl, cancellation).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -184,20 +167,16 @@ public sealed class ForgeService : IForgeService
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
         var policy = cache ?? _policy;
         cancellation.ThrowIfCancellationRequested();
-        var node = data ?? new JsonObject();
         return policy.Kind == ForgeCachePolicy.CacheKind.CacheOnly
-            ? await ReadStored(url, node, page, onNavigation, onIntent, cancellation).ConfigureAwait(false)
+            ? await ReadStored(url, page, cancellation).ConfigureAwait(false)
             : _store is null || policy.Kind == ForgeCachePolicy.CacheKind.None
-                ? await Fetch(url, node, page, onNavigation, onIntent, cancellation).ConfigureAwait(false)
-                : await FetchAndStore(url, node, page, onNavigation, onIntent, policy, cancellation).ConfigureAwait(false);
+                ? await Fetch(url, page, cancellation).ConfigureAwait(false)
+                : await FetchAndStore(url, page, policy, cancellation).ConfigureAwait(false);
     }
 
     private async Task<ForgePhase> FetchAndStore(
         string url,
-        JsonNode node,
         string? page,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
         ForgeCachePolicy policy,
         CancellationToken cancellation)
     {
@@ -213,13 +192,11 @@ public sealed class ForgeService : IForgeService
         }
         catch (HttpRequestException error)
         {
-            return await Recover(stored, policy, error, node, page, url, onNavigation, onIntent, cancellation)
-                .ConfigureAwait(false);
+            return await Recover(stored, policy, error, page, url, cancellation).ConfigureAwait(false);
         }
         catch (TaskCanceledException error)
         {
-            return await Recover(stored, policy, error, node, page, url, onNavigation, onIntent, cancellation)
-                .ConfigureAwait(false);
+            return await Recover(stored, policy, error, page, url, cancellation).ConfigureAwait(false);
         }
 
         cancellation.ThrowIfCancellationRequested();
@@ -229,21 +206,18 @@ public sealed class ForgeService : IForgeService
                 stored,
                 policy,
                 parseError ?? new FormatException("The document could not be parsed."),
-                node,
                 page,
                 url,
-                onNavigation,
-                onIntent,
                 cancellation).ConfigureAwait(false);
         }
 
-        var rendered = await Serve(body, node, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
-        if (rendered is Rendered)
+        var loaded = await Serve(body, page, url, cancellation).ConfigureAwait(false);
+        if (loaded is ForgeLoaded)
         {
             await _store!.WriteAsync(_scope, url, body, _clock.GetUtcNow(), cancellation).ConfigureAwait(false);
         }
 
-        return rendered;
+        return loaded;
     }
 
     /// <summary>
@@ -268,13 +242,7 @@ public sealed class ForgeService : IForgeService
         return rejected is null ? stored.Json : null;
     }
 
-    private async Task<ForgePhase> ReadStored(
-        string url,
-        JsonNode data,
-        string? page,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
-        CancellationToken cancellation)
+    private async Task<ForgePhase> ReadStored(string url, string? page, CancellationToken cancellation)
     {
         if (_store is null)
         {
@@ -284,7 +252,7 @@ public sealed class ForgeService : IForgeService
         var stored = await ReadValid(url, cancellation).ConfigureAwait(false);
         return stored is null
             ? FailedPhase("A stored document is missing.")
-            : await Serve(stored.Json, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
+            : await Serve(stored.Json, page, url, cancellation).ConfigureAwait(false);
     }
 
     private async Task<ForgeCacheRecord?> ReadValid(string url, CancellationToken cancellation)
@@ -310,11 +278,8 @@ public sealed class ForgeService : IForgeService
         ForgeCacheRecord? stored,
         ForgeCachePolicy policy,
         Exception error,
-        JsonNode data,
         string? page,
         string url,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
         CancellationToken cancellation)
     {
         var stale = stored is not null && !Fresh(stored, policy.MaxAge);
@@ -324,19 +289,13 @@ public sealed class ForgeService : IForgeService
         }
 
         DebugHook.Report(ForgeDebugKind.RenderFailed, message: error.Message, error: error);
-        return await Serve(stored.Json, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
+        return await Serve(stored.Json, page, url, cancellation).ConfigureAwait(false);
     }
 
     private bool Fresh(ForgeCacheRecord stored, TimeSpan? maxAge) =>
         maxAge is null || _clock.GetUtcNow() - stored.StoredAt < maxAge.Value;
 
-    private async Task<ForgePhase> Fetch(
-        string url,
-        JsonNode data,
-        string? page,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
-        CancellationToken cancellation)
+    private async Task<ForgePhase> Fetch(string url, string? page, CancellationToken cancellation)
     {
         string structure;
         try
@@ -357,7 +316,7 @@ public sealed class ForgeService : IForgeService
         }
 
         cancellation.ThrowIfCancellationRequested();
-        return await Serve(structure, data, page, url, onNavigation, onIntent, cancellation).ConfigureAwait(false);
+        return await Serve(structure, page, url, cancellation).ConfigureAwait(false);
     }
 
     private bool TryOpen(string json, string? url, out Exception? error)
@@ -438,11 +397,8 @@ public sealed class ForgeService : IForgeService
 
     private async ValueTask<ForgePhase> DrawAsync(
         string structure,
-        JsonNode data,
         string? page,
         string? documentUrl,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
         CancellationToken cancellation)
     {
         var document = Open(structure, documentUrl);
@@ -452,8 +408,8 @@ public sealed class ForgeService : IForgeService
             return failed;
         }
 
-        var phase = View(structure, data, page, documentUrl, onNavigation, onIntent, document);
-        if (phase is Rendered)
+        var phase = Prepare(structure, page, document);
+        if (phase is ForgeLoaded)
         {
             WriteLowered(documentUrl, document);
         }
@@ -463,17 +419,13 @@ public sealed class ForgeService : IForgeService
 
     private async Task<ForgePhase> Serve(
         string structure,
-        JsonNode data,
         string? page,
         string? documentUrl,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
         CancellationToken cancellation)
     {
         try
         {
-            return await DrawAsync(structure, data, page, documentUrl, onNavigation, onIntent, cancellation)
-                .ConfigureAwait(false);
+            return await DrawAsync(structure, page, documentUrl, cancellation).ConfigureAwait(false);
         }
         catch (JsonException error)
         {
@@ -492,19 +444,11 @@ public sealed class ForgeService : IForgeService
     private static ForgePhase Complete(ValueTask<ForgePhase> draw) =>
         draw.IsCompletedSuccessfully ? draw.Result : draw.AsTask().GetAwaiter().GetResult();
 
-    private static ForgePhase View(
-        string structure,
-        JsonNode data,
-        string? page,
-        string? documentUrl,
-        Action<ForgeNavigation>? onNavigation,
-        Action<ForgeIntent>? onIntent,
-        ForgeDocument document)
+    private static ForgePhase Prepare(string structure, string? page, ForgeDocument document)
     {
         var name = Forge.PageName(document, page);
-        var node = Forge.Render(document, name, data, documentUrl: documentUrl, onNavigation: onNavigation, onIntent: onIntent);
-        return node is null
-            ? FailedPhase("The page is empty.")
-            : new Rendered(node) { Structure = structure, Title = document.Pages[name].Title, Document = document };
+        return document.Pages.TryGetValue(name, out var root)
+            ? new ForgeLoaded(structure, document, root.Title)
+            : throw new InvalidOperationException($"No page is named '{name}'.");
     }
 }

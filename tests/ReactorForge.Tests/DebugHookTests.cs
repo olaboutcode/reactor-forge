@@ -404,6 +404,7 @@ public sealed class DebugHookTests : IDisposable
         {
             Failed failed => failed.Message,
             Rendered => "Rendered",
+            ForgeLoaded => "Loaded",
             Loading => "Loading",
         };
     }

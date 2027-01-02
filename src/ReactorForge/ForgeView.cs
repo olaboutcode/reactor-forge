@@ -172,6 +172,7 @@ public partial class ForgeView : Component<ForgeViewState>
             ReactorForge.Loading => _loading?.Invoke() ?? Notice("Loading the document."),
             Rendered rendered => _rendered?.Invoke(rendered.Node) ?? rendered.Node,
             Failed failed => _failed?.Invoke(failed.Message) ?? Notice(failed.Message),
+            ForgeLoaded => Notice("The render has no phase."),
             null => Notice("The render has no phase."),
         };
     }
@@ -616,7 +617,7 @@ public partial class ForgeView : Component<ForgeViewState>
             return;
         }
 
-        if (showed && phase is Rendered rendered && SameVersion(State.Structure, rendered.Structure))
+        if (showed && phase is ForgeLoaded loaded && SameVersion(State.Structure, loaded.Structure))
         {
             if (moved)
             {
@@ -744,8 +745,8 @@ public partial class ForgeView : Component<ForgeViewState>
             return;
         }
 
-        string? structure = phase is Rendered rendered ? rendered.Structure : null;
-        var known = phase is Rendered loaded ? loaded.Document : null;
+        string? structure = phase is ForgeLoaded loaded ? loaded.Structure : null;
+        var known = phase is ForgeLoaded page ? page.Document : null;
         if (structure is not null)
         {
             phase = Show(structure, reason, known);

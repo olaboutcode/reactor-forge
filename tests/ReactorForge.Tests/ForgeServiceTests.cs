@@ -15,8 +15,8 @@ public sealed class ForgeServiceTests
         var service = Service();
         var data = Data("""{"title":"One"}""");
 
-        Assert.Equal("One", Label(service.Render(OneScreen, data)));
-        Assert.Equal("One", Label(service.Render(OneScreen, data, "  ")));
+        Assert.Equal("One", Label(service.Render(OneScreen, data), data));
+        Assert.Equal("One", Label(service.Render(OneScreen, data, "  "), data));
     }
 
     [Fact]
@@ -24,7 +24,8 @@ public sealed class ForgeServiceTests
     {
         var service = Service();
 
-        var text = Label(service.Render(NamedScreens, Data("""{"title":"One","name":"Two"}"""), "detail"));
+        var data = Data("""{"title":"One","name":"Two"}""");
+        var text = Label(service.Render(NamedScreens, data, "detail"), data, "detail");
 
         Assert.Equal("Two", text);
     }
@@ -57,7 +58,7 @@ public sealed class ForgeServiceTests
     {
         var phase = Service().Render(OneScreen, Data("""{"title":"One"}"""), "detail");
 
-        Assert.Contains("detail", FailedOf(phase).Message, StringComparison.Ordinal);
+        Assert.Equal("No page is named 'detail'.", FailedOf(phase).Message);
     }
 
     [Fact]
@@ -81,8 +82,11 @@ public sealed class ForgeServiceTests
             """;
 
         var phase = Service().Render(document, Data("{}"));
+        var loaded = phase is ForgeLoaded page
+            ? page
+            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a loaded document.");
 
-        Assert.Equal("The page is empty.", FailedOf(phase).Message);
+        Assert.Null(Forge.Render(loaded.Document, "home", Data("{}")));
     }
 
     [Fact]
@@ -90,8 +94,10 @@ public sealed class ForgeServiceTests
     {
         var service = Service();
 
-        var first = Label(service.Render(OneScreen, Data("""{"title":"One"}""")));
-        var second = Label(service.Render(OneScreen, Data("""{"title":"Two"}""")));
+        var one = Data("""{"title":"One"}""");
+        var two = Data("""{"title":"Two"}""");
+        var first = Label(service.Render(OneScreen, one), one);
+        var second = Label(service.Render(OneScreen, two), two);
 
         Assert.Equal("One", first);
         Assert.Equal("Two", second);
@@ -116,16 +122,17 @@ public sealed class ForgeServiceTests
     [Fact]
     public async Task Render_awaits_the_data_callback()
     {
+        var data = Data("""{"title":"One"}""");
         var phase = await Service().Render(
             OneScreen,
             async cancellation =>
             {
                 await Task.Yield();
                 cancellation.ThrowIfCancellationRequested();
-                return Data("""{"title":"One"}""");
+                return data;
             });
 
-        Assert.Equal("One", Label(phase));
+        Assert.Equal("One", Label(phase, data));
     }
 
     [Fact]
@@ -186,9 +193,10 @@ public sealed class ForgeServiceTests
     public async Task Load_returns_the_rendered_screen()
     {
         var handler = new StubHandler(OneScreen);
-        var phase = await Service(handler).Load("http://localhost/forge", Data("""{"title":"One"}"""));
+        var data = Data("""{"title":"One"}""");
+        var phase = await Service(handler).Load("http://localhost/forge", data);
 
-        Assert.Equal("One", Label(phase));
+        Assert.Equal("One", Label(phase, data));
         Assert.Equal("http://localhost/forge", handler.Address?.AbsoluteUri);
     }
 
@@ -203,8 +211,12 @@ public sealed class ForgeServiceTests
             """;
 
         var phase = await Service(new StubHandler(document)).Load("http://localhost/forge");
+        var loaded = phase is ForgeLoaded page
+            ? page
+            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a loaded document.");
 
-        Assert.IsType<MauiReactor.ContentView>(RenderedOf(phase).Node);
+        Assert.IsType<MauiReactor.ContentView>(Forge.Render(loaded.Document, null, new JsonObject()));
+        Assert.False(phase is Rendered);
     }
 
     [Fact]
@@ -257,11 +269,46 @@ public sealed class ForgeServiceTests
         var service = Service(new SequenceHandler(firstDocument, secondDocument));
         var data = Data("""{"title":"One","name":"Two"}""");
 
-        var first = Label(await service.Load("http://localhost/a", data));
-        var second = Label(await service.Load("http://localhost/b", data));
+        var first = Label(await service.Load("http://localhost/a", data), data);
+        var second = Label(await service.Load("http://localhost/b", data), data);
 
         Assert.Equal("One", first);
         Assert.Equal("Two", second);
+    }
+
+    [Fact]
+    public async Task Load_returns_the_lowered_document_and_the_title()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        try
+        {
+            const string document = """
+                {
+                  "version": "122-title",
+                  "pages": {
+                    "home": { "name": "label", "title": "Home", "value": { "lit": "Body" } }
+                  }
+                }
+                """;
+            var phase = await Service(new StubHandler(document)).Load("http://localhost/forge");
+            var loaded = phase is ForgeLoaded page
+                ? page
+                : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a loaded document.");
+
+            Assert.Equal("122-title", loaded.Document.Version);
+            Assert.Equal("Home", loaded.Title);
+            Assert.Equal(0, renders);
+            Assert.False(phase is Rendered);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
     }
 
     [Fact]
@@ -300,18 +347,15 @@ public sealed class ForgeServiceTests
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");
 
-    private static string Label(ForgePhase phase)
+    private static string Label(ForgePhase phase, JsonNode? data = null, string? page = null)
     {
-        var node = RenderedOf(phase).Node;
+        var loaded = phase is ForgeLoaded document
+            ? document
+            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a loaded document.");
+        var node = Forge.Render(loaded.Document, page, data ?? new JsonObject())
+            ?? throw new InvalidOperationException("The page is empty.");
         var label = Assert.IsType<MauiReactor.Label>(node);
         return Assert.IsType<string>(Assigned(label, Microsoft.Maui.Controls.Label.TextProperty));
-    }
-
-    private static Rendered RenderedOf(ForgePhase phase)
-    {
-        return phase is Rendered rendered
-            ? rendered
-            : throw new InvalidOperationException(phase is Failed failed ? failed.Message : "Expected a rendered phase.");
     }
 
     private static Failed FailedOf(ForgePhase phase)

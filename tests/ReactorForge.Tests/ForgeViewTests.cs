@@ -1425,6 +1425,96 @@ public sealed class ForgeViewTests
         Assert.True(bag.Read("note") is JsonValue note && note.TryGetValue(out string? word) && string.Equals(word, "Kept", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task A_load_renders_the_fetch_once()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        try
+        {
+            const string document = """
+                {
+                  "version": "122-once",
+                  "pages": { "home": { "name": "label", "value": { "lit": "Body" } } }
+                }
+                """;
+            using var services = Services(new CountingHandler(document));
+            var view = new ForgeView().Url("http://localhost/forge").Page("home");
+            Mount(view);
+            await Done(view);
+
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, renders);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
+    [Fact]
+    public async Task Cache_first_renders_the_stored_body_and_the_fetch()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        try
+        {
+            const string url = "http://localhost/forge";
+            const string stored = """
+                {
+                  "version": "122-stored",
+                  "pages": { "home": { "name": "label", "value": { "lit": "One" } } }
+                }
+                """;
+            const string fetched = """
+                {
+                  "version": "122-fetched",
+                  "pages": { "home": { "name": "label", "value": { "lit": "Two" } } }
+                }
+                """;
+            var store = new DictionaryCacheStore();
+            await store.WriteAsync(string.Empty, url, stored, DateTimeOffset.UtcNow);
+            using var services = Cached(new CountingHandler(fetched), store);
+            var view = new ForgeView().Url(url).Page("home").Cache(ForgeCachePolicy.CacheFirst());
+            Mount(view);
+            await Done(view);
+
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(2, renders);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
+    [Fact]
+    public async Task An_empty_page_fails_on_the_view()
+    {
+        const string document = """
+            {
+              "version": "122-empty",
+              "pages": {
+                "home": { "name": "contentView", "when": { "eq": [1, 0] } }
+              }
+            }
+            """;
+        using var services = Services(new CountingHandler(document));
+        var view = new ForgeView().Url("http://localhost/forge").Page("home");
+        Mount(view);
+        await Done(view);
+
+        Assert.Equal("The page is empty.", FailedMessage(view));
+    }
+
     private static VisualNode Replace(ForgeView view, string json)
     {
         view.State.Structure = json;
