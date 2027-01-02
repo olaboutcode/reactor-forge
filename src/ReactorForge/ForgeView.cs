@@ -13,7 +13,9 @@ namespace ReactorForge;
 /// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
 /// A <c>Data</c> callback stays on <see cref="Loading"/> until it completes, then renders with that node.
-/// A new callback, and a new <c>Url</c>, cancel the one still running.
+/// A new <c>DataKey</c>, and a new <c>Url</c>, cancel the one still running.
+/// A new delegate with the same key does not cancel and does not reload.
+/// A missing key does not reload when the delegate changes.
 /// A cancelled callback does not become <see cref="Failed"/>.
 /// Any other exception from the callback becomes <see cref="Failed"/>.
 /// A callback that returns null renders against an empty object.
@@ -39,6 +41,8 @@ public partial class ForgeView : Component<ForgeViewState>
     Func<CancellationToken, Task<JsonNode?>>? _dataLoad;
 
     JsonNode? _loadMarker;
+
+    string? _dataKey;
 
     [Prop]
     string? _page;
@@ -75,7 +79,8 @@ public partial class ForgeView : Component<ForgeViewState>
     /// <summary>
     /// Loads the data document when the view is shown.
     /// The view stays on <see cref="Loading"/> until the callback completes, then renders with that node.
-    /// A new callback cancels the one still running.
+    /// A new <c>DataKey</c> cancels the one still running.
+    /// A new delegate with the same key does not. A missing key does not reload when the delegate changes.
     /// A cancelled callback does not become <see cref="Failed"/>.
     /// Any other exception becomes <see cref="Failed"/>.
     /// A null node renders against an empty object.
@@ -91,6 +96,18 @@ public partial class ForgeView : Component<ForgeViewState>
         return this;
     }
 
+    /// <summary>
+    /// Keys the data callback. The comparison is ordinal.
+    /// A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
+    /// A new key cancels the callback still running. On a page that already has a structure, that callback renders the structure already held and does not fetch.
+    /// </summary>
+    /// <param name="key">The callback key, or null when the callback has no key.</param>
+    public ForgeView DataKey(string? key)
+    {
+        _dataKey = key;
+        return this;
+    }
+
     string? _propUrl;
 
     ForgeCachePolicy? _propCache;
@@ -98,6 +115,8 @@ public partial class ForgeView : Component<ForgeViewState>
     JsonNode? _propData;
 
     Func<CancellationToken, Task<JsonNode?>>? _propLoad;
+
+    string? _propDataKey;
 
     string? _propPage;
 
@@ -159,15 +178,15 @@ public partial class ForgeView : Component<ForgeViewState>
     }
 
     /// <summary>
-    /// Renders again when data, the page, or a host handler changes, and loads again when the URL or the cache policy changes.
-    /// A new data callback loads that node. A loaded page keeps its screen state.
+    /// Renders again when data, the page, or a host handler changes, and loads again when the URL, the cache policy, or the data key changes.
+    /// A new <c>DataKey</c> loads that callback. The same key does not. A loaded page keeps its screen state.
     /// </summary>
     protected override void OnPropsChanged()
     {
         var callback = DataCallback();
         var urlChanged = !string.Equals(_propUrl, _url, StringComparison.Ordinal);
         var cacheChanged = !Equals(_propCache, _cache);
-        var callbackChanged = !ReferenceEquals(_propLoad, callback);
+        var callbackChanged = ReloadCallback(callback);
         var dataChanged = callback is null && !ReferenceEquals(_propData, _data);
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
         var handlersChanged = !ReferenceEquals(_propNavigation, _onNavigation)
@@ -227,6 +246,7 @@ public partial class ForgeView : Component<ForgeViewState>
         next._propNavigation = _propNavigation;
         next._propIntent = _propIntent;
         next._propLoad = _propLoad;
+        next._propDataKey = _propDataKey;
     }
 
     /// <summary>
@@ -258,6 +278,7 @@ public partial class ForgeView : Component<ForgeViewState>
         _propNavigation = _onNavigation;
         _propIntent = _onIntent;
         _propLoad = callback;
+        _propDataKey = _dataKey;
     }
 
     private void ResetForLoad(bool urlChanged, bool cacheChanged, Func<CancellationToken, Task<JsonNode?>>? callback)
@@ -293,6 +314,12 @@ public partial class ForgeView : Component<ForgeViewState>
         }
 
         DebugHook.Report(ForgeDebugKind.LocalLiteralsCleared, cleared: reason);
+    }
+
+    private bool ReloadCallback(Func<CancellationToken, Task<JsonNode?>>? callback)
+    {
+        return (_propLoad is not null) != (callback is not null)
+            || (callback is not null && !string.Equals(_propDataKey, _dataKey, StringComparison.Ordinal));
     }
 
     private void Follow(Func<CancellationToken, Task<JsonNode?>>? callback)

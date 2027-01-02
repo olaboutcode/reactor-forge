@@ -94,18 +94,19 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
-    public async Task A_new_callback_cancels_the_one_still_running()
+    public async Task A_new_data_key_cancels_the_one_still_running()
     {
         var handler = new CountingHandler(Page("64-replace", "title"));
         using var services = Services(handler);
         var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var view = new ForgeView()
             .Url("http://localhost/forge")
+            .DataKey("one")
             .Data(gate.Task.WaitAsync)
             .Page("home");
         Mount(view);
         var first = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
-        view.Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
+        view.DataKey("two").Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
         Changed(view);
         await Done(view);
         await first.WaitAsync(TimeSpan.FromSeconds(5));
@@ -177,7 +178,7 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
-    public async Task A_new_callback_keeps_the_screen_state()
+    public async Task A_new_data_key_keeps_the_screen_state()
     {
         Forge.ClearComponents();
         var handler = new CountingHandler("""
@@ -202,18 +203,182 @@ public sealed class ForgeViewTests
         using var services = Services(handler);
         var view = new ForgeView()
             .Url("http://localhost/forge")
+            .DataKey("one")
             .Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"One"}""")))
             .Page("home");
         Mount(view);
         await Done(view);
         Click(Nodes(view.Render())[2]);
-        view.Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
+        view.DataKey("two").Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Two"}""")));
         Changed(view);
         await Done(view);
         var nodes = Nodes(view.Render());
 
         Assert.Equal("On", Value(nodes[0]));
         Assert.Equal("Two", Value(nodes[1]));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task The_same_data_key_does_not_run_a_new_lambda()
+    {
+        var handler = new CountingHandler(Page("119-same", "title"));
+        using var services = Services(handler);
+        var calls = 0;
+        var first = LambdaView("show", () => calls++);
+        Mount(first);
+        await Done(first);
+        var second = LambdaView("show", () => calls++);
+        Adopt(first, second);
+
+        Assert.Equal(1, calls);
+        Assert.Equal("One", Text(second.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task The_same_data_key_does_not_cancel_the_callback_still_running()
+    {
+        var handler = new CountingHandler(Page("119-flight", "title"));
+        using var services = Services(handler);
+        var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var first = new ForgeView()
+            .Url("http://localhost/forge")
+            .DataKey("show")
+            .Data(token =>
+            {
+                calls++;
+                return gate.Task.WaitAsync(token);
+            })
+            .Page("home");
+        Mount(first);
+        var second = new ForgeView()
+            .Url("http://localhost/forge")
+            .DataKey("show")
+            .Data(_ =>
+            {
+                calls++;
+                return Task.FromResult<JsonNode?>(Data("""{"title":"Two"}"""));
+            })
+            .Page("home");
+        Adopt(first, second);
+        gate.SetResult(Data("""{"title":"One"}"""));
+        await Done(second);
+
+        Assert.Equal(1, calls);
+        Assert.Equal("One", Text(second.Render()));
+        Assert.True(second.State.Phase is Rendered);
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_missing_data_key_does_not_run_a_new_lambda()
+    {
+        var handler = new CountingHandler(Page("119-missing", "title"));
+        using var services = Services(handler);
+        var calls = 0;
+        var first = LambdaView(null, () => calls++);
+        Mount(first);
+        await Done(first);
+        var second = LambdaView(null, () => calls++);
+        Adopt(first, second);
+
+        Assert.Equal(1, calls);
+        Assert.Equal("One", Text(second.Render()));
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_new_data_key_on_a_loaded_page_completes_without_a_fetch()
+    {
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var handler = new CountingHandler(Page("119-key", "title"));
+            using var services = Services(handler);
+            var view = new ForgeView()
+                .Url("http://localhost/forge")
+                .DataKey("one")
+                .Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"One"}""")))
+                .Page("home");
+            Mount(view);
+            await Done(view);
+            var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            view.DataKey("two").Data(async token =>
+            {
+                var node = await gate.Task.WaitAsync(token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                return node;
+            });
+            Changed(view);
+            var running = view.State.Work ?? throw new InvalidOperationException("Expected a refresh.");
+            events.Clear();
+            view.DataKey("three").Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Three"}""")));
+            Changed(view);
+            await Done(view);
+            await running.WaitAsync(TimeSpan.FromSeconds(5));
+            gate.SetResult(Data("""{"title":"Two"}"""));
+
+            Assert.Equal("Three", Text(view.Render()));
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, handler.Count);
+            Assert.Contains(events, static item => item.Kind == ForgeDebugKind.RenderStarted && item.Reason is { } flags && flags.HasFlag(ForgeRenderReason.CallbackCompleted));
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
+    public async Task OnTitle_with_the_same_data_key_does_not_load_again()
+    {
+        var handler = new CountingHandler("""
+            {
+              "version": "119-title",
+              "pages": {
+                "home": { "name": "label", "title": "Async", "value": "title" }
+              }
+            }
+            """);
+        using var services = Services(handler);
+        var calls = 0;
+        string? applied = null;
+        ForgeView? shown = null;
+        ForgeView Page()
+        {
+            return new ForgeView()
+                .Url("http://localhost/forge")
+                .DataKey("async")
+                .Page("home")
+                .Data(_ =>
+                {
+                    calls++;
+                    return Task.FromResult<JsonNode?>(Data("""{"title":"One"}"""));
+                })
+                .OnTitle(title =>
+                {
+                    if (string.Equals(applied, title, StringComparison.Ordinal))
+                    {
+                        return;
+                    }
+
+                    applied = title;
+                    var next = Page();
+                    Adopt(shown ?? throw new InvalidOperationException("Expected the mounted view."), next);
+                    shown = next;
+                });
+        }
+
+        shown = Page();
+        Mount(shown);
+        await Done(shown);
+
+        Assert.Equal("Async", applied);
+        Assert.Equal(1, calls);
+        Assert.Equal("One", Text(shown.Render()));
         Assert.Equal(1, handler.Count);
     }
 
@@ -984,6 +1149,26 @@ public sealed class ForgeViewTests
         var method = typeof(ForgeView).GetMethod("OnMigrating", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(method);
         method.Invoke(source, [target]);
+    }
+
+    private static void Adopt(ForgeView source, ForgeView target)
+    {
+        Share(source, target);
+        Migrate(source, target);
+        Changed(target);
+    }
+
+    private static ForgeView LambdaView(string? key, System.Action ran)
+    {
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Page("home")
+            .Data(_ =>
+            {
+                ran();
+                return Task.FromResult<JsonNode?>(Data("""{"title":"One"}"""));
+            });
+        return key is null ? view : view.DataKey(key);
     }
 
     private static ServiceContext Services(HttpMessageHandler handler) =>

@@ -24,6 +24,7 @@ internal static class Callback
     internal const string App = """
         new ForgeView()
             .Url("http://localhost:5257/async")
+            .DataKey("async")
             .Data(async cancellation =>
             {
                 var body = await client.GetStringAsync(

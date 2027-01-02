@@ -10,7 +10,7 @@ The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClie
 
 The service does not keep the data or the phase. Each `Render` starts from the page's initial literals. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. A new version of that page merges into the bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
 
-Set `Url`, `Data`, `Page`, and `Cache`.
+Set `Url`, `Data`, `DataKey`, `Page`, and `Cache`.
 
 - `OnNavigation` receives a request to show a page, open a url, or go back.
 - `OnIntent` receives a popup or a named intent.
@@ -21,11 +21,11 @@ Set `Url`, `Data`, `Page`, and `Cache`.
 `Data` accepts a node or a callback.
 
 - The view stays on `Loading` until the callback completes.
-- A new callback, and a new `Url`, cancel the one still running.
+- A new `DataKey`, and a new `Url`, cancel the one still running. A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
 - A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`.
 - A callback that returns null renders against an empty object.
 
-The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new data callback for that page renders again and keeps the screen state.
+The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new `DataKey` for that page renders again and keeps the screen state. A new delegate with the same key does not.
 
 The call shapes are in the [reference](reference.md#forgeservice) and [ForgeView](reference.md#forgeview).
 
@@ -109,8 +109,8 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 ### 6. Version change while a data callback is in flight
 
 - `Load` waits for the callback before it reads the cache or fetches.
-- A new callback, a new `Url`, or disposing the view cancels that load. A cancelled callback is not `Failed`, and its node is dropped.
-- A new callback on a page that already has a structure does not fetch. When it returns, `Show` is `CallbackCompleted` on the structure already held. The cancelled version is dropped. The bag stays.
+- A new `DataKey`, a new `Url`, or disposing the view cancels that load. A cancelled callback is not `Failed`, and its node is dropped. A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
+- A new `DataKey` on a page that already has a structure does not fetch. When it returns, `Show` is `CallbackCompleted` on the structure already held. The cancelled version is dropped. The bag stays. With no structure, the new key starts a load.
 - A new `Url` clears the bag, the places, and the structure, sets `Loading`, and fetches after its own callback.
 - The user sees loading, or the page already shown, until the current callback returns.
 

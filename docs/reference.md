@@ -1226,12 +1226,12 @@ How to read a re-render or a failure is in [Runtime](runtime.md#reading-a-failur
 A new `Data` value renders the structure already loaded and keeps that page's screen state. `Data` also accepts a callback that returns the data document.
 
 - The view stays on `Loading` until the callback completes, then renders with that node.
-- A new callback, and a new `Url`, cancel the one still running.
+- A new `DataKey`, and a new `Url`, cancel the one still running. A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
 - A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`.
 - A callback that returns null renders against an empty object.
 - The view awaits the callback and passes that node to `Load`. A new `Url`, and a new `Cache`, cancel the previous load.
 
-Set `Url`, `Data`, `Page`, and `Cache`.
+Set `Url`, `Data`, `DataKey`, `Page`, and `Cache`.
 
 - `Cache` selects the policy for this view. The store and the scope stay on the builder.
 - `OnNavigation` receives a request to show a page, open a url, or go back.
@@ -1268,6 +1268,7 @@ new ForgeView()
 // app
 new ForgeView()
     .Url("http://localhost:5257/async")
+    .DataKey("async")
     .Data(async cancellation =>
     {
         var body = await client.GetStringAsync("http://localhost:5257/async/data", cancellation);
@@ -1276,7 +1277,7 @@ new ForgeView()
     .Page("show");
 ```
 
-Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new data callback for that page renders again and keeps the screen state.
+Changing `Page` builds a bag for that page. The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new `DataKey` for that page renders again and keeps the screen state. A new delegate with the same key does not.
 
 ## Sample
 
@@ -1334,6 +1335,7 @@ Async is the one document `GET /async`, under `samples/Server/Forge/Async`.
 
 - `GET /async/data` is the data document for that page.
 - The sample passes it to `Data` as a callback, and the view stays on Loading until the callback returns.
+- The snippet keys that callback with `DataKey`. A new lambda with the same key does not load again.
 - The Async row opens that page.
 
 KeepPosition is the one document `GET /keep-position`, under `samples/Server/Forge/KeepPosition`.
