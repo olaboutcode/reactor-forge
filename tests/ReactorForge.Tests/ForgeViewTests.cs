@@ -947,6 +947,146 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
+    public async Task Cache_first_draws_data_that_changes_during_a_same_version_refresh()
+    {
+        const string url = "http://localhost/forge";
+        var stored = Page("121-same", "title");
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var store = new DictionaryCacheStore();
+            await store.WriteAsync(string.Empty, url, stored, DateTimeOffset.UtcNow);
+            var handler = new GateHandler(stored);
+            using var services = Cached(handler, store);
+            var view = new ForgeView().Url(url).Data(Data("""{"title":"One"}""")).Page("home").Cache(ForgeCachePolicy.CacheFirst());
+            Mount(view);
+            await Shown(view);
+            Assert.Equal("One", Text(view.Render()));
+
+            view.Data(Data("""{"title":"Two"}"""));
+            Changed(view);
+            Assert.Equal("One", Text(view.Render()));
+            events.Clear();
+            handler.Release();
+            await Done(view);
+
+            Assert.Equal("Two", Text(view.Render()));
+            Assert.Contains(events, static item => Started(item, ForgeRenderReason.DataChanged));
+            Assert.DoesNotContain(events, static item => Started(item, ForgeRenderReason.VersionUnchanged));
+            Assert.Equal(1, handler.Count);
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
+    public async Task Cache_first_leaves_the_tree_when_the_same_version_returns_with_the_same_data()
+    {
+        const string url = "http://localhost/forge";
+        var stored = Page("121-held", "title");
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var store = new DictionaryCacheStore();
+            await store.WriteAsync(string.Empty, url, stored, DateTimeOffset.UtcNow);
+            var handler = new GateHandler(stored);
+            using var services = Cached(handler, store);
+            var view = new ForgeView().Url(url).Data(Data("""{"title":"One"}""")).Page("home").Cache(ForgeCachePolicy.CacheFirst());
+            Mount(view);
+            await Shown(view);
+            var tree = view.Render();
+            Assert.Equal("One", Text(tree));
+            events.Clear();
+            handler.Release();
+            await Done(view);
+
+            Assert.Same(tree, view.Render());
+            Assert.Contains(events, static item => Started(item, ForgeRenderReason.VersionUnchanged));
+            Assert.DoesNotContain(events, static item => Started(item, ForgeRenderReason.DataChanged));
+            Assert.Equal(1, handler.Count);
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
+    public async Task Cache_first_draws_data_that_arrives_during_a_failed_fetch()
+    {
+        const string url = "http://localhost/forge";
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var store = new DictionaryCacheStore();
+            await store.WriteAsync(string.Empty, url, Page("121-fail", "title"), DateTimeOffset.UtcNow);
+            var handler = new ScriptedHandler { Hold = true, Status = HttpStatusCode.InternalServerError };
+            using var services = Cached(handler, store);
+            var view = new ForgeView().Url(url).Data(Data("""{"title":"One"}""")).Page("home").Cache(ForgeCachePolicy.CacheFirst());
+            Mount(view);
+            await Shown(view);
+            Assert.Equal("One", Text(view.Render()));
+
+            view.Data(Data("""{"title":"Two"}"""));
+            Changed(view);
+            Assert.Equal("One", Text(view.Render()));
+            events.Clear();
+            handler.Release();
+            await Done(view);
+
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal("Two", Text(view.Render()));
+            Assert.Contains(events, static item => item.Kind == ForgeDebugKind.RenderFailed);
+            Assert.Contains(events, static item => Started(item, ForgeRenderReason.DataChanged));
+            Assert.DoesNotContain(events, static item => Started(item, ForgeRenderReason.VersionUnchanged));
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
+    public async Task Cache_first_uses_the_fetched_body_when_the_version_and_the_data_both_change()
+    {
+        const string url = "http://localhost/forge";
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var store = new DictionaryCacheStore();
+            await store.WriteAsync(string.Empty, url, Page("121-old", "title"), DateTimeOffset.UtcNow);
+            var handler = new GateHandler(Page("121-new", "name"));
+            using var services = Cached(handler, store);
+            var view = new ForgeView().Url(url).Data(Data("""{"title":"One"}""")).Page("home").Cache(ForgeCachePolicy.CacheFirst());
+            Mount(view);
+            await Shown(view);
+            Assert.Equal("One", Text(view.Render()));
+
+            view.Data(Data("""{"title":"Two","name":"Fetched"}"""));
+            Changed(view);
+            Assert.Equal("One", Text(view.Render()));
+            events.Clear();
+            handler.Release();
+            await Done(view);
+
+            Assert.Equal("Fetched", Text(view.Render()));
+            Assert.Contains(events, static item => Started(item, ForgeRenderReason.DataChanged));
+            Assert.DoesNotContain(events, static item => Started(item, ForgeRenderReason.VersionChanged));
+            Assert.Equal(1, handler.Count);
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
     public async Task A_version_change_keeps_the_scroll_offset_focus_and_carousel_index()
     {
         const string url = "http://localhost/forge";
@@ -1349,11 +1489,31 @@ public sealed class ForgeViewTests
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 
+    private static ServiceContext Cached(HttpMessageHandler handler, DictionaryCacheStore store)
+    {
+        return new(collection => collection.AddSingleton<IForgeService>(_ =>
+            new ForgeService(new HttpClient(handler), store, ForgeCachePolicy.None, string.Empty, TimeProvider.System)));
+    }
+
     private static async Task Done(ForgeView view)
     {
         var work = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
         await work.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
     }
+
+    private static async Task Shown(ForgeView view)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (view.State.Phase is not Rendered && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10).ConfigureAwait(false);
+        }
+
+        Assert.True(view.State.Phase is Rendered);
+    }
+
+    private static bool Started(ForgeDebugEvent item, ForgeRenderReason reason) =>
+        item.Kind == ForgeDebugKind.RenderStarted && item.Reason is { } flags && flags.HasFlag(reason);
 
     private static void Mount(ForgeView view) => Invoke(view, "OnMounted");
 

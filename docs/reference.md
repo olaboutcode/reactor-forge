@@ -1120,10 +1120,10 @@ builder.UseReactorForge(forge => forge.ConfigureCache(fc => fc
 
 - `None` fetches and leaves the store unread. This is the start.
 - `NetworkFirst` fetches, writes a body that parses and is accepted, and renders a fresh stored body when the request fails or times out.
-- `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes.
+- `CacheFirst` renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A data node that arrives during the fetch is drawn when the fetch finishes.
 - `CacheOnly` renders the stored body and sends no request. A missing body is `Failed` with `A stored document is missing.`
 - A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
-- A failed fetch leaves the stored body on screen, including an expired one. A missing body stays on `Loading` until the fetch finishes.
+- A failed fetch leaves the stored body on screen, including an expired one. A data node that arrived during that fetch is the node on screen. A missing body stays on `Loading` until the fetch finishes.
 
 `maxAge` is optional. A null age stays fresh until a newer body arrives or the app clears that entry. A negative age is rejected.
 

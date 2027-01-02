@@ -43,7 +43,7 @@ Two stores, and they hold different things.
 |---|---|
 | `None` | Fetches and leaves the store unread. This is the start. |
 | `NetworkFirst` | Fetches, writes a body that parses and is accepted, and renders a fresh stored body when the request fails or times out. |
-| `CacheFirst` | Renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. |
+| `CacheFirst` | Renders a fresh stored body before the request returns, then fetches. The view updates when `version` changes. A data node that arrives during the fetch is drawn when the fetch finishes. |
 | `CacheOnly` | Renders the stored body and sends no request. A missing body is `Failed` with `A stored document is missing.` |
 
 `maxAge` is optional.
@@ -104,8 +104,9 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 - The phase stays `Loading` until the callback returns. The stored body is not drawn during that wait. A null result is an empty object.
 - A fresh body the validator accepts is then `CacheShown`, using that data and the page bag. The fetch uses the same data.
-- The same `version` is `VersionUnchanged` and leaves that tree. A new `version` is `VersionChanged` and restores a stable `id`.
-- A failed or timed-out fetch leaves the stored page up, including an expired one, reports `RenderFailed`, and stays `Rendered`.
+- When the data did not change, the same `version` is `VersionUnchanged` and leaves that tree. A new `version` is `VersionChanged` and restores a stable `id`.
+- A data node that arrives during the fetch is drawn when the fetch finishes. The same `version` uses the stored body. A new `version` uses the fetched body. The reason is `DataChanged`.
+- A failed or timed-out fetch leaves the stored page up, including an expired one, reports `RenderFailed`, and stays `Rendered`. A data node that arrived during that fetch is the node on screen.
 - No fresh body stays on `Loading` until the fetch, then `FirstLoad`. The bag stays for the same page. The other policies are in the [table](#caching).
 
 ### 6. Version change while a data callback is in flight
@@ -142,7 +143,7 @@ A re-render is `RenderStarted`. `Reason` is the [lifecycle](#lifecycle-scenarios
 
 A failure is `RenderFailed`. `Message` is the text `Failed` shows. `Error` is the exception when one was thrown. `Path` is set only when the throw site has a node path. A `Parse` or `Check` message already starts with that path. The messages are in [Errors](#errors).
 
-- A failed fetch that keeps a stored page reports `RenderFailed` and stays `Rendered`. When that body is already drawn, the next event is `VersionUnchanged`.
+- A failed fetch that keeps a stored page reports `RenderFailed` and stays `Rendered`. When that body is already drawn and the data is unchanged, the next event is `VersionUnchanged`. A data node that arrived during the fetch is `DataChanged` on that stored page.
 - A rejected document is `The document was rejected.` and the phase is `Failed`.
 - A data-only change is `DataChanged`. The view does not parse a version it already holds. A later render with no new input does not report `RenderStarted`.
 - A missing `PositionRestored` after `VersionChanged` means that `id` was not in the new tree.

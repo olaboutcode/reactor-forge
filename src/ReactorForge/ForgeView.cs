@@ -569,6 +569,7 @@ public partial class ForgeView : Component<ForgeViewState>
             }
 
             var showed = false;
+            JsonNode? shownData = null;
             if (_service is ForgeService service)
             {
                 var cached = await service.ReadCache(url, _cache, source.Token).ConfigureAwait(false);
@@ -577,7 +578,11 @@ public partial class ForgeView : Component<ForgeViewState>
                     return;
                 }
 
-                showed = cached is not null && ShowCached(source, cached);
+                if (cached is not null)
+                {
+                    shownData = State.Data;
+                    showed = ShowCached(source, cached);
+                }
             }
 
             var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, _cache, source.Token).ConfigureAwait(false);
@@ -586,18 +591,7 @@ public partial class ForgeView : Component<ForgeViewState>
                 return;
             }
 
-            if (showed && phase is Failed)
-            {
-                return;
-            }
-
-            if (showed && phase is Rendered rendered && SameVersion(State.Structure, rendered.Structure))
-            {
-                DebugHook.Report(ForgeDebugKind.RenderStarted, ForgeRenderReason.VersionUnchanged);
-                return;
-            }
-
-            Publish(source, phase, showed ? ForgeRenderReason.VersionChanged : ForgeRenderReason.FirstLoad);
+            Finish(source, phase, showed, shownData);
         }
         catch (Exception error)
         {
@@ -607,6 +601,59 @@ public partial class ForgeView : Component<ForgeViewState>
         {
             Release(source);
         }
+    }
+
+    private void Finish(CancellationTokenSource source, ForgePhase phase, bool showed, JsonNode? shownData)
+    {
+        var moved = showed && !ReferenceEquals(State.Data, shownData);
+        if (showed && phase is Failed)
+        {
+            if (moved)
+            {
+                DrawHeld(source);
+            }
+
+            return;
+        }
+
+        if (showed && phase is Rendered rendered && SameVersion(State.Structure, rendered.Structure))
+        {
+            if (moved)
+            {
+                DrawHeld(source);
+                return;
+            }
+
+            DebugHook.Report(ForgeDebugKind.RenderStarted, ForgeRenderReason.VersionUnchanged);
+            return;
+        }
+
+        ForgeRenderReason reason;
+        if (!showed)
+        {
+            reason = ForgeRenderReason.FirstLoad;
+        }
+        else if (moved)
+        {
+            reason = ForgeRenderReason.DataChanged;
+        }
+        else
+        {
+            reason = ForgeRenderReason.VersionChanged;
+        }
+
+        Publish(source, phase, reason);
+    }
+
+    private void DrawHeld(CancellationTokenSource source)
+    {
+        if (!Current(source) || State.Structure is not { } structure)
+        {
+            return;
+        }
+
+        var phase = Show(structure, ForgeRenderReason.DataChanged);
+        Commit(phase, state => state.Phase = phase);
     }
 
     private async Task CompleteCallback(CancellationTokenSource source)
