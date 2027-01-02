@@ -215,6 +215,49 @@ public sealed class PrimitiveTests
     }
 
     [Fact]
+    public void Render_shows_new_picker_choices_when_the_items_change()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "picker-items-change",
+              "pages": {
+                "home": {
+                  "name": "picker",
+                  "items": "choices",
+                  "value": { "lit": "Two" }
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+
+        var first = Assert.IsType<MauiReactor.Picker>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "choices": ["One", "Two"] }"""),
+            state));
+        Assert.Equal(["One", "Two"], Choices(first));
+
+        var second = Assert.IsType<MauiReactor.Picker>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "choices": ["Two", "Four"] }"""),
+            state));
+        Assert.NotSame(first, second);
+        Assert.Equal(["Two", "Four"], Choices(second));
+        Assert.Equal(0, Assigned(second, Microsoft.Maui.Controls.Picker.SelectedIndexProperty));
+        Assert.Equal("Two", Assigned(second, Microsoft.Maui.Controls.Picker.TitleProperty));
+
+        var third = Assert.IsType<MauiReactor.Picker>(Forge.Render(
+            document,
+            "home",
+            Data("""{ "choices": ["Two", "Four"] }"""),
+            state));
+        Assert.Same(second, third);
+    }
+
+    [Fact]
     public void Render_loads_an_image_address_from_the_server()
     {
         Forge.ClearComponents();
@@ -404,6 +447,81 @@ public sealed class PrimitiveTests
         Assert.Equal(1, Assigned(children[1], Microsoft.Maui.Controls.Grid.ColumnProperty));
         Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
         Assert.Equal(1, Assigned(children[2], Microsoft.Maui.Controls.Grid.RowProperty));
+    }
+
+    [Fact]
+    public void Render_places_a_rebuilt_grid_child_by_its_index()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-rebuilt-cell",
+              "pages": {
+                "home": {
+                  "name": "grid",
+                  "children": [
+                    { "name": "label", "value": { "lit": "A" } },
+                    { "name": "label", "value": { "lit": "B" } },
+                    { "name": "label", "value": "title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state));
+        var laid = Nodes(first);
+
+        var second = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "title": "Two" }"""), state));
+        var again = Nodes(second);
+
+        Assert.NotSame(first, second);
+        Assert.Same(laid[0], again[0]);
+        Assert.Same(laid[1], again[1]);
+        Assert.NotSame(laid[2], again[2]);
+        Assert.Equal(0, Assigned(again[0], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(again[0], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(again[1], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(1, Assigned(again[1], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(1, Assigned(again[2], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal(0, Assigned(again[2], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal("Two", Assigned(again[2], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Render_keeps_a_document_grid_cell_when_a_sibling_is_rebuilt()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "grid-authored-reuse",
+              "pages": {
+                "home": {
+                  "name": "grid",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "lit": "A" },
+                      "properties": { "gridColumn": 1, "gridRow": 0 }
+                    },
+                    { "name": "label", "value": "title" }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "title": "One" }"""), state));
+        var laid = Nodes(first);
+
+        var second = Assert.IsType<MauiReactor.Grid>(Forge.Render(document, "home", Data("""{ "title": "Two" }"""), state));
+        var again = Nodes(second);
+
+        Assert.NotSame(first, second);
+        Assert.Same(laid[0], again[0]);
+        Assert.Equal(1, Assigned(again[0], Microsoft.Maui.Controls.Grid.ColumnProperty));
+        Assert.Equal(0, Assigned(again[0], Microsoft.Maui.Controls.Grid.RowProperty));
+        Assert.Equal("Two", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
     }
 
     [Fact]
@@ -849,6 +967,19 @@ public sealed class PrimitiveTests
           }
         }
         """;
+
+    private static List<string> Choices(MauiReactor.Picker picker)
+    {
+        var source = ((MauiReactor.IPicker)picker).ItemsSource;
+        Assert.NotNull(source);
+        var choices = new List<string>();
+        foreach (var item in source)
+        {
+            choices.Add(Assert.IsType<string>(item));
+        }
+
+        return choices;
+    }
 
     private static JsonNode Data(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidOperationException("Expected a JSON document.");

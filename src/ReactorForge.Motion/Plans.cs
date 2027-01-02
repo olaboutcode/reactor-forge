@@ -12,4 +12,10 @@ internal sealed class Plans(Premiere premiere, Plans? next)
         visual = premiere.Bind(visual, id, self: false);
         return next is null ? visual : next.Bind(visual, id);
     }
+
+    internal void Seen(string? id)
+    {
+        premiere.Seen(id);
+        next?.Seen(id);
+    }
 }

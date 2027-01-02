@@ -27,4 +27,9 @@ internal static class MotionHook
     /// Binds this node's motions, then the ancestor motions whose target is this node's id.
     /// </summary>
     internal static Func<VisualNode, string?, object?, object?, VisualNode>? Bind { get; set; }
+
+    /// <summary>
+    /// Marks an ancestor motion whose target is this id as present. It does not bind.
+    /// </summary>
+    internal static Action<string?, object?>? Seen { get; set; }
 }

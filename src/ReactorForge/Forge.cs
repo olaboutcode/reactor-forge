@@ -567,12 +567,12 @@ public static class Forge
     /// A row that matches nothing, and a null item, throw <see cref="FormatException"/>.
     /// A path that starts with <c>state</c> reads <paramref name="state"/> when it is passed, or the screen's initial literals.
     /// A node that sets properties writes those packed records onto the component the factory returned.
-    /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns.
+    /// A layout primitive places its children on the matching MauiReactor node. A <c>grid</c> with several children places them in two columns. A cell named on the child is kept, and a child that was built again takes the cell its index implies.
     /// A <c>scrollView</c>, <c>vScrollView</c>, <c>hScrollView</c>, <c>border</c>, <c>contentView</c>, or <c>refreshView</c> with one child uses that child. Several children of one of those hosts sit in a <c>vStack</c>.
     /// <c>collectionView</c> and <c>carouselView</c> show each repeated prototype as an item. <c>Header</c>, <c>Footer</c>, and <c>EmptyView</c> can be a component. An indicator template is a component.
     /// <c>label</c>, <c>button</c>, <c>image</c>, <c>imageButton</c>, <c>entry</c>, <c>editor</c>, <c>searchBar</c>, <c>checkBox</c>, <c>switch</c>, <c>slider</c>, <c>stepper</c>, <c>datePicker</c>, <c>timePicker</c>, <c>picker</c>, <c>radioButton</c>, and <c>progressBar</c> map <c>value</c> onto the matching MauiReactor node.
-    /// A picker <c>items</c> value evaluates to an array of strings. The value selects a matching choice and is also the title.
-    /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it.
+    /// A picker <c>items</c> value evaluates to an array of strings. A new array replaces the choices. The value selects a matching choice and is also the title.
+    /// An <c>entry</c> with an <c>id</c> seeds that screen-state key from <c>value</c> when the bag does not hold it. A field this render shows is in a submit that names no fields.
     /// Keystrokes write the key and do not render again unless another node reads that key.
     /// The page entry is that body. Its <c>title</c> stays on the node for the host to apply. When <paramref name="page"/> is omitted and the document has one page, that page is used. Several pages and no name throw <see cref="InvalidOperationException"/>.
     /// A navigation calls <paramref name="onNavigation"/> to open a url, show a page, or go back. The handler receives the row and the screen state. A url is resolved against <paramref name="documentUrl"/> first. A <see cref="Presentation"/> of push or sheet is passed through. Forge does not choose the transition.
@@ -612,7 +612,7 @@ public static class Forge
         }
 
         var bag = state ?? ScreenState.From(document, name);
-        var inputs = InputsFor(root, data, document.Components, bag, reason);
+        var inputs = InputsFor(root, data, document.Components, bag);
         var outer = RenderFrame.Use(bag.Frame);
         var paths = Evaluation.Begin();
         try
@@ -632,14 +632,8 @@ public static class Forge
         ComponentNode root,
         JsonNode data,
         IReadOnlyDictionary<string, ComponentNode> templates,
-        ScreenState bag,
-        ForgeRenderReason reason)
+        ScreenState bag)
     {
-        if (reason == ForgeRenderReason.LocalLiteral && bag.Inputs is { } kept)
-        {
-            return kept;
-        }
-
         var inputs = new List<string>();
         EntryField.Seed(root, data, templates, bag, HasFactory, IsField, inputs);
         bag.Inputs = inputs;
@@ -719,6 +713,8 @@ public static class Forge
             : bind(visual, id, own, pending);
     }
 
+    private static void Seen(string? id, object? pending) => MotionHook.Seen?.Invoke(id, pending);
+
     private static VisualNode? Render(
         ComponentNode node,
         ComponentNode screen,
@@ -768,8 +764,9 @@ public static class Forge
             return null;
         }
 
-        if (take && frame is not null && frame.TryTake(scope, state, out var taken))
+        if (take && frame is not null && frame.TryTake(scope, state, out var taken, out _))
         {
+            Seen(node.Id, pending);
             return taken;
         }
 
@@ -804,9 +801,13 @@ public static class Forge
         var matched = slots.Matched(body);
         var frame = RenderFrame.Current;
         var print = frame?.Describe(node, value, scope, state) ?? "";
-        return frame is not null && frame.TryMatch(print, matched, scope, state, out var reused)
-            ? reused!
-            : Present(
+        if (frame is not null && frame.TryMatch(print, matched, scope, state, out var reused))
+        {
+            Seen(node.Id, pending);
+            return reused!;
+        }
+
+        return Present(
             node,
             screen,
             scope,
@@ -867,7 +868,8 @@ public static class Forge
         visual = visual.WithKey(node.Id ?? segment);
         visual = PlaceKeep.Attach(visual, node);
         visual = ApplyMotion(node.Id, visual, own, pending);
-        RenderFrame.Current?.Store(visual, print, matched, hold);
+        Layouts.NoteCell(node, visual);
+        RenderFrame.Current?.Store(visual, print, matched, hold, node.Id);
         return visual;
     }
 
@@ -954,6 +956,7 @@ public static class Forge
             var print = frame?.Describe(use, null, scope, state) ?? "";
             if (frame is not null && frame.TryMatch(print, children, scope, state, out var reused))
             {
+                Seen(use.Id, pending);
                 return reused;
             }
 
@@ -962,7 +965,8 @@ public static class Forge
             StateActions.Listen(visual, use.Actions, hold);
             Forms.Listen(visual, use.Actions, hold, inputs);
             visual = ApplyMotion(use.Id, visual, own, pending);
-            frame?.Store(visual, print, children, hold);
+            Layouts.NoteCell(use, visual);
+            frame?.Store(visual, print, children, hold, use.Id);
             return visual;
         }
         finally
@@ -1163,8 +1167,9 @@ public static class Forge
         var entered = frame?.Enter(segment) ?? 0;
         try
         {
-            if (frame is not null && frame.TryTake(item, state, out var taken))
+            if (frame is not null && frame.TryTake(item, state, out var taken, out var id))
             {
+                Seen(id, pending);
                 return taken!;
             }
 

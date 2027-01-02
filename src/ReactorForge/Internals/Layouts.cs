@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using MauiReactor;
 
@@ -10,6 +11,12 @@ namespace ReactorForge.Internals;
 internal static class Layouts
 {
     private static readonly Dictionary<string, Func<JsonNode?, IReadOnlyList<VisualNode>, VisualNode>> BuiltIn = [with(StringComparer.Ordinal)];
+
+    private static readonly ConditionalWeakTable<VisualNode, object> Authored = [];
+
+    private static readonly object Marker = new();
+
+    private static readonly string[] Cells = ["gridRow", "gridColumn", "gridRowSpan", "gridColumnSpan"];
 
     static Layouts()
     {
@@ -45,13 +52,13 @@ internal static class Layouts
         }
 
         const int columns = 2;
-        if (CellIsSet(children))
+        if (AuthorPlaced(children))
         {
-            // A set cell is kept. columns or rows on the grid replace these tracks.
+            // A cell the document set is kept. columns or rows on the grid replace these tracks.
             return Component.Grid(Track(Math.Max(children.Count, 2), "Auto"), Track(columns, "*"), children);
         }
 
-        // Several children with no cell fill two columns. A single child keeps the cell the document set.
+        // Several children with no document cell fill two columns. A single child keeps the cell the document set.
         var rows = (children.Count + columns - 1) / columns;
         for (var index = 0; index < children.Count; index++)
         {
@@ -62,15 +69,37 @@ internal static class Layouts
         return Component.Grid(Track(rows, "Auto"), Track(columns, "*"), children);
     }
 
-    private static bool CellIsSet(IReadOnlyList<VisualNode> children)
+    /// <summary>
+    /// Remembers a visual whose document sets a grid cell.
+    /// </summary>
+    internal static void NoteCell(ComponentNode node, VisualNode visual)
+    {
+        if (node.Properties is not { } properties || !AuthorsCell(properties))
+        {
+            return;
+        }
+
+        Authored.TryAdd(visual, Marker);
+    }
+
+    private static bool AuthorPlaced(IReadOnlyList<VisualNode> children)
     {
         for (var index = 0; index < children.Count; index++)
         {
-            var child = children[index];
-            if (child.HasPropertySet(Microsoft.Maui.Controls.Grid.ColumnProperty)
-                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.RowProperty)
-                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.ColumnSpanProperty)
-                || child.HasPropertySet(Microsoft.Maui.Controls.Grid.RowSpanProperty))
+            if (Authored.TryGetValue(children[index], out _))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AuthorsCell(IReadOnlyDictionary<string, PropertyValue> properties)
+    {
+        for (var index = 0; index < Cells.Length; index++)
+        {
+            if (properties.ContainsKey(Cells[index]))
             {
                 return true;
             }

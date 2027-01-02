@@ -39,6 +39,19 @@ internal sealed class Premiere
         return visual;
     }
 
+    internal void Seen(string? id)
+    {
+        foreach (var cue in _cues)
+        {
+            if (cue.Bound || !Matches(cue, id, self: false))
+            {
+                continue;
+            }
+
+            cue.Bound = true;
+        }
+    }
+
     internal void RequireBound()
     {
         foreach (var cue in _cues)

@@ -641,7 +641,7 @@ ForgeDsl.Button(ForgeDsl.Lit("Back"))
 
 `Submit` calls the handler registered with `Forge.Submit`. The handler receives the form name, the field snapshot, the current row, and the screen state.
 
-- The snapshot is the action's `fields`, or every entry `id` on the screen.
+- The snapshot is the action's `fields`, or every entry `id` this render shows. A false `when` leaves that id out.
 - The values are the screen state for those keys.
 - A form name alone omits the field list. A list of names sends those keys. An empty list sends an empty snapshot.
 - A submit with no handler throws `InvalidOperationException`.
@@ -720,7 +720,7 @@ A page can hold initial literals under `state`. `State(stateKey, text)`, `State(
 - A path that starts with `state` reads that bag.
 - A `set` action writes one key. `Toggle` flips a bool. A missing key starts at false, so the first toggle stores true. `Increment` adds a step, which defaults to 1. A missing key starts at 0. JSON writes `"increment": "count"` for 1, and `{ "key": "count", "by": 2 }` otherwise. An `entry` with an `id` uses that id as a key.
 - `triggers` on the page root maps a key to one `set`, `toggle`, or `increment`. It runs when that key's value changes. The initial copy does not run it. Writing the same value does not run it. The trigger's own writes do not run further triggers. A navigate, a popup, an intent, a submit, or a back action fails `Check` with `A trigger stays in the document.`
-- An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal.
+- An entry seeds that key from `value` when the value is a literal and the bag does not hold the key. A missing value stores nothing. An empty string is a literal. A field this render shows is in a submit that names no fields.
 - Keystrokes write the key and render again only when another node reads that key.
 - The lowered document stays cached while something holds it. The bag lives with the render, so a counter or a field can change while the structure stays put.
 - `Set`, `Toggle`, and `Increment` write the bag on tap, and the mounted view renders again.
@@ -815,8 +815,8 @@ A layout primitive places its children on the matching MauiReactor node. A colle
 - `vStack`, `hStack`, `grid`, `absoluteLayout`, and `flexLayout` place every child.
 - A `scrollView`, `vScrollView`, `hScrollView`, `border`, `contentView`, or `refreshView` with one child uses that child. Several children of one of those hosts sit in a `vStack`.
 - A refresh view hosts its child. A pull does not call an action.
-- A `grid` with several children and no cell places them in two columns.
-- When a child sets `gridColumn`, `gridRow`, `gridColumnSpan`, or `gridRowSpan`, the grid keeps every child's cell.
+- A `grid` with several children and no cell places them in two columns. A child that was built again takes the cell its index implies.
+- When a child sets `gridColumn`, `gridRow`, `gridColumnSpan`, or `gridRowSpan` in the document, the grid keeps every child's cell.
 - `Columns` and `Rows` replace the tracks.
 
 ```csharp
@@ -846,7 +846,7 @@ The node `value` is written onto the matching control after the factory returns 
 - `checkBox` and `switch` use a bool.
 - `slider`, `stepper`, and `progressBar` use a number.
 - `image` and `imageButton` use a picture. A string that ends in `.svg` or `.svgz` is drawn to a bitmap, because the platform decoder does not paint SVG. Any other string that contains `://` is a URI, and any other string is a file. An empty image-button source leaves the button with no source.
-- A picker `items` path is an array of strings. The value selects a matching choice and is also the title.
+- A picker `items` path is an array of strings. A new array replaces the choices. The value selects a matching choice and is also the title.
 - A date picker reads a date from its `date` property. A time picker reads a time from its `time` property. The node `value` sets that date or time when the evaluated JSON is already a date or a time.
 
 ```csharp
@@ -913,7 +913,7 @@ Motion is optional. `Reactor.Forge` and `Reactor.Forge.DSL` do not read or play 
 - `ConfigureMotion` on that callback installs playback, so a later `Forge.Parse` keeps a `motions` array.
 - Motion documents are written with `ForgeMotionDsl.Write`. An app that skips it leaves the array unread.
 - `ForgeView` uses `Forge.Parse`, so `ConfigureMotion` runs before that view loads.
-- `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`.
+- `Forge.Render` builds each recipe with `Motion.Define` or `Motion.Timeline` and binds it with `BindMotion`. A reused node is not bound again. A reused child still satisfies a parent target. A node built again binds and stays stopped.
 - Binding does not start playback. The page still receives only the visual.
 
 ### The player

@@ -3676,6 +3676,62 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Submit_includes_a_field_a_toggle_reveals()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "reveal-field",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "open": false },
+                  "children": [
+                    {
+                      "name": "button",
+                      "value": { "lit": "Open" },
+                      "actions": [ { "source": "tap", "toggle": "open" } ]
+                    },
+                    {
+                      "name": "entry",
+                      "id": "note",
+                      "value": { "lit": "Ada" },
+                      "when": { "path": "state.open" }
+                    },
+                    { "name": "button", "actions": [ { "source": "submit", "form": "draft" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("{}");
+        var state = ScreenState.From(document, "home");
+        IReadOnlyDictionary<string, JsonNode?>? fields = null;
+        Forge.Submit((_, snapshot, _, _) => fields = snapshot);
+        HashSet<string> keys = [with(StringComparer.Ordinal)];
+        keys.Add("open");
+
+        var closed = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        Click(Nodes(closed)[^1]);
+        Assert.NotNull(fields);
+        Assert.False(fields.ContainsKey("note"));
+
+        Click(Nodes(closed)[0]);
+        var opened = RenderLocal(document, data, state, keys);
+        var shown = Nodes(opened);
+        var entry = Assert.IsType<MauiReactor.Entry>(shown[1]);
+        Assert.Equal("Ada", Assigned(entry, Microsoft.Maui.Controls.Entry.TextProperty));
+        Click(shown[^1]);
+        Assert.Equal("Ada", fields["note"]?.GetValue<string>());
+
+        Type(entry, "Bea");
+        var again = Nodes(RenderLocal(document, data, state, keys));
+        Click(again[^1]);
+        Assert.Equal("Bea", fields["note"]?.GetValue<string>());
+        Assert.Equal("Bea", Assigned(Assert.IsType<MauiReactor.Entry>(again[1]), Microsoft.Maui.Controls.Entry.TextProperty));
+    }
+
+    [Fact]
     public void Submit_sends_an_empty_snapshot_when_fields_is_empty()
     {
         Forge.ClearComponents();

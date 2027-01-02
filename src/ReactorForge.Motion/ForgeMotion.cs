@@ -7,6 +7,7 @@ namespace ReactorForge.Motion;
 /// Binds Reactor.Motion recipes carried on a Reactor.Forge document.
 /// An app installs playback with <see cref="ForgeBuilderExtensions.ConfigureMotion"/> on <c>UseReactorForge</c>.
 /// <c>Forge.Render</c> binds each recipe with <c>BindMotion</c> and does not start it.
+/// A reused child still satisfies a parent target.
 /// Keep the <see cref="MotionPlayer"/> from <see cref="OnBind"/>, or put <c>Forward</c>, <c>Reverse</c>, <c>Pause</c>, <c>Reset</c>, or <c>Resume</c> on a button.
 /// The page still receives only that visual.
 /// </summary>
@@ -32,5 +33,6 @@ public static class ForgeMotion
         MotionHook.Push = Playback.Push;
         MotionHook.Chain = Playback.Chain;
         MotionHook.Bind = Playback.Bind;
+        MotionHook.Seen = Playback.Seen;
     }
 }

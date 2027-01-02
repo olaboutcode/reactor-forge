@@ -44,6 +44,14 @@ internal static class Playback
         return pending is Plans plans ? plans.Bind(visual, id) : visual;
     }
 
+    internal static void Seen(string? id, object? pending)
+    {
+        if (pending is Plans plans)
+        {
+            plans.Seen(id);
+        }
+    }
+
     private static VisualNode Arm(VisualNode visual, PlayerCall call)
     {
         if (visual is MauiReactor.Button button)

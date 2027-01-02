@@ -61,7 +61,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. A list keeps a row whose content did not change, and it does not clear the item list. A row is rebuilt when a state key it or its cases read has changed, when the version changes, and when the navigation handlers change. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
+`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. A list keeps a row whose content did not change, and it does not clear the item list. A row is rebuilt when a state key it or its cases read has changed, when the version changes, and when the navigation handlers change. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. A reused child still satisfies a parent target. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
 
 ### 1. First load (cold, no cache)
 
@@ -77,7 +77,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 - `Data` is a new node and the loaded structure has the same `version`. There is no fetch.
 - The view already holds the lowered document, so this path does not call `Parse`.
 - `Show` is `DataChanged`, once. A node whose values and children are unchanged is the same `VisualNode`. A node that changed is built again. Places on the same `id` are `PositionRestored`. The bag stays.
-- A reused node is not bound again, so a player already started keeps running. A rebuilt node binds and stays stopped.
+- A reused node is not bound again, so a player already started keeps running. A rebuilt node binds and stays stopped. A reused child still satisfies a parent target.
 - A later render with no new input returns that tree and does not start another render.
 - The user sees the same layout with the new values.
 - `VersionUnchanged` is the later fetch that matches a body already drawn from cache. That path returns before `Show`.

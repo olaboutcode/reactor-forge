@@ -50,6 +50,51 @@ public sealed class MotionTests
     }
 
     [Fact]
+    public void Render_satisfies_a_parent_target_when_the_child_is_reused()
+    {
+        var document = Forge.Parse("""
+            {
+              "version": "motion-reused-child",
+              "pages": {
+                "show": {
+                  "name": "vStack",
+                  "motions": [
+                    {
+                      "target": "title",
+                      "steps": [
+                        { "fadeIn": true },
+                        { "withDuration": 280 }
+                      ]
+                    }
+                  ],
+                  "children": [
+                    { "name": "label", "id": "title", "value": { "lit": "Title" } },
+                    { "name": "label", "id": "note", "value": "note" }
+                  ]
+                }
+              }
+            }
+            """);
+        var state = ScreenState.From(document, "show");
+        var first = Assert.IsType<VStack>(Forge.Render(document, "show", Data("""{ "note": "One" }"""), state));
+        var title = Nodes(first)[0];
+        var recipe = Bound(title);
+        Assert.Equal(280u, recipe.Duration);
+        Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(title)));
+
+        var second = Assert.IsType<VStack>(Forge.Render(document, "show", Data("""{ "note": "Two" }"""), state));
+        var again = Nodes(second);
+
+        Assert.NotSame(first, second);
+        Assert.Same(title, again[0]);
+        Assert.Same(recipe, Bound(again[0]));
+        Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(again[0])));
+        Assert.Equal("Title", Assigned(Assert.IsType<MauiReactor.Label>(Assert.Single(Nodes(again[0]))), Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.NotSame(Nodes(first)[1], again[1]);
+        Assert.Equal("Two", Assigned(Assert.IsType<MauiReactor.Label>(again[1]), Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
     public void Render_plays_a_recipe_on_the_carrying_node()
     {
         var document = Forge.Parse("""

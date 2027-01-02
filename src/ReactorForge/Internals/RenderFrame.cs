@@ -158,7 +158,7 @@ internal sealed class RenderFrame
         return false;
     }
 
-    internal bool TryTake(JsonNode? scope, ScreenState state, out VisualNode? visual)
+    internal bool TryTake(JsonNode? scope, ScreenState state, out VisualNode? visual, out string? id)
     {
         var path = _stack.Peek().Path;
         // A local literal can select a different row element. The previous visual belongs to the previous element.
@@ -168,6 +168,7 @@ internal sealed class RenderFrame
             || !ReferenceEquals(kept.Hold.Node, scope))
         {
             visual = null;
+            id = null;
             return false;
         }
 
@@ -179,6 +180,7 @@ internal sealed class RenderFrame
         depth.Children = kept.Children;
         depth.Tokens = kept.Tokens;
         depth.FieldId = kept.FieldId;
+        depth.Id = kept.Id;
         foreach (var read in kept.Own)
         {
             depth.Own.Add(read);
@@ -191,6 +193,7 @@ internal sealed class RenderFrame
 
         Pop(keep: true);
         visual = kept.Visual;
+        id = kept.Id;
         return true;
     }
 
@@ -215,18 +218,20 @@ internal sealed class RenderFrame
         depth.Print = print;
         depth.Hold = kept.Hold;
         depth.Children = kept.Children;
+        depth.Id = kept.Id;
         Pop(keep: true);
         visual = kept.Visual;
         return true;
     }
 
-    internal void Store(VisualNode visual, string print, IReadOnlyList<VisualNode> children, ScopeHold hold)
+    internal void Store(VisualNode visual, string print, IReadOnlyList<VisualNode> children, ScopeHold hold, string? id)
     {
         var depth = _stack.Peek();
         depth.Visual = visual;
         depth.Print = print;
         depth.Hold = hold;
         depth.Children = [.. children];
+        depth.Id = id;
         Pop(keep: true);
     }
 
@@ -251,6 +256,7 @@ internal sealed class RenderFrame
         AppendFormulas(builder, node.PropertyFormulas, scope, state);
         AppendFormulas(builder, node.CustomFormulas, scope, state);
         AppendActions(builder, node.Actions, scope, state);
+        AppendPicker(builder, node, scope, state);
         if (UsesToken(node))
         {
             _stack.Peek().Tokens = true;
@@ -354,6 +360,16 @@ internal sealed class RenderFrame
     private static bool Under(string path, string prefix) =>
         string.Equals(path, prefix, StringComparison.Ordinal)
         || path.StartsWith(prefix + Separator, StringComparison.Ordinal);
+
+    private static void AppendPicker(StringBuilder builder, ComponentNode node, JsonNode scope, ScreenState state)
+    {
+        if (!string.Equals(node.Name, "picker", StringComparison.Ordinal) || node.Items is null)
+        {
+            return;
+        }
+
+        builder.Append('\u001f').Append(ItemList.Read(node, scope, state).Rows.ToJsonString());
+    }
 
     private static void AppendStyle(StringBuilder builder, ComponentNode node, JsonNode scope, ScreenState state)
     {
@@ -552,6 +568,8 @@ internal sealed class RenderFrame
 
         internal bool Tokens { get; set; }
 
+        internal string? Id { get; set; }
+
         internal Kept Keep() => new(
             Visual ?? throw new InvalidOperationException("A reused node has no visual."),
             Print,
@@ -560,7 +578,8 @@ internal sealed class RenderFrame
             FieldId,
             Hold,
             Children,
-            Tokens);
+            Tokens,
+            Id);
     }
 
     private sealed class Kept(
@@ -571,7 +590,8 @@ internal sealed class RenderFrame
         string? fieldId,
         ScopeHold hold,
         VisualNode[] children,
-        bool tokens)
+        bool tokens,
+        string? id)
     {
         internal VisualNode Visual { get; } = visual;
 
@@ -588,5 +608,7 @@ internal sealed class RenderFrame
         internal VisualNode[] Children { get; } = children;
 
         internal bool Tokens { get; } = tokens;
+
+        internal string? Id { get; } = id;
     }
 }
