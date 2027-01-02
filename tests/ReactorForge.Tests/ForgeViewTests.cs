@@ -657,6 +657,111 @@ public sealed class ForgeViewTests
         Assert.Null(Placed(replaced, PlaceMark.VerticalOffsetProperty));
     }
 
+    [Fact]
+    public void A_tap_after_migration_shows_the_new_count()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var first = Loaded("""
+            {
+              "version": "114-migrate",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "count": 0 },
+                  "children": [
+                    { "name": "label", "value": "state.count" },
+                    { "name": "button", "value": { "lit": "Add" }, "actions": [ { "increment": "count" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var laid = Nodes(first.Render());
+        Assert.Equal("0", Value(laid[0]));
+        var button = Assert.IsType<MauiReactor.Button>(laid[1]);
+        Own(button, first);
+
+        Click(button);
+        Assert.Equal("1", Value(Nodes(first.Render())[0]));
+
+        var second = new ForgeView();
+        Share(first, second);
+        Migrate(first, second);
+        Assert.Equal("1", Value(Nodes(second.Render())[0]));
+
+        Click(button);
+        Assert.Equal("2", Value(Nodes(second.Render())[0]));
+    }
+
+    [Fact]
+    public void A_trigger_refreshes_the_node_that_reads_the_key_it_wrote()
+    {
+        Forge.ClearComponents();
+        using var services = Services(new CountingHandler("{}"));
+        var view = Loaded("""
+            {
+              "version": "114-trigger",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "state": { "count": 0, "label": "None" },
+                  "triggers": { "count": { "set": { "label": "One" } } },
+                  "children": [
+                    { "name": "label", "value": "state.count" },
+                    { "name": "label", "value": "state.label" },
+                    { "name": "label", "value": { "lit": "Still" } },
+                    { "name": "button", "value": { "lit": "Add" }, "actions": [ { "increment": "count" } ] }
+                  ]
+                }
+              }
+            }
+            """);
+        var laid = Nodes(view.Render());
+        var count = Assert.IsType<MauiReactor.Label>(laid[0]);
+        var caption = Assert.IsType<MauiReactor.Label>(laid[1]);
+        var still = Assert.IsType<MauiReactor.Label>(laid[2]);
+        Assert.Equal("0", Value(count));
+        Assert.Equal("None", Value(caption));
+        Assert.Equal("Still", Value(still));
+        Own(Assert.IsType<MauiReactor.Button>(laid[3]), view);
+
+        Click(laid[3]);
+        var next = Nodes(view.Render());
+
+        Assert.Equal("1", Value(next[0]));
+        Assert.Equal("One", Value(next[1]));
+        Assert.Equal("Still", Value(next[2]));
+        Assert.NotSame(count, next[0]);
+        Assert.NotSame(caption, next[1]);
+        Assert.Same(still, next[2]);
+    }
+
+    private static ForgeView Loaded(string json)
+    {
+        var view = new ForgeView();
+        view.State.Structure = json;
+        view.State.Data = new JsonObject();
+        view.State.Page = "home";
+        view.State.Phase = new Rendered(new MauiReactor.Label());
+        return view;
+    }
+
+    private static void Share(ForgeView source, ForgeView target)
+    {
+        var setter = typeof(IComponentWithState).GetProperty(nameof(IComponentWithState.State))
+            ?.GetSetMethod(nonPublic: true);
+        Assert.NotNull(setter);
+        setter.Invoke(target, [source.State]);
+    }
+
+    private static void Migrate(ForgeView source, ForgeView target)
+    {
+        var method = typeof(ForgeView).GetMethod("OnMigrating", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(method);
+        method.Invoke(source, [target]);
+    }
+
     private static ServiceContext Services(HttpMessageHandler handler) =>
         new(collection => collection.AddSingleton<IForgeService>(_ => new ForgeService(new HttpClient(handler))));
 

@@ -35,4 +35,13 @@ public sealed class ForgeViewState
     internal CancellationTokenSource? Load { get; set; }
 
     internal Task? Work { get; set; }
+
+    internal ForgeRenderReason PendingReason { get; set; }
+
+    internal HashSet<string> LiteralKeys { get; } = [with(StringComparer.Ordinal)];
+
+    internal int Epoch { get; set; }
+
+    // Drawn starts behind Epoch so the first render runs.
+    internal int Drawn { get; set; } = -1;
 }

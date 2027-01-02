@@ -140,6 +140,11 @@ internal static class Evaluation
     {
         if (segments.Count > 0 && string.Equals(segments[0], "state", StringComparison.Ordinal))
         {
+            if (segments.Count > 1)
+            {
+                RenderFrame.Current?.Note(segments[1]);
+            }
+
             return Walk(segments.Count == 1 ? null : state?.Read(segments[1]), segments, 2);
         }
 

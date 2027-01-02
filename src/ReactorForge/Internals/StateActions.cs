@@ -77,32 +77,18 @@ internal static class StateActions
             {
                 state.Scope = scope;
                 BagActions.Run(action.Command, scope, state);
-                Note(action.Command, container as ForgeView);
             }
         }
 
-        container?.InvalidateComponent();
-    }
-
-    private static void Note(Document.Command command, ForgeView? view)
-    {
-        switch (command)
+        if (container is ForgeView view)
         {
-            case Store store:
-                for (var index = 0; index < store.Assignments.Count; index++)
-                {
-                    view?.NoteLiteral(store.Assignments[index].StateKey);
-                }
-
-                break;
-            case Toggle toggle:
-                view?.NoteLiteral(toggle.StateKey);
-                break;
-            case Increment increment:
-                view?.NoteLiteral(increment.StateKey);
-                break;
-            default:
-                break;
+            view.NoteLiterals(state.DrainChanged());
         }
+        else
+        {
+            state.ClearChanged();
+        }
+
+        container?.InvalidateComponent();
     }
 }

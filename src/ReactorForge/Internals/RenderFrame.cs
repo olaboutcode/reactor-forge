@@ -104,6 +104,16 @@ internal sealed class RenderFrame
 
     internal void Drop() => Pop(keep: false);
 
+    internal void Note(string key)
+    {
+        if (_stack.Count == 0)
+        {
+            return;
+        }
+
+        _stack.Peek().Reads.Add(key);
+    }
+
     internal bool TryTake(JsonNode? scope, ScreenState state, out VisualNode? visual)
     {
         var path = _stack.Peek().Path;
@@ -245,19 +255,22 @@ internal sealed class RenderFrame
     {
         var depth = _stack.Pop();
         _depth--;
-        if (!keep)
+        if (keep)
         {
-            return;
+            _next[depth.Path] = depth.Keep();
         }
 
-        _next[depth.Path] = depth.Keep();
         if (_stack.Count == 0)
         {
             return;
         }
 
         var parent = _stack.Peek();
-        parent.Tokens |= depth.Tokens;
+        if (keep)
+        {
+            parent.Tokens |= depth.Tokens;
+        }
+
         foreach (var read in depth.Reads)
         {
             parent.Reads.Add(read);

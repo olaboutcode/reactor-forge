@@ -105,23 +105,24 @@ public partial class ForgeView : Component<ForgeViewState>
 
     Action<ForgeIntent>? _propIntent;
 
-    ForgeRenderReason _pendingReason;
-
-    int _epoch;
-
-    int _drawn = -1;
-
-    readonly HashSet<string> _literalKeys = [with(StringComparer.Ordinal)];
-
-    bool Due => _drawn != _epoch;
+    bool Due => State.Drawn != State.Epoch;
 
     /// <summary>
-    /// The next render of this view is a local literal write of <paramref name="stateKey"/>.
+    /// The next render of this view is a local literal write of the keys that changed.
     /// </summary>
-    internal void NoteLiteral(string stateKey)
+    internal void NoteLiterals(IReadOnlySet<string> keys)
     {
-        _pendingReason = ForgeRenderReason.LocalLiteral;
-        _literalKeys.Add(stateKey);
+        if (keys.Count == 0)
+        {
+            return;
+        }
+
+        State.PendingReason = ForgeRenderReason.LocalLiteral;
+        foreach (var key in keys)
+        {
+            State.LiteralKeys.Add(key);
+        }
+
         Touch();
     }
 
@@ -202,8 +203,8 @@ public partial class ForgeView : Component<ForgeViewState>
 
         if (dataChanged || pageChanged || handlersChanged)
         {
-            _literalKeys.Clear();
-            _pendingReason = Reasons(dataChanged, pageChanged, handlersChanged);
+            State.LiteralKeys.Clear();
+            State.PendingReason = Reasons(dataChanged, pageChanged, handlersChanged);
             Touch();
         }
     }
@@ -226,14 +227,6 @@ public partial class ForgeView : Component<ForgeViewState>
         next._propNavigation = _propNavigation;
         next._propIntent = _propIntent;
         next._propLoad = _propLoad;
-        next._pendingReason = _pendingReason;
-        next._epoch = _epoch;
-        next._drawn = _drawn;
-        next._literalKeys.Clear();
-        foreach (var key in _literalKeys)
-        {
-            next._literalKeys.Add(key);
-        }
     }
 
     /// <summary>
@@ -329,16 +322,16 @@ public partial class ForgeView : Component<ForgeViewState>
     {
         if (reason == ForgeRenderReason.None)
         {
-            reason = _pendingReason == ForgeRenderReason.None
+            reason = State.PendingReason == ForgeRenderReason.None
                 ? ForgeRenderReason.Invalidated
-                : _pendingReason;
+                : State.PendingReason;
         }
 
-        var keys = _literalKeys.Count == 0
+        var keys = State.LiteralKeys.Count == 0
             ? null
-            : new HashSet<string>(_literalKeys, StringComparer.Ordinal);
-        _pendingReason = ForgeRenderReason.None;
-        _literalKeys.Clear();
+            : new HashSet<string>(State.LiteralKeys, StringComparer.Ordinal);
+        State.PendingReason = ForgeRenderReason.None;
+        State.LiteralKeys.Clear();
         DebugHook.Report(ForgeDebugKind.RenderStarted, reason);
         try
         {
@@ -410,9 +403,9 @@ public partial class ForgeView : Component<ForgeViewState>
             || string.Equals(held.Version, Forge.VersionOf(structure), StringComparison.Ordinal);
     }
 
-    private void Touch() => _epoch++;
+    private void Touch() => State.Epoch++;
 
-    private void MarkDrawn() => _drawn = _epoch;
+    private void MarkDrawn() => State.Drawn = State.Epoch;
 
     private static ForgeRenderReason Reasons(bool dataChanged, bool pageChanged, bool handlersChanged)
     {

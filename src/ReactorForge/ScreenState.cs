@@ -14,6 +14,10 @@ public sealed class ScreenState
 
     readonly Dictionary<string, Document.Command> triggers = [with(StringComparer.Ordinal)];
 
+    static readonly HashSet<string> None = [with(StringComparer.Ordinal)];
+
+    readonly HashSet<string> changed = [with(StringComparer.Ordinal)];
+
     int used;
 
     bool quiet;
@@ -67,8 +71,23 @@ public sealed class ScreenState
         }
 
         state.quiet = false;
+        state.changed.Clear();
         return state;
     }
+
+    internal IReadOnlySet<string> DrainChanged()
+    {
+        if (changed.Count == 0)
+        {
+            return None;
+        }
+
+        var copy = new HashSet<string>(changed, StringComparer.Ordinal);
+        changed.Clear();
+        return copy;
+    }
+
+    internal void ClearChanged() => changed.Clear();
 
     internal JsonNode? Read(string key) => bag.TryGetValue(key, out var value) ? value : null;
 
@@ -84,10 +103,16 @@ public sealed class ScreenState
         }
 
         var previous = bag.TryGetValue(key, out var old) ? old : null;
-        var changed = !JsonNode.DeepEquals(previous, value);
+        var differs = !JsonNode.DeepEquals(previous, value);
         bag[key] = value;
         used = next;
-        if (changed && !quiet)
+        if (!differs)
+        {
+            return;
+        }
+
+        changed.Add(key);
+        if (!quiet)
         {
             Fire(key);
         }

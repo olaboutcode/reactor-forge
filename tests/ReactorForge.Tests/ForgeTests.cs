@@ -2560,6 +2560,80 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void An_expandable_opens_and_closes_on_a_local_literal()
+    {
+        Forge.ClearComponents();
+        var document = ExpandablePage();
+        var data = Data("{}");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", data, state));
+        var closed = Nodes(first);
+        Assert.Equal("Details", Assigned(closed[0], Microsoft.Maui.Controls.Button.TextProperty));
+        Assert.Empty(Nodes(closed[1]));
+        Click(closed[0]);
+        HashSet<string> keys = [with(StringComparer.Ordinal)];
+        keys.Add("open");
+
+        var opened = RenderLocal(document, data, state, keys);
+        var shown = Nodes(opened);
+        Assert.Equal("The body", Assigned(Assert.Single(Nodes(shown[1])), Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.NotSame(closed[1], shown[1]);
+
+        Click(shown[0]);
+        var again = Nodes(RenderLocal(document, data, state, keys));
+
+        Assert.Empty(Nodes(again[1]));
+        Assert.NotSame(shown[1], again[1]);
+    }
+
+    private static ForgeDocument ExpandablePage() => Forge.Parse("""
+        {
+          "version": "114-expandable",
+          "pages": {
+            "home": {
+              "name": "vStack",
+              "state": { "open": false },
+              "properties": { "spacing": 8 },
+              "children": [
+                {
+                  "name": "button",
+                  "value": { "lit": "Details" },
+                  "actions": [ { "source": "tap", "set": { "open": { "not": { "path": "state.open" } } } } ]
+                },
+                {
+                  "name": "state",
+                  "value": "state.open",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": { "lit": "The body" },
+                      "case": { "eq": [ { "path": "state.open" }, true ] }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+        """);
+
+    private static MauiReactor.VStack RenderLocal(
+        ForgeDocument document,
+        JsonNode data,
+        ScreenState state,
+        IReadOnlySet<string> keys) =>
+        Assert.IsType<MauiReactor.VStack>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            null,
+            null,
+            ForgeRenderReason.LocalLiteral,
+            keys));
+
+    [Fact]
     public void Render_fails_when_an_items_expression_is_not_an_array()
     {
         Forge.ClearComponents();

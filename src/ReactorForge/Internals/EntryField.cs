@@ -6,7 +6,7 @@ namespace ReactorForge.Internals;
 /// <summary>
 /// Seeds an entry id from a literal and writes keystrokes into screen state.
 /// A missing value stores nothing.
-/// A keystroke asks the mounted component to render again only when another node reads that key.
+/// A keystroke asks the mounted component to render again when another node reads that key or a trigger wrote another key.
 /// </summary>
 internal static class EntryField
 {
@@ -20,8 +20,25 @@ internal static class EntryField
         ScreenState state,
         Func<string, bool> isFactory,
         Func<ComponentNode, bool> isField,
-        List<string> inputs) =>
-        SeedNode(screen, scope, templates, state, isFactory, isField, inputs, [with(StringComparer.Ordinal)]);
+        List<string> inputs)
+    {
+        try
+        {
+            SeedNode(
+                screen,
+                scope,
+                templates,
+                state,
+                isFactory,
+                isField,
+                inputs,
+                [with(StringComparer.Ordinal)]);
+        }
+        finally
+        {
+            state.ClearChanged();
+        }
+    }
 
     internal static void Listen(
         MauiReactor.Entry entry,
@@ -44,16 +61,19 @@ internal static class EntryField
             state.Fired = false;
             state.Scope = scope;
             state.Write(id, JsonValue.Create(args.NewTextValue ?? ""));
-            if (state.Fired || OtherReads(screen, templates, id, node, isFactory))
+            var changed = state.DrainChanged();
+            if (changed.Count == 0 || (!state.Fired && !OtherReads(screen, templates, id, node, isFactory)))
             {
-                var container = ((IVisualNode)entry).GetContainerComponent();
-                if (container is ForgeView view)
-                {
-                    view.NoteLiteral(id);
-                }
-
-                container?.InvalidateComponent();
+                return;
             }
+
+            var container = ((IVisualNode)entry).GetContainerComponent();
+            if (container is ForgeView view)
+            {
+                view.NoteLiterals(changed);
+            }
+
+            container?.InvalidateComponent();
         });
     }
 
