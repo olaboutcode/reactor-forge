@@ -1227,7 +1227,9 @@ A new `Data` value renders the structure already loaded and keeps that page's sc
 
 - The view stays on `Loading` until the callback completes, then renders with that node.
 - A new `DataKey`, and a new `Url`, cancel the one still running. A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
-- A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`.
+- A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A later `Data` node, a new `DataKey`, and `Refresh` leave that phase.
+- With no structure yet, that node or key starts a load. A structure already held renders the new `Data` node with `DataChanged` and does not fetch. A new `DataKey` on that failed page starts a load.
+- `Refresh` cancels the load still running and fetches. The rendered tree stays until that load publishes. A failed message stays until that publish. A second failure replaces the message.
 - A callback that returns null renders against an empty object.
 - The view awaits the callback and passes that node to `Load`. A new `Url`, and a new `Cache`, cancel the previous load.
 

@@ -18,6 +18,7 @@ namespace ReactorForge;
 /// A missing key does not reload when the delegate changes.
 /// A cancelled callback does not become <see cref="Failed"/>.
 /// Any other exception from the callback becomes <see cref="Failed"/>.
+/// A later <c>Data</c> node, a new <c>DataKey</c>, and <c>Refresh</c> leave that phase.
 /// A callback that returns null renders against an empty object.
 /// The view awaits the callback and passes that node to <c>Load</c>.
 /// A new <c>Url</c> cancels the previous load.
@@ -82,7 +83,7 @@ public partial class ForgeView : Component<ForgeViewState>
     /// A new <c>DataKey</c> cancels the one still running.
     /// A new delegate with the same key does not. A missing key does not reload when the delegate changes.
     /// A cancelled callback does not become <see cref="Failed"/>.
-    /// Any other exception becomes <see cref="Failed"/>.
+    /// Any other exception becomes <see cref="Failed"/>. A later <c>Data</c> node, a new <c>DataKey</c>, and <c>Refresh</c> leave that phase.
     /// A null node renders against an empty object.
     /// A later <c>Data</c> node replaces this callback.
     /// </summary>
@@ -100,6 +101,7 @@ public partial class ForgeView : Component<ForgeViewState>
     /// Keys the data callback. The comparison is ordinal.
     /// A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
     /// A new key cancels the callback still running. On a page that already has a structure, that callback renders the structure already held and does not fetch.
+    /// A failed page starts a load instead.
     /// </summary>
     /// <param name="key">The callback key, or null when the callback has no key.</param>
     public ForgeView DataKey(string? key)
@@ -107,6 +109,12 @@ public partial class ForgeView : Component<ForgeViewState>
         _dataKey = key;
         return this;
     }
+
+    /// <summary>
+    /// Cancels the load still running and fetches again.
+    /// The rendered tree stays until that load publishes. A failed message stays until that publish. A second failure replaces the message.
+    /// </summary>
+    public void Refresh() => Start(refresh: false);
 
     string? _propUrl;
 
@@ -180,6 +188,7 @@ public partial class ForgeView : Component<ForgeViewState>
     /// <summary>
     /// Renders again when data, the page, or a host handler changes, and loads again when the URL, the cache policy, or the data key changes.
     /// A new <c>DataKey</c> loads that callback. The same key does not. A loaded page keeps its screen state.
+    /// A failed phase does not return early. A corrected data node or a new data key leaves it.
     /// </summary>
     protected override void OnPropsChanged()
     {
@@ -191,6 +200,7 @@ public partial class ForgeView : Component<ForgeViewState>
         var pageChanged = !string.Equals(_propPage, _page, StringComparison.Ordinal);
         var handlersChanged = !ReferenceEquals(_propNavigation, _onNavigation)
             || !ReferenceEquals(_propIntent, _onIntent);
+        var failed = State.Phase is Failed;
         Remember(callback);
         if (urlChanged || cacheChanged)
         {
@@ -206,6 +216,12 @@ public partial class ForgeView : Component<ForgeViewState>
 
         if (callbackChanged)
         {
+            if (failed)
+            {
+                Recover(callback);
+                return;
+            }
+
             Follow(callback);
             return;
         }
@@ -213,6 +229,11 @@ public partial class ForgeView : Component<ForgeViewState>
         if (dataChanged)
         {
             State.Data = _data;
+            if (failed)
+            {
+                Recover(null);
+                return;
+            }
         }
 
         if (Busy() || State.Structure is null)
@@ -320,6 +341,22 @@ public partial class ForgeView : Component<ForgeViewState>
     {
         return (_propLoad is not null) != (callback is not null)
             || (callback is not null && !string.Equals(_propDataKey, _dataKey, StringComparison.Ordinal));
+    }
+
+    private void Recover(Func<CancellationToken, Task<JsonNode?>>? callback)
+    {
+        if (callback is null && State.Structure is { } loaded)
+        {
+            State.Data = _data;
+            Stop();
+            var phase = Show(loaded, ForgeRenderReason.DataChanged);
+            Commit(phase, state => state.Phase = phase);
+            return;
+        }
+
+        State.Data = callback is null ? _data : null;
+        Apply(state => state.Phase = new Loading());
+        Start(refresh: false);
     }
 
     private void Follow(Func<CancellationToken, Task<JsonNode?>>? callback)
@@ -511,7 +548,7 @@ public partial class ForgeView : Component<ForgeViewState>
         var source = new CancellationTokenSource();
         State.Load = source;
         previous?.Cancel();
-        State.Work = refresh ? Refresh(source) : Load(url, source);
+        State.Work = refresh ? CompleteCallback(source) : Load(url, source);
     }
 
     private void Stop()
@@ -572,7 +609,7 @@ public partial class ForgeView : Component<ForgeViewState>
         }
     }
 
-    private async Task Refresh(CancellationTokenSource source)
+    private async Task CompleteCallback(CancellationTokenSource source)
     {
         try
         {

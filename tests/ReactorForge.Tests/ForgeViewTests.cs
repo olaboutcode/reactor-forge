@@ -163,6 +163,181 @@ public sealed class ForgeViewTests
     }
 
     [Fact]
+    public async Task A_corrected_data_node_leaves_a_failed_callback()
+    {
+        var handler = new CountingHandler(Page("120-callback", "title"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(_ => Task.FromException<JsonNode?>(new InvalidOperationException("missing row")));
+        Mount(view);
+        await Done(view);
+        view.Data(Data("""{"title":"One"}"""));
+        Changed(view);
+        await Done(view);
+
+        Assert.Equal("One", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task A_failed_render_recovers_on_the_next_data_node()
+    {
+        var events = new List<ForgeDebugEvent>();
+        DebugHook.Handler = events.Add;
+        try
+        {
+            var handler = new CountingHandler(Lower("120-render"));
+            using var services = Services(handler);
+            var view = new ForgeView()
+                .Url("http://localhost/forge")
+                .Data(Data("""{"title":"One"}"""))
+                .Page("home");
+            Mount(view);
+            await Done(view);
+            view.Data(Data("""{"title":1}"""));
+            Changed(view);
+            Assert.Equal("toLower needs text.", FailedMessage(view));
+            events.Clear();
+
+            view.Data(Data("""{"title":"Three"}"""));
+            Changed(view);
+
+            Assert.Equal("three", Text(view.Render()));
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, handler.Count);
+            Assert.Contains(
+                events,
+                static item => item.Kind == ForgeDebugKind.RenderStarted
+                    && item.Reason is { } flags
+                    && flags.HasFlag(ForgeRenderReason.DataChanged));
+        }
+        finally
+        {
+            DebugHook.Handler = null;
+        }
+    }
+
+    [Fact]
+    public async Task A_new_data_key_while_failed_fetches_again()
+    {
+        var handler = new CountingHandler(Lower("120-key"));
+        using var services = Services(handler);
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(Data("""{"title":"One"}"""))
+            .Page("home");
+        Mount(view);
+        await Done(view);
+        view.Data(Data("""{"title":1}"""));
+        Changed(view);
+        Assert.Equal("toLower needs text.", FailedMessage(view));
+
+        view.DataKey("retry").Data(_ => Task.FromResult<JsonNode?>(Data("""{"title":"Three"}""")));
+        Changed(view);
+        await Done(view);
+
+        Assert.Equal("three", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(2, handler.Count);
+    }
+
+    [Fact]
+    public async Task Refresh_after_failed_fetches_again()
+    {
+        var handler = new ScriptedHandler
+        {
+            Status = HttpStatusCode.InternalServerError,
+            Body = "{}",
+        };
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge").Data(Data("""{"title":"One"}"""));
+        Mount(view);
+        await Done(view);
+        var failed = FailedMessage(view);
+        Assert.Contains("500", failed, StringComparison.Ordinal);
+
+        handler.Hold = true;
+        handler.Status = HttpStatusCode.OK;
+        handler.Body = Page("120-refresh", "title");
+        view.Refresh();
+        Assert.Equal(failed, FailedMessage(view));
+        handler.Release();
+        await Done(view);
+
+        Assert.Equal("One", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(2, handler.Count);
+    }
+
+    [Fact]
+    public async Task Refresh_replaces_a_second_failure()
+    {
+        var handler = new ScriptedHandler
+        {
+            Status = HttpStatusCode.InternalServerError,
+            Body = "{}",
+        };
+        using var services = Services(handler);
+        var view = new ForgeView().Url("http://localhost/forge");
+        Mount(view);
+        await Done(view);
+        Assert.Contains("500", FailedMessage(view), StringComparison.Ordinal);
+
+        handler.Status = HttpStatusCode.NotFound;
+        view.Refresh();
+        await Done(view);
+
+        var message = FailedMessage(view);
+        Assert.Contains("404", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("500", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Refresh_cancels_the_callback_and_keeps_the_tree()
+    {
+        var handler = new CountingHandler(Page("120-keep", "title"));
+        using var services = Services(handler);
+        var waiting = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var next = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var view = new ForgeView()
+            .Url("http://localhost/forge")
+            .Data(token =>
+            {
+                calls++;
+                return calls switch
+                {
+                    1 => Task.FromResult<JsonNode?>(Data("""{"title":"One"}""")),
+                    2 => waiting.Task.WaitAsync(token),
+                    _ => next.Task.WaitAsync(token),
+                };
+            })
+            .Page("home");
+        Mount(view);
+        await Done(view);
+        var tree = view.Render();
+        view.Refresh();
+        var running = view.State.Work ?? throw new InvalidOperationException("Expected a refresh.");
+        Assert.Same(tree, view.Render());
+        Assert.True(view.State.Phase is Rendered);
+
+        view.Refresh();
+        Assert.Same(tree, view.Render());
+        Assert.True(view.State.Phase is Rendered);
+        next.SetResult(Data("""{"title":"Two"}"""));
+        await Done(view);
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        waiting.SetResult(Data("""{"title":"Late"}"""));
+
+        Assert.Equal("Two", Text(view.Render()));
+        Assert.True(view.State.Phase is Rendered);
+        Assert.Equal(3, calls);
+        Assert.Equal(2, handler.Count);
+    }
+
+    [Fact]
     public async Task A_callback_that_returns_null_renders_an_empty_object()
     {
         var handler = new CountingHandler(Page("64-null", "title"));
@@ -1294,6 +1469,18 @@ public sealed class ForgeViewTests
             : throw new InvalidOperationException("Expected a failed phase.");
     }
 
+    private static string Lower(string version)
+    {
+        return $$"""
+            {
+              "version": "{{version}}",
+              "pages": {
+                "home": { "name": "label", "value": { "toLower": [ { "path": "title" } ] } }
+              }
+            }
+            """;
+    }
+
     private static string Page(string version, string path, string? action = null, string screen = "home")
     {
         var actions = action is null ? string.Empty : $$""", "actions": [ {{action}} ]""";
@@ -1395,6 +1582,33 @@ public sealed class ForgeViewTests
             return Task.FromResult(_pages.TryGetValue(url, out var body)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent(url) });
+        }
+    }
+
+    private sealed class ScriptedHandler : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Count { get; private set; }
+
+        public bool Hold { get; set; }
+
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
+        public string Body { get; set; } = "{}";
+
+        public void Release() => _release.TrySetResult();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Count++;
+            if (Hold)
+            {
+                await _release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            return new HttpResponseMessage(Status) { Content = new StringContent(Body) };
         }
     }
 

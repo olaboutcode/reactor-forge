@@ -22,7 +22,9 @@ Set `Url`, `Data`, `DataKey`, `Page`, and `Cache`.
 
 - The view stays on `Loading` until the callback completes.
 - A new `DataKey`, and a new `Url`, cancel the one still running. A new delegate with the same key does not cancel and does not reload. A missing key does not reload when the delegate changes.
-- A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`.
+- A cancelled callback does not become `Failed`. Any other exception from the callback becomes `Failed`. A later `Data` node, a new `DataKey`, and `Refresh` leave that phase.
+- With no structure yet, that node or key starts a load. A structure already held renders the new `Data` node with `DataChanged` and does not fetch. A new `DataKey` on that failed page starts a load.
+- `Refresh` cancels the load still running and fetches. The rendered tree stays until that load publishes. A failed message stays until that publish. A second failure replaces the message.
 - A callback that returns null renders against an empty object.
 
 The view renders again when `Data`, `Page`, `OnNavigation`, or `OnIntent` changes and a structure is already loaded. A new `DataKey` for that page renders again and keeps the screen state. A new delegate with the same key does not.
