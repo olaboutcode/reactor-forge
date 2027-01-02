@@ -12,8 +12,6 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 - `src/ReactorForge` is the packable MAUI client. Namespace `ReactorForge`. Assembly and package id `Reactor.Forge`. It references the document package and does not reference the DSL. `InternalsVisibleTo` includes `ReactorForge.Tests`, `Reactor.Forge.Motion`, and `Reactor.Forge.CLI`.
 - `src/ReactorForge.CLI` is the preview tool. Namespace `ReactorForge.CLI`. Assembly name `Reactor.Forge.CLI`. It is not a package. It references the DSL and the client. `dotnet run --project src/ReactorForge.CLI -- <document>` checks a JSON file or a `.cs` snippet, prints the JSON, and evaluates a page when `--data` or `--page` is set. `--help` and `-h` print what the tool can do. `InternalsVisibleTo` includes `ReactorForge.CLI.Tests`.
 - `src/ReactorForge.Motion` is the packable motion client. Namespace `ReactorForge.Motion`. Assembly and package id `Reactor.Forge.Motion`. It targets `net11.0`. It references `Reactor.Forge`, `Reactor.Forge.Motion.DSL`, and the `Reactor.Motion` NuGet package. `InternalsVisibleTo` is `ReactorForge.Motion.Tests`.
-- `src/ReactorForge.WebPlayground` is the playground host. Namespace `ReactorForge.WebPlayground`. It is not a package and it is not a warning gate. It references the DSL and the document package. It does not reference MAUI or `Reactor.Forge`. `POST /playground/compile` compiles a snippet and stores nothing. `POST /playground/check` runs `ForgeDsl.Check` and stores nothing. `POST /playground` stores a document and optional data under an id that is not a counter. `PUT /playground/{id}` replaces that entry and pushes `changed` on `GET /playground/{id}/events`. The page at `/` authors the document as a snippet, validates, saves the compiled document, and shows the share URL and a QR code. The store is in memory.
-- `src/ReactorForge.MauiPlayground` is the playground preview. Namespace `ReactorForge.MauiPlayground`. Application id `com.olaboutcode.reactorforge.playground`. It is not a package, it is not a warning gate, and it has no test project. It references `Reactor.Forge`. It does not reference the DSL. The page takes a share URL. Android opens a URL whose path starts with `/playground`. A QR photo fills that field. `Forge.Parse` reports a document error. A success shows `ForgeView` with the stored data. `changed` and Reload fetch again and replace the view. `PlaygroundComponents.Register` runs at startup and registers no extra component.
 - `src/ReactorForge.Generators` emits property ids and setters when the client compiles. The net11.0 build checks `ForgeDsl.Properties.cs`, `PropertyEnums.cs`, and the document `Internals/PropertyCatalog.cs` against that walk. Pass `update` as the generator's last argument to rewrite the files. It is not a package and it is not in the solution.
 - `templates` is `dotnet new reactor-forge`. It holds `ForgeClient` and `ForgeServer`. `ForgeClient` calls `UseReactorForge` and registers `ConfigureClient`, `ConfigureCache` with `CacheFirst`, `ConfigureDocumentValidator`, `ConfigureTokens` with an empty map, and `ConfigureDebug` in a debug build. It does not reference `Reactor.Forge.Motion`. On Linux it targets `net11.0` and Android. iOS and Mac Catalyst are added on the other systems. `ForgeServer` returns one `ForgeDsl` document. It is not a test project and it is not in the solution.
 - `samples/Server` is the local ASP.NET host. It references the DSL and the motion DSL. It is not a package and it has no test project.
@@ -23,7 +21,6 @@ Reactor.Forge is server-driven UI for MauiReactor. The server sends a document. 
 - `tests/ReactorForge.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `tests/ReactorForge.Motion.Tests` is xUnit on `net11.0` with `UseMaui`.
 - `tests/ReactorForge.CLI.Tests` is xUnit on `net11.0`. The tool evaluates through the client, so the test builds `Reactor.Forge`.
-- `tests/ReactorForge.WebPlayground.Tests` is xUnit on `net11.0` with no MAUI workload.
 - `Directory.Packages.props` holds package versions. `global.json` pins the SDK to `11.0.100` with `rollForward` `latestFeature`.
 
 C# namespaces are `ReactorForge`, `ReactorForge.Document`, and `ReactorForge.DSL`. `ReactorForge.DSL.Semantics` holds the screen-reader description and heading. MAUI defines those attached properties, and MauiReactor does not wrap them. The package ids stay dotted. Each library has its own test project, except the document package, which the DSL and client tests cover. Sample apps do not get one. The template does not get one.
@@ -68,12 +65,11 @@ Warnings fail the packable libraries and the test projects. `Directory.Build.tar
 
 VS Code passes `EnableHotReload` to every project. The packable libraries and the preview tool treat that property as local and leave it off. The generated tap initializer is a public type, and compiling it into a library and a project that references that library fails the build. The sample app keeps hot reload.
 
-DSL tests do not need the MAUI workload. This is the `dsl` CI job. It runs both DSL test projects and the playground host tests.
+DSL tests do not need the MAUI workload. This is the `dsl` CI job. It runs both DSL test projects.
 
 ```bash
 dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --nologo
 dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --nologo
-dotnet test tests/ReactorForge.WebPlayground.Tests/ReactorForge.WebPlayground.Tests.csproj -c Release --nologo
 ```
 
 Client tests need the MAUI workload. Build and test `net11.0`. This is the `test` CI job. It runs both MAUI test projects. A device build is separate.

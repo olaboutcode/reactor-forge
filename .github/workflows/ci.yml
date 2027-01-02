@@ -31,7 +31,6 @@ jobs:
         run: |
           dotnet test tests/ReactorForge.DSL.Tests/ReactorForge.DSL.Tests.csproj -c Release --verbosity normal
           dotnet test tests/ReactorForge.Motion.DSL.Tests/ReactorForge.Motion.DSL.Tests.csproj -c Release --verbosity normal
-          dotnet test tests/ReactorForge.WebPlayground.Tests/ReactorForge.WebPlayground.Tests.csproj -c Release --verbosity normal
 
   test:
     name: Test net11.0
