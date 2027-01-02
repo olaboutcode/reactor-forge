@@ -1515,6 +1515,145 @@ public sealed class ForgeViewTests
         Assert.Equal("The page is empty.", FailedMessage(view));
     }
 
+    [Fact]
+    public async Task A_cancelled_load_does_not_publish()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        using var host = new UiHost(hold: true);
+        try
+        {
+            using var services = Services(new CountingHandler(Page("123-cancel", "title")));
+            var titles = 0;
+            var view = new ForgeView()
+                .Url("http://localhost/forge")
+                .Page("home")
+                .OnTitle(_ => titles++);
+            var phase = view.State.Phase is Loading loading
+                ? loading
+                : throw new InvalidOperationException("Expected the loading phase.");
+            Mount(view);
+            await Queued(host.Dispatcher);
+
+            Assert.Equal(0, renders);
+            var source = view.State.Load ?? throw new InvalidOperationException("Expected a load.");
+            source.Cancel();
+            Assert.Equal(0, titles);
+            Assert.True(view.State.Phase is Loading held && ReferenceEquals(phase, held));
+            host.Dispatcher.Run();
+            await Done(view);
+
+            Assert.Equal(0, renders);
+            Assert.Equal(0, titles);
+            Assert.True(view.State.Phase is Loading stayed && ReferenceEquals(phase, stayed));
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
+    [Fact]
+    public async Task A_current_load_publishes_once_on_the_dispatcher()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        using var host = new UiHost(hold: false);
+        try
+        {
+            using var services = Services(new CountingHandler(Page("123-dispatch", "title")));
+            var titles = 0;
+            var view = new ForgeView()
+                .Url("http://localhost/forge")
+                .Page("home")
+                .OnTitle(_ => titles++);
+            Mount(view);
+            await Done(view);
+
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, renders);
+            Assert.Equal(1, titles);
+            Assert.Equal(1, host.Dispatcher.Posts);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
+    [Fact]
+    public async Task A_current_load_publishes_once_inline()
+    {
+        Assert.Null(Application.Current);
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        try
+        {
+            using var services = Services(new CountingHandler(Page("123-inline", "title")));
+            var titles = 0;
+            var view = new ForgeView()
+                .Url("http://localhost/forge")
+                .Page("home")
+                .OnTitle(_ => titles++);
+            Mount(view);
+            await Done(view);
+
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, renders);
+            Assert.Equal(1, titles);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
+    [Fact]
+    public async Task The_load_continuation_does_not_enter_show()
+    {
+        var renders = 0;
+        Forge.Component("label", (_, _) =>
+        {
+            renders++;
+            return new MauiReactor.Label();
+        });
+        using var host = new UiHost(hold: true);
+        try
+        {
+            using var services = Services(new CountingHandler(Page("123-thread", "title")));
+            var view = new ForgeView().Url("http://localhost/forge").Page("home");
+            Mount(view);
+            await Queued(host.Dispatcher);
+
+            Assert.Equal(0, renders);
+            Assert.Equal(1, host.Dispatcher.Posts);
+            Assert.False(view.State.Work?.IsCompleted ?? true);
+
+            host.Dispatcher.Run();
+            await Done(view);
+
+            Assert.Equal(1, renders);
+            Assert.True(view.State.Phase is Rendered);
+            Assert.Equal(1, host.Dispatcher.Posts);
+        }
+        finally
+        {
+            Forge.ClearComponents();
+        }
+    }
+
     private static VisualNode Replace(ForgeView view, string json)
     {
         view.State.Structure = json;
@@ -1589,6 +1728,17 @@ public sealed class ForgeViewTests
     {
         var work = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
         await work.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+    }
+
+    private static async Task Queued(HoldingDispatcher dispatcher)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (dispatcher.Count == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10).ConfigureAwait(false);
+        }
+
+        Assert.NotEqual(0, dispatcher.Count);
     }
 
     private static async Task Shown(ForgeView view)
@@ -1925,6 +2075,115 @@ public sealed class ForgeViewTests
             Count++;
             await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
             return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+    }
+
+    private sealed class UiHost : IDisposable
+    {
+        private readonly IDispatcherProvider _previous;
+        private readonly Application _application;
+
+        public UiHost(bool hold)
+        {
+            Dispatcher = new HoldingDispatcher { Hold = hold };
+            _previous = DispatcherProvider.Current;
+            DispatcherProvider.SetCurrent(new TestDispatcherProvider(Dispatcher));
+            try
+            {
+                _application = new Application();
+            }
+            catch
+            {
+                DispatcherProvider.SetCurrent(_previous);
+                Application.Current = null;
+                throw;
+            }
+        }
+
+        public HoldingDispatcher Dispatcher { get; }
+
+        public void Dispose()
+        {
+            if (ReferenceEquals(Application.Current, _application))
+            {
+                Application.Current = null;
+            }
+
+            DispatcherProvider.SetCurrent(_previous);
+        }
+    }
+
+    private sealed class TestDispatcherProvider(IDispatcher dispatcher) : IDispatcherProvider
+    {
+        public IDispatcher? GetForCurrentThread() => dispatcher;
+    }
+
+    private sealed class HoldingDispatcher : IDispatcher
+    {
+        private readonly Lock _gate = new();
+        private readonly List<System.Action> _queued = [];
+        private int _posts;
+        private int _running;
+
+        public bool Hold { get; init; }
+
+        public int Posts => _posts;
+
+        public int Count
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _queued.Count;
+                }
+            }
+        }
+
+        public bool IsDispatchRequired => Hold && Volatile.Read(ref _running) == 0;
+
+        public bool Dispatch(System.Action action)
+        {
+            Interlocked.Increment(ref _posts);
+            if (!IsDispatchRequired)
+            {
+                action();
+                return true;
+            }
+
+            lock (_gate)
+            {
+                _queued.Add(action);
+            }
+
+            return true;
+        }
+
+        public bool DispatchDelayed(TimeSpan delay, System.Action action) => Dispatch(action);
+
+        public IDispatcherTimer CreateTimer() => throw new NotSupportedException();
+
+        public void Run()
+        {
+            Interlocked.Increment(ref _running);
+            try
+            {
+                System.Action[] pending;
+                lock (_gate)
+                {
+                    pending = [.. _queued];
+                    _queued.Clear();
+                }
+
+                foreach (var action in pending)
+                {
+                    action();
+                }
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _running);
+            }
         }
     }
 }

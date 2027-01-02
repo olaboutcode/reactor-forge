@@ -9,6 +9,7 @@ namespace ReactorForge;
 /// Loads a UI document and renders one page.
 /// The view stores the phase, the lowered document it is showing, and the screen state for the current page.
 /// A later render uses that bag. One update builds the tree once.
+/// A load, a callback refresh, and a cache paint build that tree on the UI thread.
 /// Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it.
 /// A version change keeps the scroll offset, focus, and carousel index of a node that still has the same id.
 /// A new <c>Data</c> value renders the structure already loaded and keeps that page's screen state.
@@ -581,22 +582,25 @@ public partial class ForgeView : Component<ForgeViewState>
 
                 if (cached is not null)
                 {
-                    shownData = State.Data;
-                    showed = ShowCached(source, cached);
+                    await RunOnUi(source, () =>
+                    {
+                        shownData = State.Data;
+                        showed = ShowCached(source, cached);
+                    }).ConfigureAwait(false);
                 }
             }
 
-            var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, _cache, source.Token).ConfigureAwait(false);
             if (!Current(source))
             {
                 return;
             }
 
-            Finish(source, phase, showed, shownData);
+            var phase = await _service.Load(url, data, State.Page, _onNavigation, _onIntent, _cache, source.Token).ConfigureAwait(false);
+            await RunOnUi(source, () => Finish(source, phase, showed, shownData)).ConfigureAwait(false);
         }
         catch (Exception error)
         {
-            Fail(source, error);
+            await Fail(source, error).ConfigureAwait(false);
         }
         finally
         {
@@ -648,13 +652,13 @@ public partial class ForgeView : Component<ForgeViewState>
 
     private void DrawHeld(CancellationTokenSource source)
     {
-        if (!Current(source) || State.Structure is not { } structure)
+        if (State.Structure is not { } structure)
         {
             return;
         }
 
         var phase = Show(structure, ForgeRenderReason.DataChanged);
-        Commit(phase, state => state.Phase = phase);
+        Store(source, phase, state => state.Phase = phase);
     }
 
     private async Task CompleteCallback(CancellationTokenSource source)
@@ -667,12 +671,15 @@ public partial class ForgeView : Component<ForgeViewState>
                 return;
             }
 
-            var phase = Show(structure, ForgeRenderReason.CallbackCompleted);
-            Commit(phase, state => state.Phase = phase);
+            await RunOnUi(source, () =>
+            {
+                var phase = Show(structure, ForgeRenderReason.CallbackCompleted);
+                Store(source, phase, state => state.Phase = phase);
+            }).ConfigureAwait(false);
         }
         catch (Exception error)
         {
-            Fail(source, error);
+            await Fail(source, error).ConfigureAwait(false);
         }
         finally
         {
@@ -706,7 +713,7 @@ public partial class ForgeView : Component<ForgeViewState>
             return false;
         }
 
-        Commit(phase, state =>
+        Store(source, phase, state =>
         {
             state.Structure = structure;
             state.Phase = phase;
@@ -740,11 +747,6 @@ public partial class ForgeView : Component<ForgeViewState>
 
     private void Publish(CancellationTokenSource source, ForgePhase phase, ForgeRenderReason reason)
     {
-        if (!Current(source))
-        {
-            return;
-        }
-
         string? structure = phase is ForgeLoaded loaded ? loaded.Structure : null;
         var known = phase is ForgeLoaded page ? page.Document : null;
         if (structure is not null)
@@ -752,7 +754,7 @@ public partial class ForgeView : Component<ForgeViewState>
             phase = Show(structure, reason, known);
         }
 
-        Commit(phase, state =>
+        Store(source, phase, state =>
         {
             if (structure is not null)
             {
@@ -763,15 +765,15 @@ public partial class ForgeView : Component<ForgeViewState>
         });
     }
 
-    private void Fail(CancellationTokenSource source, Exception error)
+    private Task Fail(CancellationTokenSource source, Exception error)
     {
         if (!Current(source))
         {
-            return;
+            return Task.CompletedTask;
         }
 
         DebugHook.Report(ForgeDebugKind.RenderFailed, message: error.Message, error: error);
-        Apply(state => state.Phase = new Failed(error.Message));
+        return Apply(source, state => state.Phase = new Failed(error.Message));
     }
 
     private void Release(CancellationTokenSource source)
@@ -790,32 +792,85 @@ public partial class ForgeView : Component<ForgeViewState>
 
     private void Commit(ForgePhase phase, Action<ForgeViewState> write)
     {
-        void Finish()
+        var source = State.Load;
+        Post(() =>
         {
+            if (source is not null && !Current(source))
+            {
+                return;
+            }
+
             SetState(write);
             _onTitle?.Invoke(phase is Rendered shown ? shown.Title : null);
-        }
-
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher != null)
-        {
-            dispatcher.Dispatch(Finish);
-            return;
-        }
-
-        Finish();
+        });
     }
 
-    private void Apply(Action<ForgeViewState> action)
+    private void Apply(Action<ForgeViewState> action) => Post(() => SetState(action));
+
+    private Task Apply(CancellationTokenSource source, Action<ForgeViewState> action) =>
+        RunOnUi(source, () => SetState(action));
+
+    private void Store(CancellationTokenSource source, ForgePhase phase, Action<ForgeViewState> write)
     {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher != null)
+        if (!Current(source))
         {
-            dispatcher.Dispatch(() => SetState(action));
             return;
         }
 
-        SetState(action);
+        SetState(write);
+        _onTitle?.Invoke(phase is Rendered shown ? shown.Title : null);
+    }
+
+    private Task RunOnUi(CancellationTokenSource source, System.Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            Guard(source, action);
+            return Task.CompletedTask;
+        }
+
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var accepted = dispatcher.Dispatch(() =>
+        {
+            try
+            {
+                Guard(source, action);
+                done.TrySetResult();
+            }
+            catch (Exception error)
+            {
+                done.TrySetException(error);
+            }
+        });
+        if (!accepted)
+        {
+            done.TrySetResult();
+        }
+
+        return done.Task;
+    }
+
+    private void Guard(CancellationTokenSource source, System.Action action)
+    {
+        if (!Current(source))
+        {
+            return;
+        }
+
+        action();
+    }
+
+    private static void Post(System.Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null)
+        {
+            dispatcher.Dispatch(action);
+            return;
+        }
+
+        action();
     }
 
     private static MauiReactor.Label Notice(string message) => Label(message);

@@ -1218,7 +1218,7 @@ How to read a re-render or a failure is in [Runtime](runtime.md#reading-a-failur
 
 ## ForgeView
 
-`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. The service returns the document. The view renders it. A cache paint still renders the stored body. An empty page is `Failed` with `The page is empty.`
+`ForgeView` is a MauiReactor component. It injects `IForgeService`, loads `Url`, and stores the phase. The service returns the document. The view renders it on the UI thread. A cache paint still renders the stored body. An empty page is `Failed` with `The page is empty.` A host with no dispatcher runs that render inline. A load that is no longer current does not publish and does not report the title.
 
 - It keeps the lowered document it is showing, and the screen state for the current page. A later render uses that bag. Changing the page builds a new bag. A new version of that page merges the bag and does not run triggers. A new url drops it. Disposing the view drops it.
 - One update builds the tree once. A later render with no new input returns that tree.

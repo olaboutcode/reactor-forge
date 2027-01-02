@@ -6,6 +6,8 @@
 
 `ForgeService` is the implementation. `Render` returns the page in JSON the caller already has. It also accepts a callback that returns the data document, and that node is not drawn. `Load` fetches the structure from a URL and returns the structure JSON, the lowered document, and the title. `ForgeView` renders that document. An omitted data node is an empty object on that render.
 
+A load builds the tree on the UI thread. A callback refresh and a cache paint do too. A host with no dispatcher runs that build inline. A load that is no longer current does not publish and does not report the title.
+
 The service creates an `HttpClient` with a timeout of 10 seconds. `ConfigureClient` replaces that client, or sets the base address and the default headers. The service does not dispose the client.
 
 The service does not keep the data or the phase, and it does not build a visual. `ForgeView` keeps the screen state for the current page, and a later render uses that bag. A new version of that page merges into the bag. Changing `Page` builds a new bag. A new url drops it. Disposing the view drops it. Forge does not cache or persist that bag.
