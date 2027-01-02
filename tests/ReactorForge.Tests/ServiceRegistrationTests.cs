@@ -1,6 +1,4 @@
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui.Hosting;
 
 namespace ReactorForge.Tests;
 
@@ -86,7 +84,7 @@ public sealed class ServiceRegistrationTests
     {
         using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Store(_ => null!)));
 
-        var error = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IForgeService>());
+        var error = Assert.Throws<InvalidOperationException>(provider.GetRequiredService<IForgeService>);
 
         Assert.Equal("The cache store is missing.", error.Message);
     }
@@ -96,7 +94,7 @@ public sealed class ServiceRegistrationTests
     {
         using var provider = Provider(forge => forge.ConfigureCache(cache => cache.Policy(ForgeCachePolicy.CacheOnly())));
 
-        var error = Record.Exception(() => provider.GetRequiredService<IForgeService>());
+        var error = Record.Exception(provider.GetRequiredService<IForgeService>);
 
         Assert.NotNull(error);
         Assert.Equal("NotImplementedInReferenceAssemblyException", error.GetType().Name);
@@ -117,12 +115,12 @@ public sealed class ServiceRegistrationTests
         var first = 0;
         var second = 0;
         using var provider = Provider(forge => forge
-            .ConfigureDocumentValidator((string _, ForgeDocument _, CancellationToken _) =>
+            .ConfigureDocumentValidator((_, _, _) =>
             {
                 first++;
                 return true;
             })
-            .ConfigureDocumentValidator((string _, ForgeDocument _, CancellationToken _) =>
+            .ConfigureDocumentValidator((_, _, _) =>
             {
                 second++;
                 return false;

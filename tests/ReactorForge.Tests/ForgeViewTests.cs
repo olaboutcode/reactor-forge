@@ -78,7 +78,7 @@ public sealed class ForgeViewTests
         var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var view = new ForgeView()
             .Url("http://localhost/forge")
-            .Data(token => gate.Task.WaitAsync(token))
+            .Data(gate.Task.WaitAsync)
             .Page("home");
         Mount(view);
 
@@ -101,7 +101,7 @@ public sealed class ForgeViewTests
         var gate = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var view = new ForgeView()
             .Url("http://localhost/forge")
-            .Data(token => gate.Task.WaitAsync(token))
+            .Data(gate.Task.WaitAsync)
             .Page("home");
         Mount(view);
         var first = view.State.Work ?? throw new InvalidOperationException("Expected a load.");
