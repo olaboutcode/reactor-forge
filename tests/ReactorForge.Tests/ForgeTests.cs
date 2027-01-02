@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
@@ -2415,6 +2417,210 @@ public sealed class ForgeTests
     }
 
     [Fact]
+    public void Two_lists_on_the_same_path_do_not_share_rows()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "two-lists",
+              "pages": {
+                "home": {
+                  "name": "vStack",
+                  "children": [
+                    {
+                      "name": "collectionView",
+                      "items": "rows",
+                      "children": [ { "name": "label", "value": "title" } ]
+                    },
+                    {
+                      "name": "collectionView",
+                      "items": "rows",
+                      "children": [ { "name": "label", "value": "title" } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var stack = Assert.IsType<MauiReactor.VStack>(Forge.Render(document, "home", Data("""
+            { "rows": [ { "title": "One" }, { "title": "Two" } ] }
+            """)));
+        var lists = Nodes(stack);
+        var first = Assert.IsType<MauiReactor.CollectionView>(lists[0]);
+        var second = Assert.IsType<MauiReactor.CollectionView>(lists[1]);
+        var firstRows = Slots(first);
+        var secondRows = Slots(second);
+
+        Assert.NotSame(((MauiReactor.IItemsView)first).ItemsSource, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.NotSame(firstRows[0], secondRows[0]);
+        Assert.NotSame(firstRows[0].Visual, secondRows[0].Visual);
+        Assert.Equal(["One", "Two"], Titles(first));
+        Assert.Equal(["One", "Two"], Titles(second));
+    }
+
+    [Fact]
+    public void A_new_version_builds_new_row_visuals()
+    {
+        Forge.ClearComponents();
+        var older = VersionedRows("rows-1");
+        var newer = VersionedRows("rows-2");
+        var data = Rows("ada", "Ada", "grace", "Grace");
+        var state = ScreenState.From(older, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(older, "home", data, state));
+        var kept = Repeated(first);
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(newer, "home", data, state));
+        var again = Repeated(second);
+
+        Assert.NotSame(kept[0], again[0]);
+        Assert.NotSame(kept[1], again[1]);
+        Assert.Equal("Ada", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+        Assert.Equal("Grace", Assigned(again[1], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void Apply_switches_a_row_whose_case_reads_state()
+    {
+        Forge.ClearComponents();
+        var document = CaseRows();
+        var screen = document.Pages["home"];
+        var data = Data("""{ "rows": [ { "title": "Ada" } ] }""");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        var kept = Repeated(first);
+        Assert.Equal("Closed", Assigned(kept[0], Microsoft.Maui.Controls.Label.TextProperty));
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Apply(
+            document,
+            "home",
+            data,
+            state,
+            screen.Actions[0].Command));
+        var again = Repeated(second);
+
+        Assert.NotSame(kept[0], again[0]);
+        Assert.Equal("Open", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
+    public void A_row_tap_calls_the_new_navigation_handler()
+    {
+        Forge.ClearComponents();
+        var document = Forge.Parse("""
+            {
+              "version": "row-nav",
+              "pages": {
+                "home": {
+                  "name": "collectionView",
+                  "items": "rows",
+                  "children": [
+                    {
+                      "name": "label",
+                      "value": "title",
+                      "actions": [ { "source": "tap", "navigate": { "page": "detail" } } ]
+                    }
+                  ]
+                }
+              }
+            }
+            """);
+        var data = Data("""{ "rows": [ { "title": "Ada" } ] }""");
+        var state = ScreenState.From(document, "home");
+        var which = "";
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            _ => which = "first"));
+        var kept = Repeated(first);
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            _ => which = "second",
+            null,
+            ForgeRenderReason.HandlersChanged,
+            null));
+        var again = Repeated(second);
+        Tap(again[0]);
+
+        Assert.NotSame(kept[0], again[0]);
+        Assert.Equal("second", which);
+    }
+
+    [Fact]
+    public void A_reorder_moves_the_same_row_visuals()
+    {
+        Forge.ClearComponents();
+        var document = ListDocument("collectionView", key: true);
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            Rows("ada", "Ada", "grace", "Grace"),
+            state));
+        var source = Assert.IsType<ObservableCollection<RowCache.Slot>>(((MauiReactor.IItemsView)first).ItemsSource);
+        var kept = Slots(first);
+        var ada = kept[0].Visual;
+        var grace = kept[1].Visual;
+        var moves = 0;
+        source.CollectionChanged += (_, change) =>
+        {
+            if (change.Action == NotifyCollectionChangedAction.Move)
+            {
+                moves++;
+            }
+        };
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            Rows("grace", "Grace", "ada", "Ada"),
+            state));
+        var again = Slots(second);
+
+        Assert.Same(source, ((MauiReactor.IItemsView)second).ItemsSource);
+        Assert.Same(grace, again[0].Visual);
+        Assert.Same(ada, again[1].Visual);
+        Assert.True(moves > 0);
+    }
+
+    [Fact]
+    public void A_default_row_switches_when_its_case_reads_a_changed_literal()
+    {
+        Forge.ClearComponents();
+        var document = CaseRows();
+        var data = Data("""{ "rows": [ { "title": "Ada" } ] }""");
+        var state = ScreenState.From(document, "home");
+        var first = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(document, "home", data, state));
+        var kept = Repeated(first);
+        Assert.Equal("Closed", Assigned(kept[0], Microsoft.Maui.Controls.Label.TextProperty));
+        state.Write("open", JsonValue.Create(true));
+        HashSet<string> keys = [with(StringComparer.Ordinal)];
+        keys.Add("open");
+
+        var second = Assert.IsType<MauiReactor.CollectionView>(Forge.Render(
+            document,
+            "home",
+            data,
+            state,
+            null,
+            null,
+            null,
+            ForgeRenderReason.LocalLiteral,
+            keys));
+        var again = Repeated(second);
+
+        Assert.NotSame(kept[0], again[0]);
+        Assert.Equal("Open", Assigned(again[0], Microsoft.Maui.Controls.Label.TextProperty));
+    }
+
+    [Fact]
     public void Render_reuses_an_unchanged_label_when_another_value_changes()
     {
         Forge.ClearComponents();
@@ -3729,6 +3935,38 @@ public sealed class ForgeTests
             }
             """);
     }
+
+    private static ForgeDocument VersionedRows(string version) => Forge.Parse($$"""
+        {
+          "version": "{{version}}",
+          "pages": {
+            "home": {
+              "name": "collectionView",
+              "items": "rows",
+              "key": { "path": "id" },
+              "children": [ { "name": "label", "value": "title" } ]
+            }
+          }
+        }
+        """);
+
+    private static ForgeDocument CaseRows() => Forge.Parse("""
+        {
+          "version": "case-rows",
+          "pages": {
+            "home": {
+              "name": "collectionView",
+              "items": "rows",
+              "state": { "open": false },
+              "actions": [ { "source": "tap", "set": { "open": true } } ],
+              "children": [
+                { "name": "label", "value": { "lit": "Open" }, "case": { "path": "state.open" } },
+                { "name": "label", "value": { "lit": "Closed" }, "default": true }
+              ]
+            }
+          }
+        }
+        """);
 
     private static ForgeDocument ListDocument(string name, bool key)
     {

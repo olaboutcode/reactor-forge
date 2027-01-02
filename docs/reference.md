@@ -413,7 +413,7 @@ new ForgeView()
     .Page("show");
 ```
 
-`key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
+`key` names a path. `Render` evaluates it once per row, in that row's scope, and uses the string as the row identity. The same key reuses the row. A row is rebuilt when a state key it or its cases read has changed, when the version changes, and when the navigation handlers change. `CollectionView` and `CarouselView` both do this. A missing `key` keeps the row's index. A key that does not evaluate to a string fails `Render`. Two rows in one array with the same key fail `Render`, and the message names the key.
 
 ```csharp
 ForgeDsl.CollectionView(ForgeDsl.Path("prayers"), ForgeDsl.Use("prayer-card")).Key(ForgeDsl.Path("id"))
@@ -774,7 +774,7 @@ new ForgeView()
 - Lists: `collectionView`, `carouselView`.
 - Content: `label`, `button`, `image`, `imageButton`, `entry`, `editor`, `searchBar`, `checkBox`, `switch`, `slider`, `stepper`, `datePicker`, `timePicker`, `picker`, `radioButton`, `progressBar`, `boxView`, `activityIndicator`, `indicatorView`.
 
-`Parse` does the conversion once and keeps it while something holds that `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set. A data-only update reuses each unchanged node, so the same data on the next render keeps that `VisualNode`. A list keeps a row whose content did not change, and it does not clear the item list. A new version builds a new tree.
+`Parse` does the conversion once and keeps it while something holds that `version`. `Render` switches on opcodes and calls the generated setters for the properties the document set. A data-only update reuses each unchanged node, so the same data on the next render keeps that `VisualNode`. A list keeps a row whose content did not change, and it does not clear the item list. A row is also rebuilt when a state key it or its cases read has changed, when the version changes, and when the navigation handlers change. A new version builds a new tree.
 
 Host a `ForgeView` at the document URL. Pass the data and the page name.
 

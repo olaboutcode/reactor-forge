@@ -1,38 +1,24 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Runtime.CompilerServices;
 using MauiReactor;
 
 namespace ReactorForge.Internals;
 
 /// <summary>
-/// Reuses a collection row when its key returns the same string.
-/// The slot lives with the screen state. A missing key does not come here.
+/// The item list a collection keeps across renders. The frame owns the list and the slots.
+/// A row is found by its frame path. A missing key does not come here.
 /// </summary>
 internal static class RowCache
 {
-#pragma warning disable IDE0028 // ConditionalWeakTable has no collection expression.
-    private static readonly ConditionalWeakTable<ScreenState, Cache> Pages = new();
-#pragma warning restore IDE0028
-
     /// <summary>
-    /// One row. The same key returns this instance on the next render.
+    /// One row. The same frame path returns this instance on the next render.
     /// </summary>
     internal sealed class Slot
     {
-        private readonly HashSet<string> _reads = [with(StringComparer.Ordinal)];
-
         private VisualNode? _visual;
 
         internal Slot(string key) => Key = key;
 
         internal string Key { get; }
-
-        internal string Content { get; set; } = "";
-
-        internal int Tokens { get; set; }
-
-        internal bool UsesTokens { get; set; }
 
         internal bool Changed { get; private set; }
 
@@ -44,45 +30,6 @@ internal static class RowCache
             _visual = visual;
         }
 
-        internal void KeepVisual() => Changed = false;
-
-        internal void ReadFrom(IReadOnlySet<string> reads)
-        {
-            _reads.Clear();
-            foreach (var key in reads)
-            {
-                _reads.Add(key);
-            }
-        }
-
-        internal bool Matches(string content, int tokens, RenderFrame? frame)
-        {
-            if (_visual is null || !string.Equals(Content, content, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            if (UsesTokens && Tokens != tokens)
-            {
-                return false;
-            }
-
-            if (frame is not { LiteralOnly: true })
-            {
-                return true;
-            }
-
-            foreach (var key in frame.LiteralKeys)
-            {
-                if (_reads.Contains(key))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
         internal void Settle() => Changed = false;
     }
 
@@ -90,44 +37,29 @@ internal static class RowCache
         string.Equals(node.Name, "collectionView", StringComparison.Ordinal)
         || string.Equals(node.Name, "carouselView", StringComparison.Ordinal);
 
-    /// <summary>
-    /// The collection id separates two lists that read the same items path. An expression uses the node, so two lists on one page do not share slots.
-    /// </summary>
-    internal static string Scope(ComponentNode node)
+    internal static Slot Take(RenderFrame frame, string rowPath, string key)
     {
-        if (node.Items is Document.Path path)
-        {
-            var name = node.Id ?? path.Key;
-            return string.Concat(name, "\0", path.Key);
-        }
-
-        return RuntimeHelpers.GetHashCode(node).ToString(CultureInfo.InvariantCulture);
-    }
-
-    internal static Slot Take(ScreenState state, string scope, string key)
-    {
-        var slots = Page(state).Slots;
-        var id = string.Concat(scope, "\0", key);
-        if (slots.TryGetValue(id, out var slot))
+        if (frame.Slots.TryGetValue(rowPath, out var slot))
         {
             return slot;
         }
 
         slot = new Slot(key);
-        slots.Add(id, slot);
+        frame.Slots.Add(rowPath, slot);
         return slot;
     }
 
     /// <summary>
-    /// Keeps one list for the collection. A mounted view sees that same list, and the changes tell it the row count.
+    /// Keeps one list for the collection. A mounted view sees that same list, and a reorder moves the existing row.
     /// </summary>
-    internal static void Keep(ScreenState state, string scope, List<Slot> built)
+    internal static void Keep(RenderFrame frame, string list, List<Slot> built)
     {
-        var lists = Page(state).Lists;
-        if (!lists.TryGetValue(scope, out var rows))
+        Forget(frame, list, built);
+        var lists = frame.Lists;
+        if (!lists.TryGetValue(list, out var rows))
         {
 #pragma warning disable IDE0028 // ObservableCollection has no collection expression.
-            lists.Add(scope, new ObservableCollection<Slot>(built));
+            lists.Add(list, new ObservableCollection<Slot>(built));
 #pragma warning restore IDE0028
             Settle(built);
             return;
@@ -142,26 +74,38 @@ internal static class RowCache
         Patch(rows, built);
     }
 
-    internal static Slot? At(ScreenState state, string scope, int index)
+    internal static VisualNode Apply(ComponentNode node, VisualNode visual, RenderFrame? frame)
     {
-        return Page(state).Lists.TryGetValue(scope, out var rows) && (uint)index < (uint)rows.Count
-            ? rows[index]
-            : null;
+        return frame is not null
+            && Applies(node)
+            && node.Items is not null
+            && frame.Lists.TryGetValue(frame.Path, out var rows)
+            ? Source(visual, rows)
+            : visual;
     }
 
-    internal static VisualNode Apply(ComponentNode node, VisualNode visual, ScreenState state)
+    private static void Forget(RenderFrame frame, string list, List<Slot> built)
     {
-        var rows = Listed(node, state);
-        return rows is null ? visual : Source(visual, rows);
-    }
+        var live = new HashSet<Slot>(built);
+        List<string>? stale = null;
+        foreach (var pair in frame.Slots)
+        {
+            if (RenderFrame.IsDirectRow(list, pair.Key) && !live.Contains(pair.Value))
+            {
+                stale ??= [];
+                stale.Add(pair.Key);
+            }
+        }
 
-    private static ObservableCollection<Slot>? Listed(ComponentNode node, ScreenState state)
-    {
-        return !Applies(node) || node.Items is null
-            ? null
-            : Page(state).Lists.TryGetValue(Scope(node), out var rows)
-                ? rows
-                : null;
+        if (stale is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < stale.Count; index++)
+        {
+            frame.Slots.Remove(stale[index]);
+        }
     }
 
     private static bool SameKeys(ObservableCollection<Slot> rows, List<Slot> built)
@@ -252,14 +196,5 @@ internal static class RowCache
             MauiReactor.CollectionView collection => collection.ItemsSource(rows, static slot => slot.Visual),
             _ => visual,
         };
-    }
-
-    private static Cache Page(ScreenState state) => Pages.GetOrCreateValue(state);
-
-    private sealed class Cache
-    {
-        internal Dictionary<string, ObservableCollection<Slot>> Lists { get; } = [with(StringComparer.Ordinal)];
-
-        internal Dictionary<string, Slot> Slots { get; } = [with(StringComparer.Ordinal)];
     }
 }

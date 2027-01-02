@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -38,6 +39,12 @@ internal sealed class RenderFrame
 
     internal IReadOnlySet<string> LiteralKeys => _literalKeys;
 
+    internal Dictionary<string, ObservableCollection<RowCache.Slot>> Lists { get; } = [with(StringComparer.Ordinal)];
+
+    internal Dictionary<string, RowCache.Slot> Slots { get; } = [with(StringComparer.Ordinal)];
+
+    internal string Path => _stack.Count == 0 ? "" : _stack.Peek().Path;
+
     internal static RenderFrame? Use(RenderFrame? frame)
     {
         var previous = _current;
@@ -64,6 +71,11 @@ internal sealed class RenderFrame
             {
                 _previous.Add(pair.Key, pair.Value);
             }
+        }
+        else
+        {
+            Lists.Clear();
+            Slots.Clear();
         }
 
         _next.Clear();
@@ -111,7 +123,39 @@ internal sealed class RenderFrame
             return;
         }
 
-        _stack.Peek().Reads.Add(key);
+        var depth = _stack.Peek();
+        depth.Reads.Add(key);
+        depth.Own.Add(key);
+    }
+
+    internal string RowPath(string identity)
+    {
+        var parent = Path;
+        return parent.Length == 0 ? identity : string.Concat(parent, Separator, identity);
+    }
+
+    internal static bool IsDirectRow(string list, string row)
+    {
+        var prefix = string.Concat(list, Separator);
+        return row.StartsWith(prefix, StringComparison.Ordinal) && row.IndexOf(Separator, prefix.Length) < 0;
+    }
+
+    internal bool AnotherReads(string entryId)
+    {
+        foreach (var kept in _next.Values)
+        {
+            if (string.Equals(kept.FieldId, entryId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (kept.Own.Contains(entryId))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal bool TryTake(JsonNode? scope, ScreenState state, out VisualNode? visual)
@@ -134,6 +178,12 @@ internal sealed class RenderFrame
         depth.Hold = kept.Hold;
         depth.Children = kept.Children;
         depth.Tokens = kept.Tokens;
+        depth.FieldId = kept.FieldId;
+        foreach (var read in kept.Own)
+        {
+            depth.Own.Add(read);
+        }
+
         foreach (var read in kept.Reads)
         {
             depth.Reads.Add(read);
@@ -182,55 +232,14 @@ internal sealed class RenderFrame
 
     internal void ReadNode(ComponentNode node, bool field)
     {
+        if (!field || node.Id is not { Length: > 0 } id)
+        {
+            return;
+        }
+
         var depth = _stack.Peek();
-        Add(depth, node.ValueFormula);
-        Add(depth, node.CaseFormula);
-        Add(depth, node.WhenFormula);
-        Add(depth, node.KeyFormula);
-        Add(depth, node.ItemsFormula);
-        Add(depth, node.PropertyFormulas);
-        Add(depth, node.CustomFormulas);
-        Add(depth, node.Actions);
-        if (node.Packed is Style style)
-        {
-            for (var index = 0; index < style.Formulas.Length; index++)
-            {
-                Add(depth, style.Formulas[index]);
-            }
-        }
-
-        if (field && node.Id is { Length: > 0 } id)
-        {
-            depth.Reads.Add(id);
-        }
-    }
-
-    internal void Retain(string segment, JsonNode? scope, ScreenState state)
-    {
-        var path = ChildPath(segment);
-        if (_previous.TryGetValue(path, out var kept))
-        {
-            foreach (var read in kept.Reads)
-            {
-                _stack.Peek().Reads.Add(read);
-            }
-        }
-
-        CopyTree(path, scope, state, retarget: true);
-    }
-
-    internal bool TokensFor(string segment)
-    {
-        var path = ChildPath(segment);
-        return _next.TryGetValue(path, out var kept) && kept.Tokens;
-    }
-
-    internal HashSet<string> ReadsFor(string segment)
-    {
-        var path = ChildPath(segment);
-        return _next.TryGetValue(path, out var kept)
-            ? new HashSet<string>(kept.Reads, StringComparer.Ordinal)
-            : [with(StringComparer.Ordinal)];
+        depth.Reads.Add(id);
+        depth.FieldId = id;
     }
 
     internal string Describe(ComponentNode node, JsonNode? value, JsonNode scope, ScreenState state)
@@ -275,6 +284,15 @@ internal sealed class RenderFrame
         {
             parent.Reads.Add(read);
         }
+
+        // A skipped node is not kept. Its reads stay on the parent so a later keystroke still sees them.
+        if (!keep)
+        {
+            foreach (var read in depth.Own)
+            {
+                parent.Own.Add(read);
+            }
+        }
     }
 
     private void CopyTree(string path, JsonNode? scope, ScreenState state, bool retarget)
@@ -300,12 +318,6 @@ internal sealed class RenderFrame
             pair.Value.Hold.State = state;
             _next[pair.Key] = pair.Value;
         }
-    }
-
-    private string ChildPath(string segment)
-    {
-        var parent = _stack.Peek().Path;
-        return parent.Length == 0 ? segment : string.Concat(parent, Separator, segment);
     }
 
     private bool Hits(HashSet<string> reads)
@@ -342,62 +354,6 @@ internal sealed class RenderFrame
     private static bool Under(string path, string prefix) =>
         string.Equals(path, prefix, StringComparison.Ordinal)
         || path.StartsWith(prefix + Separator, StringComparison.Ordinal);
-
-    private static void Add(Depth depth, Formula? formula)
-    {
-        if (formula is null || formula.StateReads.IsDefaultOrEmpty)
-        {
-            return;
-        }
-
-        var reads = formula.StateReads;
-        for (var index = 0; index < reads.Length; index++)
-        {
-            depth.Reads.Add(reads[index]);
-        }
-    }
-
-    private static void Add(Depth depth, IReadOnlyDictionary<string, Formula>? formulas)
-    {
-        if (formulas is null)
-        {
-            return;
-        }
-
-        foreach (var formula in formulas.Values)
-        {
-            Add(depth, formula);
-        }
-    }
-
-    private static void Add(Depth depth, IReadOnlyList<Document.Action> actions)
-    {
-        for (var index = 0; index < actions.Count; index++)
-        {
-            switch (actions[index].Command)
-            {
-                case Navigate navigate:
-                    Add(depth, navigate.Formula);
-                    break;
-                case Intent intent:
-                    Add(depth, intent.Formula);
-                    break;
-                case Store store:
-                    Add(depth, store);
-                    break;
-                default:
-                    break;
-            }
-        }
-    }
-
-    private static void Add(Depth depth, Store store)
-    {
-        for (var index = 0; index < store.Assignments.Count; index++)
-        {
-            Add(depth, store.Assignments[index].Formula);
-        }
-    }
 
     private static void AppendStyle(StringBuilder builder, ComponentNode node, JsonNode scope, ScreenState state)
     {
@@ -582,6 +538,10 @@ internal sealed class RenderFrame
 
         internal HashSet<string> Reads { get; } = [with(StringComparer.Ordinal)];
 
+        internal HashSet<string> Own { get; } = [with(StringComparer.Ordinal)];
+
+        internal string? FieldId { get; set; }
+
         internal VisualNode? Visual { get; set; }
 
         internal string Print { get; set; } = "";
@@ -592,16 +552,36 @@ internal sealed class RenderFrame
 
         internal bool Tokens { get; set; }
 
-        internal Kept Keep() => new(Visual ?? throw new InvalidOperationException("A reused node has no visual."), Print, Reads, Hold, Children, Tokens);
+        internal Kept Keep() => new(
+            Visual ?? throw new InvalidOperationException("A reused node has no visual."),
+            Print,
+            Reads,
+            Own,
+            FieldId,
+            Hold,
+            Children,
+            Tokens);
     }
 
-    private sealed class Kept(VisualNode visual, string print, HashSet<string> reads, ScopeHold hold, VisualNode[] children, bool tokens)
+    private sealed class Kept(
+        VisualNode visual,
+        string print,
+        HashSet<string> reads,
+        HashSet<string> own,
+        string? fieldId,
+        ScopeHold hold,
+        VisualNode[] children,
+        bool tokens)
     {
         internal VisualNode Visual { get; } = visual;
 
         internal string Print { get; } = print;
 
         internal HashSet<string> Reads { get; } = reads;
+
+        internal HashSet<string> Own { get; } = own;
+
+        internal string? FieldId { get; } = fieldId;
 
         internal ScopeHold Hold { get; } = hold;
 

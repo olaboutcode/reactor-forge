@@ -61,7 +61,7 @@ The file layout and the sample SQLite table are in the [reference](reference.md#
 
 ## Lifecycle scenarios
 
-`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
+`Parse` keeps a lowered document while something holds that `version`. One update builds the tree once. A data-only update reuses each unchanged node. A new version builds a new tree. A list keeps a row whose content did not change, and it does not clear the item list. A row is rebuilt when a state key it or its cases read has changed, when the version changes, and when the navigation handlers change. An unchanged node is the same `VisualNode` and is not bound again. A rebuilt node binds motion and leaves playback stopped. `OnBind` receives the player. A later render with no new input does not build again. [ConfigureDebug](#configuredebug) reports the reason. Policies are in the [table](#caching). Failures are in [Errors](#errors).
 
 ### 1. First load (cold, no cache)
 
